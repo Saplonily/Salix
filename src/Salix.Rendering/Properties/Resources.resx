@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="TextureFromAnotherDevice" xml:space="preserve"><value>The texture belongs to another rendering device.</value></data>
+  <data name="ShaderPackageInvalid" xml:space="preserve"><value>The 2D shader package has an invalid header, parameter layout or shader stage.</value></data>
+  <data name="ShaderFromAnotherDevice" xml:space="preserve"><value>The shader belongs to another rendering device.</value></data>
+  <data name="MaterialShaderRequired" xml:space="preserve"><value>This operation requires a material with a custom shader.</value></data>
+  <data name="MaterialParametersRequired" xml:space="preserve"><value>Bind this shader's parameters with WithMaterial(material, parameters).</value></data>
+  <data name="MaterialShaderMismatch" xml:space="preserve"><value>The material and parameters must use the same shader.</value></data>
+  <data name="ParameterUnknown" xml:space="preserve"><value>The shader has no parameter named '{0}'.</value></data>
+  <data name="ParameterTypeMismatch" xml:space="preserve"><value>Shader parameter '{0}' does not accept values of type '{1}'.</value></data>
+  <data name="TextureParameterRequired" xml:space="preserve"><value>Set the texture parameter '{0}' before using it.</value></data>
+  <data name="TextureParameterUnknown" xml:space="preserve"><value>The shader has no texture parameter named '{0}'.</value></data>
+  <data name="SourceOutsideTexture" xml:space="preserve"><value>The source rectangle must have positive extents and fit inside the texture or parent region.</value></data>
+  <data name="TextureRegionNotInitialized" xml:space="preserve"><value>The texture region was not initialized with a texture.</value></data>
+  <data name="SpriteSetHeaderInvalid" xml:space="preserve"><value>The sprite set descriptor must begin with '# salix-sprites v1'.</value></data>
+  <data name="SpriteSetPackingInvalid" xml:space="preserve"><value>The sprite set must specify 'packing atlas' or 'packing none'.</value></data>
+  <data name="SpriteSetEmpty" xml:space="preserve"><value>The sprite set must contain at least one sprite.</value></data>
+  <data name="SpriteEntryInvalid" xml:space="preserve"><value>Invalid or duplicate sprite set entry on line {0}: '{1}'.</value></data>
+  <data name="SpriteAliasInvalid" xml:space="preserve"><value>Alias '{0}' must have a unique name and refer to an original sprite, not an alias: '{1}'.</value></data>
+  <data name="FontHeaderInvalid" xml:space="preserve"><value>The font sidecar must begin with '# salix-font v2' or '# salix-font v3'.</value></data>
+  <data name="FontKerningInvalid" xml:space="preserve"><value>Invalid or duplicate kerning pair on font sidecar line {0}: '{1}'.</value></data>
+  <data name="FontMetricsInvalid" xml:space="preserve"><value>The font sidecar must specify metrics &lt;ascent&gt; &lt;lineHeight&gt; with a positive line height.</value></data>
+  <data name="FontGlyphInvalid" xml:space="preserve"><value>Invalid glyph on font sidecar line {0}: '{1}'.</value></data>
+  <data name="FontGlyphDuplicate" xml:space="preserve"><value>Duplicate glyph '{1}' on font sidecar line {0}.</value></data>
+  <data name="TextScaleInvalid" xml:space="preserve"><value>Text scale must be finite and positive.</value></data>
+  <data name="TransformInvalid" xml:space="preserve"><value>All components of the resulting canvas transform must be finite.</value></data>
+  <data name="OpacityInvalid" xml:space="preserve"><value>Opacity must be finite and between zero and one.</value></data>
+  <data name="ThicknessInvalid" xml:space="preserve"><value>Thickness must be finite and non-negative.</value></data>
+  <data name="QuadNotConvex" xml:space="preserve"><value>Quad vertices must follow the boundary of a convex quadrilateral in either winding order.</value></data>
+  <data name="ClipMustRemainAxisAligned" xml:space="preserve"><value>The transformed clip rectangle must remain axis-aligned.</value></data>
+  <data name="FrameAlreadyActive" xml:space="preserve"><value>A render frame is already active.</value></data>
+  <data name="FrameDoesNotBelongToRenderer" xml:space="preserve"><value>The frame does not belong to this renderer.</value></data>
+  <data name="EndFrameBeforeDisposingRenderer" xml:space="preserve"><value>End the active frame before disposing the renderer.</value></data>
+  <data name="PassOptionsInvalid" xml:space="preserve"><value>Specify a valid clear, load, or discard operation and a supported final action.</value></data>
+  <data name="ScreenPassOptionsInvalid" xml:space="preserve"><value>A screen pass must clear or load color and retain the result.</value></data>
+  <data name="PassAlreadyActive" xml:space="preserve"><value>A render pass is already active.</value></data>
+  <data name="TargetFromAnotherDevice" xml:space="preserve"><value>The render target belongs to another rendering device.</value></data>
+  <data name="OutputDoesNotBelongToFrame" xml:space="preserve"><value>The screen output does not belong to this frame.</value></data>
+  <data name="EndPassBeforeDisposingFrame" xml:space="preserve"><value>End the active render pass before disposing its frame.</value></data>
+  <data name="FrameSizeInvalid" xml:space="preserve"><value>Frame dimensions must be positive.</value></data>
+  <data name="ViewportInvalid" xml:space="preserve"><value>The viewport must be a non-empty rectangle inside its render target.</value></data>
+  <data name="DesignSizeInvalid" xml:space="preserve"><value>Design dimensions must be positive.</value></data>
+  <data name="LayoutNotInitialized" xml:space="preserve"><value>The viewport layout has not been initialized.</value></data>
+  <data name="ClipRectangleInvalid" xml:space="preserve"><value>The clip rectangle must have finite coordinates and non-negative extents.</value></data>
+  <data name="ColorTargetFormatRequired" xml:space="preserve"><value>A render target requires a color format.</value></data>
+  <data name="RenderTargetSizeInvalid" xml:space="preserve"><value>Render target dimensions must be positive.</value></data>
+  <data name="CannotSampleCurrentTarget" xml:space="preserve"><value>The active render target cannot be sampled while it is being written.</value></data>
+  <data name="CanvasNotInitialized" xml:space="preserve"><value>The canvas was not created by an active render pass.</value></data>
+</root>

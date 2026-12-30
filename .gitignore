@@ -1,0 +1,12 @@
+# Build output (UseArtifactsOutput): artifacts/bin, artifacts/obj, artifacts/test, artifacts/visual
+/artifacts/
+
+# IDE and tooling
+.vs/
+.idea/
+*.user
+*.suo
+
+# OS
+Thumbs.db
+.DS_Store

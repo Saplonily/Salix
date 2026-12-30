@@ -1,0 +1,626 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Salix Asset Project v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Schema URL or path for editor tooling. The asset pipeline does not read or download it."
+    },
+    "version": { "const": 1, "description": "Resource project format version." },
+    "imports": {
+      "description": "Paths and globs are relative to this declaration file. Child declarations are not discovered automatically.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/text" }
+    },
+    "resources": {
+      "description": "Project resources. Choose a resource type template from the completion suggestions.",
+      "type": "array",
+      "items": { "$ref": "#/definitions/resource" }
+    },
+    "profiles": {
+      "description": "Resource processing strategies selectable with a build option.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/profileName" },
+      "additionalProperties": {
+        "description": "Settings for the named resource profile.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "packaging": {
+            "const": "loose",
+            "default": "loose",
+            "description": "Deliver outputs as loose files; loose is currently the only supported packaging mode."
+          },
+          "sprites": {
+            "description": "Sprite-set output options.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "packing": {
+                "enum": ["atlas", "none"],
+                "default": "atlas",
+                "description": "Packing mode for spriteSet resources; textureAtlas resources are always atlased."
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "profileName": {
+      "description": "Profile name selected with the SalixAssetProfile build property.",
+      "allOf": [{ "$ref": "#/definitions/text" }]
+    },
+    "directoryPath": {
+      "description": "Directory path, relative to the resource declaration.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "sourcePath": {
+      "description": "Source file path, relative to the declaration that owns this resource.",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "key": {
+      "description": "Unique logical key within the project, using / as the path separator.",
+      "type": "string",
+      "pattern": "^(?!.*[. ](?:/|$))[^/\\\\:*?\"<>|\\x00-\\x1f]+(?:/[^/\\\\:*?\"<>|\\x00-\\x1f]+)*$"
+    },
+    "patterns": {
+      "description": "Glob pattern relative to the root directory; specify one pattern or an array.",
+      "oneOf": [
+        { "$ref": "#/definitions/text" },
+        { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/text" } }
+      ]
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "include"],
+      "properties": {
+        "root": { "$ref": "#/definitions/directoryPath" },
+        "include": { "$ref": "#/definitions/patterns", "description": "File globs to include." },
+        "exclude": { "$ref": "#/definitions/patterns", "description": "File globs to exclude from the matches." }
+      }
+    },
+    "images": {
+      "description": "Image path glob, or a file discovery rule with root, include, and optional exclude patterns.",
+      "oneOf": [
+        { "$ref": "#/definitions/text" },
+        { "$ref": "#/definitions/files" }
+      ]
+    },
+    "perFile": {
+      "description": "Create one resource per matching file; the file path is used as its source.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "include", "key"],
+      "properties": {
+        "root": { "$ref": "#/definitions/directoryPath" },
+        "include": { "$ref": "#/definitions/patterns", "description": "File globs to include." },
+        "exclude": { "$ref": "#/definitions/patterns", "description": "File globs to exclude from the matches." },
+        "key": {
+          "type": "string",
+          "description": "Logical key template. Available placeholders: {path}, {name}, {file}, and {ext}.",
+          "pattern": "^(?:[^{}]|\\{(?:path|name|file|ext)\\})+$"
+        }
+      }
+    },
+    "aliases": {
+      "description": "Mapping from sprite aliases to existing sprite names.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/key" },
+      "additionalProperties": { "$ref": "#/definitions/key" }
+    },
+    "regions": {
+      "description": "Mapping from region names to PNG source file paths.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/definitions/key" },
+      "additionalProperties": { "$ref": "#/definitions/sourcePath" },
+      "minProperties": 1
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "\\S",
+      "default": "main",
+      "description": "Shader entry point function; defaults to main."
+    },
+    "stage": {
+      "description": "Shader stage source and optional entry point.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source"],
+      "properties": {
+        "source": { "$ref": "#/definitions/sourcePath" },
+        "entryPoint": { "$ref": "#/definitions/entry" }
+      }
+    },
+    "audioSource": {
+      "description": "WAV, MP3 or FLAC file path relative to this declaration.",
+      "allOf": [{ "$ref": "#/definitions/sourcePath" }],
+      "pattern": "\\.([wW][aA][vV]|[mM][pP]3|[fF][lL][aA][cC])$"
+    },
+    "audioLoadMode": {
+      "description": "Runtime loading mode. The original audio bytes are preserved in all modes.",
+      "enum": ["decoded", "compressed", "streaming"],
+      "default": "decoded"
+    },
+    "fontSources": {
+      "description": "Ordered fallback fonts. Each scalar uses the first font with a glyph for it.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source"],
+        "properties": {
+          "source": { "$ref": "#/definitions/sourcePath" },
+          "scale": { "type": "number", "exclusiveMinimum": 0, "default": 1, "description": "Positive finite multiplier for pixelSize." },
+          "baselineOffset": { "type": "number", "default": 0, "description": "Finite baseline shift in pixels after scaling; positive moves down." }
+        }
+      }
+    },
+    "fontPixelSize": {
+      "type": "integer", "minimum": 1, "maximum": 1024, "description": "Font size in pixels before per-source scaling."
+    },
+    "fontCharacters": {
+      "description": "Literal characters to include. Spaces are preserved; CR and LF are ignored.",
+      "type": "string",
+      "minLength": 1
+    },
+    "fontCharacterFiles": {
+      "description": "UTF-8 text files relative to this declaration. Include their characters except the initial BOM, CR and LF.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/sourcePath" }
+    },
+    "fontKerning": {
+      "description": "Bake pair adjustments between selected glyphs from the same font source.",
+      "type": "boolean",
+      "default": false
+    },
+    "fontInput": { "oneOf": [{ "required": ["source"] }, { "required": ["sources"] }] },
+    "fontSelection": { "anyOf": [{ "required": ["ranges"] }, { "required": ["characters"] }, { "required": ["characterFiles"] }] },
+    "unicodeRanges": {
+      "description": "Unicode code points or inclusive ranges to include, for example U+0020-U+007E.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[Uu]\\+[0-9A-Fa-f]{1,6}(-[Uu]\\+[0-9A-Fa-f]{1,6})?$" }
+    },
+    "resource": {
+      "description": "Resource declaration. Choosing a type narrows field suggestions to that resource's supported options.",
+      "oneOf": [
+        { "$ref": "#/definitions/rawResource" },
+        { "$ref": "#/definitions/audioClipResource" },
+        { "$ref": "#/definitions/texture2DResource" },
+        { "$ref": "#/definitions/spriteSetResource" },
+        { "$ref": "#/definitions/textureAtlasResource" },
+        { "$ref": "#/definitions/bitmapFontResource" },
+        { "$ref": "#/definitions/shaderResource" },
+        { "$ref": "#/definitions/shaderProgramResource" },
+        { "$ref": "#/definitions/shader2DResource" }
+      ],
+      "defaultSnippets": [
+        {
+          "label": "Sprite set — Discover sprites automatically",
+          "description": "Find PNG files with a path glob and use their relative paths as sprite names.",
+          "body": { "type": "spriteSet", "key": "sprites", "source": "Sprites/**/*.png" }
+        },
+        {
+          "label": "Texture atlas — Map regions explicitly",
+          "description": "Map each declared region name to a PNG source file.",
+          "body": { "type": "textureAtlas", "key": "ui", "regions": { "button": "Sprites/button.png" } }
+        },
+        {
+          "label": "Texture2D — Single PNG",
+          "description": "Copy one PNG; the output path is the logical key with .png appended.",
+          "body": { "type": "texture2D", "key": "background", "source": "Textures/background.png" }
+        },
+        {
+          "label": "Bitmap font — Bake a font",
+          "description": "Generate bitmap font assets from a font source file.",
+          "body": { "type": "bitmapFont", "key": "ui", "source": "Fonts/Game.ttf", "pixelSize": 32, "ranges": ["U+0020-U+007E"] }
+        },
+        {
+          "label": "Raw — Copy a file as-is",
+          "description": "Copy the source file byte-for-byte without processing it.",
+          "body": { "type": "raw", "key": "data/level.json", "source": "Levels/level.json" }
+        },
+        {
+          "label": "Audio clip — Package an audio file",
+          "description": "Keep the source bytes and specify how the clip should load at runtime.",
+          "body": { "type": "audioClip", "key": "sounds/click", "source": "Sounds/click.wav", "loadMode": "decoded" }
+        },
+        {
+          "label": "Shader — Compile one stage",
+          "description": "Compile one HLSL Vertex or Fragment shader stage.",
+          "body": { "type": "shader", "key": "world_vs", "source": "Shaders/world_vs.hlsl", "stage": "Vertex", "entryPoint": "main" }
+        },
+        {
+          "label": "Shader2D — Compile a sprite shader",
+          "description": "Bundle a fragment shader and its material parameters with an optional custom vertex shader.",
+          "body": { "type": "shader2D", "key": "effects/tint", "fragment": { "source": "Shaders/tint.hlsl" } }
+        },
+        {
+          "label": "Shader program — Compile vertex and fragment stages",
+          "description": "Compile vertex and fragment stages into one shader program's outputs.",
+          "body": {
+            "type": "shaderProgram",
+            "key": "world",
+            "vertex": { "source": "Shaders/world_vs.hlsl" },
+            "fragment": { "source": "Shaders/world_ps.hlsl" }
+          }
+        }
+      ]
+    },
+    "rawResource": {
+      "title": "Raw resource",
+      "description": "Copy a file unchanged to the asset output directory.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "raw", "description": "Copy the file without processing its contents." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical key for this resource." },
+        "source": { "$ref": "#/definitions/sourcePath" },
+        "variants": {
+          "description": "Declare multiple resources by logical key. Each variant inherits common fields and can override fields supported by its type.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": {
+            "description": "Overrides for this logical-key variant; unspecified fields inherit the common resource settings.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "source": { "$ref": "#/definitions/sourcePath" } }
+          }
+        },
+        "perFile": { "$ref": "#/definitions/perFile" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }, { "required": ["perFile"] }],
+      "allOf": [
+        { "if": { "required": ["key"] }, "then": { "required": ["source"] } },
+        { "if": { "required": ["variants"], "not": { "required": ["source"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["source"] } } } } },
+        { "if": { "required": ["perFile"] }, "then": { "not": { "required": ["source"] } } }
+      ]
+    },
+    "audioClipResource": {
+      "title": "Audio clip resource",
+      "description": "Package a WAV, MP3 or FLAC file without transcoding.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "audioClip", "description": "Package a single audio clip." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical key for this clip; .audio is appended to the output file name." },
+        "source": { "$ref": "#/definitions/audioSource" },
+        "loadMode": { "$ref": "#/definitions/audioLoadMode" },
+        "variants": {
+          "description": "Each logical key inherits the common source and load mode and can override either.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": { "$ref": "#/definitions/audioSource" },
+              "loadMode": { "$ref": "#/definitions/audioLoadMode" }
+            }
+          }
+        },
+        "perFile": { "$ref": "#/definitions/perFile" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }, { "required": ["perFile"] }],
+      "allOf": [
+        { "if": { "required": ["key"] }, "then": { "required": ["source"] } },
+        { "if": { "required": ["variants"], "not": { "required": ["source"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["source"] } } } } },
+        { "if": { "required": ["perFile"] }, "then": { "not": { "required": ["source"] } } }
+      ]
+    },
+    "texture2DResource": {
+      "title": "Texture2D resource",
+      "description": "Copy one PNG unchanged as a texture file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "texture2D", "description": "A single PNG texture." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical key for this resource; .png is appended to the output file name." },
+        "source": { "$ref": "#/definitions/sourcePath" },
+        "variants": {
+          "description": "Declare multiple resources by logical key. Each variant inherits common fields and can override fields supported by its type.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": {
+            "description": "Overrides for this logical-key variant; unspecified fields inherit the common resource settings.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": { "source": { "$ref": "#/definitions/sourcePath" } }
+          }
+        },
+        "perFile": { "$ref": "#/definitions/perFile" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }, { "required": ["perFile"] }],
+      "allOf": [
+        { "if": { "required": ["key"] }, "then": { "required": ["source"] } },
+        { "if": { "required": ["variants"], "not": { "required": ["source"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["source"] } } } } },
+        { "if": { "required": ["perFile"] }, "then": { "not": { "required": ["source"] } } }
+      ]
+    },
+    "spriteSetResource": {
+      "title": "Sprite set resource",
+      "description": "Build an atlas or loose files from PNG images; each sprite name is its relative path without the extension.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "spriteSet", "description": "Process discovered PNG files as a named sprite set." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical key for this sprite set." },
+        "source": { "$ref": "#/definitions/images" },
+        "aliases": { "$ref": "#/definitions/aliases" },
+        "variants": {
+          "description": "Declare multiple resources by logical key. Each variant inherits common fields and can override fields supported by its type.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": {
+            "description": "Overrides for this logical-key variant; unspecified fields inherit the common resource settings.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": { "$ref": "#/definitions/images" },
+              "aliases": { "$ref": "#/definitions/aliases" }
+            }
+          }
+        }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }],
+      "allOf": [
+        { "if": { "required": ["key"] }, "then": { "required": ["source"] } },
+        { "if": { "required": ["variants"], "not": { "required": ["source"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["source"] } } } } }
+      ]
+    },
+    "textureAtlasResource": {
+      "title": "Texture atlas resource",
+      "description": "Pack explicitly named PNG regions into one texture atlas.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "textureAtlas", "description": "Declare atlas contents with file discovery rules or an explicit regions mapping." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical key for this atlas." },
+        "source": { "$ref": "#/definitions/images" },
+        "regions": { "$ref": "#/definitions/regions" },
+        "variants": {
+          "description": "Declare multiple resources by logical key. Each variant inherits common fields and can override fields supported by its type.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": {
+            "description": "Overrides for this logical-key variant; unspecified fields inherit the common resource settings.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": { "$ref": "#/definitions/images" },
+              "regions": { "$ref": "#/definitions/regions" }
+            }
+          }
+        }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }],
+      "not": { "required": ["source", "regions"] },
+      "allOf": [
+        { "if": { "required": ["key"] }, "then": { "anyOf": [{ "required": ["source"] }, { "required": ["regions"] }] } },
+        {
+          "if": { "required": ["variants"], "not": { "anyOf": [{ "required": ["source"] }, { "required": ["regions"] }] } },
+          "then": {
+            "properties": {
+              "variants": {
+                "additionalProperties": {
+                  "oneOf": [{ "required": ["source"] }, { "required": ["regions"] }]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": { "required": ["source"] },
+          "then": {
+            "properties": {
+              "variants": { "additionalProperties": { "not": { "required": ["regions"] } } }
+            }
+          }
+        },
+        {
+          "if": { "required": ["regions"] },
+          "then": {
+            "properties": {
+              "variants": { "additionalProperties": { "not": { "required": ["source"] } } }
+            }
+          }
+        }
+      ]
+    },
+    "bitmapFontResource": {
+      "title": "Bitmap font resource",
+      "description": "Bake one atlas and font metadata for up to 16384 distinct scalars from the union of ranges, characters and characterFiles.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "bitmapFont", "description": "Generate bitmap font assets." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical key for this font." },
+        "source": { "$ref": "#/definitions/sourcePath" },
+        "sources": { "$ref": "#/definitions/fontSources" },
+        "pixelSize": { "$ref": "#/definitions/fontPixelSize" },
+        "ranges": { "$ref": "#/definitions/unicodeRanges" },
+        "characters": { "$ref": "#/definitions/fontCharacters" },
+        "characterFiles": { "$ref": "#/definitions/fontCharacterFiles" },
+        "kerning": { "$ref": "#/definitions/fontKerning" },
+        "variants": {
+          "description": "Declare multiple resources by logical key. Each variant inherits common fields and can override fields supported by its type.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": {
+            "description": "Overrides for this logical-key variant; unspecified fields inherit the common resource settings.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": { "$ref": "#/definitions/sourcePath" },
+              "sources": { "$ref": "#/definitions/fontSources" },
+              "pixelSize": { "$ref": "#/definitions/fontPixelSize" },
+              "ranges": { "$ref": "#/definitions/unicodeRanges" },
+              "characters": { "$ref": "#/definitions/fontCharacters" },
+              "characterFiles": { "$ref": "#/definitions/fontCharacterFiles" },
+              "kerning": { "$ref": "#/definitions/fontKerning" }
+            }
+          }
+        },
+        "perFile": { "$ref": "#/definitions/perFile" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }, { "required": ["perFile"] }],
+      "not": { "required": ["source", "sources"] },
+      "allOf": [
+        { "if": { "required": ["key"] }, "then": { "$ref": "#/definitions/fontInput" } },
+        { "if": { "required": ["perFile"] }, "then": { "not": { "$ref": "#/definitions/fontInput" } } },
+        {
+          "if": { "required": ["variants"] },
+          "then": {
+            "allOf": [
+              { "if": { "required": ["source"] }, "then": { "properties": { "variants": { "additionalProperties": { "not": { "required": ["sources"] } } } } } },
+              { "if": { "required": ["sources"] }, "then": { "properties": { "variants": { "additionalProperties": { "not": { "required": ["source"] } } } } } },
+              { "if": { "not": { "$ref": "#/definitions/fontInput" } }, "then": { "properties": { "variants": { "additionalProperties": { "$ref": "#/definitions/fontInput" } } } } },
+              { "if": { "not": { "required": ["pixelSize"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["pixelSize"] } } } } },
+              { "if": { "not": { "$ref": "#/definitions/fontSelection" } }, "then": { "properties": { "variants": { "additionalProperties": { "$ref": "#/definitions/fontSelection" } } } } }
+            ]
+          },
+          "else": { "required": ["pixelSize"], "allOf": [{ "$ref": "#/definitions/fontSelection" }] }
+        }
+      ]
+    },
+    "shaderResource": {
+      "title": "Shader resource",
+      "description": "Compile one HLSL shader stage to SPIR-V.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "shader", "description": "Compile one Vertex or Fragment shader stage." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical key for this shader." },
+        "source": { "$ref": "#/definitions/sourcePath" },
+        "stage": { "enum": ["Vertex", "Fragment"], "description": "Shader stage." },
+        "entryPoint": { "$ref": "#/definitions/entry", "description": "Entry point function; defaults to main." },
+        "variants": {
+          "description": "Declare multiple resources by logical key. Each variant inherits common fields and can override fields supported by its type.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/definitions/key" },
+          "additionalProperties": {
+            "description": "Overrides for this logical-key variant; unspecified fields inherit the common resource settings.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "source": { "$ref": "#/definitions/sourcePath" },
+              "stage": { "enum": ["Vertex", "Fragment"], "description": "Shader stage." },
+              "entryPoint": { "$ref": "#/definitions/entry" }
+            }
+          }
+        },
+        "perFile": { "$ref": "#/definitions/perFile" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }, { "required": ["perFile"] }],
+      "allOf": [
+        { "if": { "required": ["key"] }, "then": { "required": ["source", "stage"] } },
+        {
+          "if": { "required": ["variants"] },
+          "then": {
+            "allOf": [
+              { "if": { "not": { "required": ["source"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["source"] } } } } },
+              { "if": { "not": { "required": ["stage"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["stage"] } } } } }
+            ]
+          }
+        },
+        { "if": { "required": ["perFile"] }, "then": { "required": ["stage"], "not": { "required": ["source"] } } }
+      ]
+    },
+    "shaderVariants": {
+      "description": "Each logical key inherits the common shader stages and can override either stage.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/definitions/key" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "vertex": { "$ref": "#/definitions/stage" },
+          "fragment": { "$ref": "#/definitions/stage" }
+        }
+      }
+    },
+    "shader2DResource": {
+      "title": "Shader2D resource",
+      "description": "Compile a sprite shader and its reflected material parameters into one .shader2d file.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "shader2D", "description": "Compile an HLSL sprite shader." },
+        "key": { "$ref": "#/definitions/key" },
+        "vertex": { "description": "Optional replacement for the built-in sprite vertex shader.", "allOf": [{ "$ref": "#/definitions/stage" }] },
+        "fragment": { "$ref": "#/definitions/stage" },
+        "variants": { "$ref": "#/definitions/shaderVariants" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }],
+      "if": { "not": { "required": ["fragment"] } },
+      "then": {
+        "required": ["variants"],
+        "properties": { "variants": { "additionalProperties": { "required": ["fragment"] } } }
+      }
+    },
+    "shaderProgramResource": {
+      "title": "Shader program resource",
+      "description": "Compile vertex and fragment stages to two SPIR-V files associated with one program key.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": { "const": "shaderProgram", "description": "Compile both vertex and fragment shader stages." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical key for the shader program; outputs append _vs and _ps." },
+        "vertex": { "$ref": "#/definitions/stage" },
+        "fragment": { "$ref": "#/definitions/stage" },
+        "variants": { "$ref": "#/definitions/shaderVariants" }
+      },
+      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }],
+      "allOf": [
+        { "if": { "required": ["key"] }, "then": { "required": ["vertex", "fragment"] } },
+        {
+          "if": { "required": ["variants"], "not": { "required": ["vertex"] } },
+          "then": {
+            "properties": {
+              "variants": { "additionalProperties": { "required": ["vertex"] } }
+            }
+          }
+        },
+        {
+          "if": { "required": ["variants"], "not": { "required": ["fragment"] } },
+          "then": {
+            "properties": {
+              "variants": { "additionalProperties": { "required": ["fragment"] } }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

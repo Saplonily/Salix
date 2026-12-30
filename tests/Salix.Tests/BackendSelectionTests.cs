@@ -1,0 +1,87 @@
+namespace Salix.Tests;
+
+[TestClass]
+public sealed class BackendSelectionTests
+{
+    [TestMethod]
+    public void Build_RequiresBothBackendInstances()
+    {
+        HostHarness harness = new();
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => SalixApplicationBuilder.Create().Build());
+        Assert.ThrowsExactly<InvalidOperationException>(() => SalixApplicationBuilder.Create().UsePlatform(harness.Platform).Build());
+        Assert.ThrowsExactly<InvalidOperationException>(() => SalixApplicationBuilder.Create().UseGraphics(harness.Graphics).Build());
+    }
+
+    [TestMethod]
+    public void BuilderMethods_RejectNullArguments()
+    {
+        SalixApplicationBuilder builder = SalixApplicationBuilder.Create();
+
+        Assert.ThrowsExactly<ArgumentNullException>(() => builder.UsePlatform(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => builder.UseGraphics(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => builder.ConfigureWindow(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => builder.ConfigureGraphics(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => builder.ConfigureLoop(null!));
+    }
+}
+
+[TestClass]
+[DoNotParallelize]
+public sealed class DesktopSelectionTests
+{
+    private readonly string? _headless = Environment.GetEnvironmentVariable("SALIX_HEADLESS");
+    private readonly string? _graphics = Environment.GetEnvironmentVariable("SALIX_GRAPHICS");
+
+    [TestCleanup]
+    public void RestoreEnvironment()
+    {
+        Environment.SetEnvironmentVariable("SALIX_HEADLESS", _headless);
+        Environment.SetEnvironmentVariable("SALIX_GRAPHICS", _graphics);
+    }
+
+    [TestMethod]
+    public void Headless_OverridesGraphicsSelectionAndAllowsExplicitOverrides()
+    {
+        Environment.SetEnvironmentVariable("SALIX_HEADLESS", "1");
+        Environment.SetEnvironmentVariable("SALIX_GRAPHICS", "Missing");
+        using SalixApplication headless = SalixDesktop.CreateBuilder().Build();
+        Assert.AreEqual("Dummy", headless.PlatformName);
+        Assert.AreEqual("Dummy", headless.GraphicsName);
+
+        HostHarness harness = new();
+        using SalixApplication custom = SalixDesktop.CreateBuilder()
+            .UsePlatform(harness.Platform)
+            .UseGraphics(harness.Graphics)
+            .Build();
+        Assert.AreEqual("FakePlatform", custom.PlatformName);
+        Assert.AreEqual("FakeGraphics", custom.GraphicsName);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
+    public void Desktop_ChoosesNativeDefaultsAndHonorsGraphicsOverride()
+    {
+        Environment.SetEnvironmentVariable("SALIX_HEADLESS", null);
+        Environment.SetEnvironmentVariable("SALIX_GRAPHICS", null);
+        using SalixApplication standard = SalixDesktop.CreateBuilder().Build();
+        Assert.AreEqual(OperatingSystem.IsWindows() ? "Win32" : "Linux", standard.PlatformName);
+        Assert.AreEqual(OperatingSystem.IsWindows() ? "DirectX11" : "OpenGL33", standard.GraphicsName);
+
+        Environment.SetEnvironmentVariable("SALIX_GRAPHICS", "opengl33");
+        using SalixApplication openGL = SalixDesktop.CreateBuilder().Build();
+        Assert.AreEqual(standard.PlatformName, openGL.PlatformName);
+        Assert.AreEqual("OpenGL33", openGL.GraphicsName);
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Windows | OperatingSystems.Linux)]
+    public void Desktop_RejectsUnsupportedGraphicsInsteadOfFallingBack()
+    {
+        Environment.SetEnvironmentVariable("SALIX_HEADLESS", null);
+        string name = OperatingSystem.IsLinux() ? "DirectX11" : "Missing";
+        Environment.SetEnvironmentVariable("SALIX_GRAPHICS", name);
+        SalixBackendException error = Assert.ThrowsExactly<SalixBackendException>(() => SalixDesktop.CreateBuilder());
+        Assert.Contains(name, error.Message);
+    }
+}

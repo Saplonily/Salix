@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Salix.Desktop\Salix.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Actions\Salix.Actions.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Rendering\Salix.Rendering.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Audio.MiniAudio\Salix.Audio.MiniAudio.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Audio.Dummy\Salix.Audio.Dummy.csproj" />
+  </ItemGroup>
+  <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+</Project>

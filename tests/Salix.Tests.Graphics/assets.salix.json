@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "imports": ["../Shared/Shaders/assets.salix.json"],
+  "resources": [
+    { "type": "shader2D", "key": "glow", "fragment": { "source": "../../samples/Salix.Sample.Skytrail/Assets/glow.hlsl" } }
+  ]
+}

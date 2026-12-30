@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AtlasEntryTooLarge" xml:space="preserve">
+    <value>Entry '{0}' ({1}x{2} including its border) does not fit in a {3}x{4} atlas.</value>
+  </data>
+  <data name="AtlasHeightExceeded" xml:space="preserve">
+    <value>Atlas height exceeds {0} pixels; split the inputs into smaller atlases.</value>
+  </data>
+  <data name="AssetProjectFailure" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="AliasRequiresOriginal" xml:space="preserve"><value>Alias '{0}' requires an original sprite '{1}'.</value></data>
+  <data name="AtlasSourceOrRegionsConflict" xml:space="preserve"><value>Specify either source or regions, not both.</value></data>
+  <data name="AudioExtensionUnsupported" xml:space="preserve"><value>Unsupported audio file extension for '{0}'. Use .wav, .mp3 or .flac.</value></data>
+  <data name="AudioLoadModeUnknown" xml:space="preserve"><value>Unknown audioClip loadMode '{0}'. Use decoded, compressed or streaming.</value></data>
+  <data name="BuildCacheInvalid" xml:space="preserve"><value>Invalid cache '{0}'.</value></data>
+  <data name="BuildJobFailed" xml:space="preserve"><value>Building '{0}': {1}</value></data>
+  <data name="DxcCompilationFailed" xml:space="preserve"><value>dxc failed for '{0}': {1}</value></data>
+  <data name="DxcStartFailed" xml:space="preserve"><value>Failed to start dxc.</value></data>
+  <data name="FontAtlasBudgetExceeded" xml:space="preserve"><value>Font bitmaps exceed the atlas budget at {0}; reduce the size or select fewer glyphs.</value></data>
+  <data name="FontCharacterFileInvalid" xml:space="preserve"><value>Expected a UTF-8 character file, got '{0}'.</value></data>
+  <data name="FontFileSizeExceeded" xml:space="preserve"><value>Font '{0}' exceeds the {1} MiB input limit.</value></data>
+  <data name="FontGlyphsMissing" xml:space="preserve"><value>Skipped {0} missing glyph(s) not found in any font source: {1}.</value></data>
+  <data name="FontKerningBudgetExceeded" xml:space="preserve"><value>Kerning exceeds the limit of {0} pairs per font source; select fewer characters or disable kerning.</value></data>
+  <data name="FontOutlinesUnsupported" xml:space="preserve"><value>Font '{0}' does not contain supported Unicode outlines.</value></data>
+  <data name="FontPixelSizeOutOfRange" xml:space="preserve"><value>Font pixel size must be between 1 and {0}.</value></data>
+  <data name="FontSourceInvalid" xml:space="preserve"><value>Specify either source or a nonempty sources array of font source objects.</value></data>
+  <data name="FontSourceMetricsInvalid" xml:space="preserve"><value>Font '{0}' requires a positive finite scale and a finite baselineOffset in pixels.</value></data>
+  <data name="FontVerticalMetricsInvalid" xml:space="preserve"><value>Font '{0}' has invalid vertical metrics.</value></data>
+  <data name="GlobPatternEmpty" xml:space="preserve"><value>Empty glob.</value></data>
+  <data name="GlobPatternInvalid" xml:space="preserve"><value>Invalid glob '{0}' under '{1}'.</value></data>
+  <data name="GlobSelectorExpected" xml:space="preserve"><value>Expected a glob or a nonempty array of globs.</value></data>
+  <data name="ImageDecodeFailed" xml:space="preserve"><value>Cannot decode '{0}': {1}</value></data>
+  <data name="ImportCycleDetected" xml:space="preserve"><value>Import cycle: {0}</value></data>
+  <data name="ImportPathExpected" xml:space="preserve"><value>{0}: Expected a nonempty import.</value></data>
+  <data name="InputFileNotFound" xml:space="preserve"><value>Input file '{0}' does not exist.</value></data>
+  <data name="InputOverlapsBuildOutput" xml:space="preserve"><value>Input '{0}' overlaps the build output.</value></data>
+  <data name="NoImagesMatched" xml:space="preserve"><value>No images matched.</value></data>
+  <data name="OpenTypeDirectoryInvalid" xml:space="preserve"><value>Font '{0}' has an unsupported or truncated OpenType font directory.</value></data>
+  <data name="OutputAlreadyProduced" xml:space="preserve"><value>Multiple resources produce '{0}'.</value></data>
+  <data name="OutputFileDirectoryConflict" xml:space="preserve"><value>'{0}' cannot be both an output file and a directory.</value></data>
+  <data name="PerFileKeyTemplateInvalid" xml:space="preserve"><value>Invalid perFile key template '{0}'.</value></data>
+  <data name="PerFileSourceNotAllowed" xml:space="preserve"><value>perFile supplies the source of a single-file resource.</value></data>
+  <data name="ProfileInvalid" xml:space="preserve"><value>Invalid profile '{0}'.</value></data>
+  <data name="ProfileInvalidOrDuplicate" xml:space="preserve"><value>Invalid or duplicate profile '{0}' (sprites.packing: '{1}').</value></data>
+  <data name="ProfileNotFound" xml:space="preserve"><value>Unknown profile '{0}'.</value></data>
+  <data name="RelativePathExpected" xml:space="preserve"><value>Expected a path relative to the declaration, got '{0}'.</value></data>
+  <data name="ResourceDeclarationExpected" xml:space="preserve"><value>Expected a resource declaration.</value></data>
+  <data name="ResourceKeyDuplicate" xml:space="preserve"><value>Duplicate resource key '{0}' (also declared in '{1}').</value></data>
+  <data name="ResourceKeyInvalid" xml:space="preserve"><value>Invalid resource path '{0}'. Use nonempty, portable '/'-separated names.</value></data>
+  <data name="ResourcePlanFailed" xml:space="preserve"><value>Resource '{0}': {1}</value></data>
+  <data name="ResourceProjectObjectExpected" xml:space="preserve"><value>Expected a resource project object.</value></data>
+  <data name="ResourceProjectVersionExpected" xml:space="preserve"><value>Expected resource project version 1.</value></data>
+  <data name="ResourcePropertyMissing" xml:space="preserve"><value>Missing '{0}'.</value></data>
+  <data name="ResourcePropertyUnexpected" xml:space="preserve"><value>Unexpected property '{0}'.</value></data>
+  <data name="ResourcePropertyValueExpectedNonempty" xml:space="preserve"><value>Expected nonempty '{0}'.</value></data>
+  <data name="ResourceSelectorExactlyOneRequired" xml:space="preserve"><value>Specify exactly one of key, variants or perFile.</value></data>
+  <data name="ResourceTypePerFileUnsupported" xml:space="preserve"><value>Resource type '{0}' does not support perFile.</value></data>
+  <data name="ResourceTypeUnknown" xml:space="preserve"><value>Unknown resource type '{0}'.</value></data>
+  <data name="Shader2DBindingInvalid" xml:space="preserve"><value>Resource '{0}' must be a non-array binding in space0.</value></data>
+  <data name="Shader2DBufferInvalid" xml:space="preserve"><value>shader2D supports one fragment constant buffer at b0, up to 16 KiB.</value></data>
+  <data name="Shader2DFragmentBuiltins" xml:space="preserve"><value>The only supported fragment built-in is the optional SV_Position input.</value></data>
+  <data name="Shader2DInterfaceInvalid" xml:space="preserve"><value>Invalid sprite {0}. Expected locations starting at 0 with types: {1} and default interpolation. Unused inputs may be omitted.</value></data>
+  <data name="Shader2DNameInvalid" xml:space="preserve"><value>Empty or duplicate shader2D parameter name '{0}'.</value></data>
+  <data name="Shader2DParameterInvalid" xml:space="preserve"><value>Unsupported shader2D parameter '{0}'. Use flat float, int, float2, float3 or float4 fields.</value></data>
+  <data name="Shader2DReflectionFailed" xml:space="preserve"><value>SPIR-V reflection failed: {0}</value></data>
+  <data name="Shader2DTexturesInvalid" xml:space="preserve"><value>Use matching Texture2D and SamplerState pairs: t0/s0 for the sprite and consecutive t1/s1 through t15/s15 for extra textures.</value></data>
+  <data name="Shader2DUnsupportedResource" xml:space="preserve"><value>{0} shader does not support resources of type {1} in shader2D.</value></data>
+  <data name="Shader2DVertexPosition" xml:space="preserve"><value>The sprite vertex shader must output SV_Position and cannot use other built-ins.</value></data>
+  <data name="ShaderStageUnknown" xml:space="preserve"><value>Unknown shader stage '{0}'. Use Vertex or Fragment.</value></data>
+  <data name="SpriteRegionInvalidOrDuplicate" xml:space="preserve"><value>Invalid or duplicate region '{0}'.</value></data>
+  <data name="UnicodeRangeCountExceeded" xml:space="preserve"><value>Select at most {0} Unicode scalars per atlas.</value></data>
+  <data name="UnicodeRangeExpected" xml:space="preserve"><value>Expected a Unicode range.</value></data>
+  <data name="UnicodeRangeInvalid" xml:space="preserve"><value>Invalid Unicode range '{0}'; use U+0020-U+007E or U+4F60.</value></data>
+  <data name="UnicodeSelectionRequired" xml:space="preserve"><value>Select at least one Unicode scalar with ranges, characters or characterFiles.</value></data>
+  <data name="VariantInvalid" xml:space="preserve"><value>Invalid variant '{0}'.</value></data>
+  <data name="VariantsRequired" xml:space="preserve"><value>Expected at least one variant.</value></data>
+  <data name="LoosePackagingOnly" xml:space="preserve"><value>Only loose packaging is supported.</value></data>
+</root>

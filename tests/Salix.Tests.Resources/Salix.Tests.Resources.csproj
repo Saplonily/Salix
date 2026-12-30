@@ -1,0 +1,18 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <RootNamespace>Salix.Tests.Resources</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <SalixEmbedAssets>true</SalixEmbedAssets>
+  </PropertyGroup>
+  <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Salix\Salix.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Resource\Salix.Resource.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Resource.Basics\Salix.Resource.Basics.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Salix.Tests\TestDoubles\FakeRenderingDeviceBackend.cs" Link="TestDoubles\FakeRenderingDeviceBackend.cs" />
+    <Compile Include="..\Salix.Tests\TestDoubles\RenderPipelineRequest.cs" Link="TestDoubles\RenderPipelineRequest.cs" />
+    <PackageReference Include="StbImageWriteSharp" Version="1.16.7" />
+  </ItemGroup>
+</Project>

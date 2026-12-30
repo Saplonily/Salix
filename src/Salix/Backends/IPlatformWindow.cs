@@ -1,0 +1,43 @@
+namespace Salix;
+
+/// <summary>Operating-system window created and maintained by the platform backend.</summary>
+public interface IPlatformWindow : IDisposable
+{
+    NativeWindowHandle NativeHandle { get; }
+
+    /// <summary>Client area width in physical pixels.</summary>
+    int ClientWidth { get; }
+
+    /// <summary>Client area height in physical pixels.</summary>
+    int ClientHeight { get; }
+
+    /// <summary>DPI scale of the monitor that hosts the window; 1.0 at 96 DPI.</summary>
+    float DpiScale { get; }
+
+    bool IsFocused { get; }
+
+    /// <summary>Whether the cursor is currently captured for relative mouse input. Capture ends when the window loses focus.</summary>
+    bool IsCursorCaptured { get; }
+
+    bool IsMinimized { get; }
+
+    /// <summary>The user asked to close the window, for example by clicking the close button; the main loop exits in order based on this.</summary>
+    bool IsClosing { get; }
+
+    void SetTitle(string title);
+
+    /// <summary>
+    /// Captures or releases the cursor. While captured, the cursor is hidden and confined to the window and motion is
+    /// reported through <see cref="Input.RelativeMouseDelta"/>. Explicitly releasing capture returns the cursor to the
+    /// client-area center; focus loss releases capture without repositioning the cursor. A capture request is ignored
+    /// while the window is unfocused.
+    /// </summary>
+    void SetCursorCaptured(bool captured);
+
+    void Resize(int width, int height);
+
+    void Show();
+
+    /// <summary>Queries a platform extension (for example <see cref="IOpenGLPlatformContext"/>); returns null when unsupported.</summary>
+    TFeature? GetFeature<TFeature>() where TFeature : class;
+}

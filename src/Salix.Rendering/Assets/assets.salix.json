@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "resources": [
+    {
+      "type": "shaderProgram",
+      "key": "sprite",
+      "vertex": { "source": "Shaders/sprite_vs.hlsl" },
+      "fragment": { "source": "Shaders/sprite_ps.hlsl" }
+    }
+  ]
+}

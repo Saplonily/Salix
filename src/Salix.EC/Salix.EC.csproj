@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Salix\Salix.csproj" />
+    <InternalsVisibleTo Include="Salix.EC.2D" />
+  </ItemGroup>
+</Project>

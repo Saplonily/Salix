@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BlobNotFound" xml:space="preserve">
+    <value>The blob source does not contain a resource for key '{0}'.</value>
+  </data>
+  <data name="BlobEscapesRoot" xml:space="preserve">
+    <value>The resolved path '{0}' escapes the configured root directory.</value>
+  </data>
+  <data name="EmptyImageData" xml:space="preserve">
+    <value>The image data is empty, so there is nothing to decode.</value>
+  </data>
+  <data name="ImageDecodeFailed" xml:space="preserve">
+    <value>The image could not be decoded: {0}</value>
+  </data>
+  <data name="InvalidTextureLoadMode" xml:space="preserve">
+    <value>The texture load mode must be PremultiplyAlpha or Preserve.</value>
+  </data>
+  <data name="PremultiplyFormatUnsupported" xml:space="preserve">
+    <value>Alpha premultiplication requires R8G8B8A8Unorm or R8G8B8A8Srgb pixels.</value>
+  </data>
+  <data name="IncompleteRgbaPixel" xml:space="preserve">
+    <value>The pixel byte count must be a multiple of four for RGBA8.</value>
+  </data>
+  <data name="AtlasRegionMissing" xml:space="preserve">
+    <value>The atlas does not contain a region named '{0}'.</value>
+  </data>
+  <data name="AtlasSidecarInvalid" xml:space="preserve">
+    <value>The atlas sidecar could not be parsed: {0}</value>
+  </data>
+</root>

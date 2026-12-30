@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "resources": [
+    { "type": "raw", "key": "SalixSampleSans.OFL.txt", "source": "OFL.txt" }
+  ]
+}

@@ -1,0 +1,54 @@
+---
+name: salix-build-conformance
+description: Use for Salix project references and graph, target frameworks, generated assets, output layout, solution-wide changes, and build/test validation.
+---
+
+# Salix build and project conformance
+
+## Build baseline
+
+`Directory.Build.props` applies `net10.0`, latest C#, nullable reference types, implicit usings, unsafe blocks, deterministic builds, and `UseArtifactsOutput=true`. Build output is under `artifacts\bin\<ProjectName>\<Configuration>`; intermediate output is under `artifacts\obj\<ProjectName>\<Configuration>`. `global.json` selects Microsoft.Testing.Platform for tests.
+
+Use `Salix.slnx` for project membership. The runtime dependency directions are:
+
+```text
+Salix.Desktop -> Salix + Salix.Platform.* + Salix.Graphics.*
+Salix.Platform.* / Salix.Graphics.* -> Salix
+Salix.Actions -> Salix
+Salix.Resource.Basics -> Salix + Salix.Resource (-> Salix)
+Salix.Audio.MiniAudio / Salix.Audio.Dummy -> Salix.Audio -> Salix.Resource
+Salix.Rendering -> Salix + Salix.Resource.Basics
+Salix.EC -> Salix
+Salix.EC.2D -> Salix.EC + Salix.Rendering + Salix.Collision2D
+Salix.Collision2D -> .NET only
+Salix.AssetPipeline (build-time CLI invoked via targets; never referenced by apps)
+```
+
+Applications reference `Salix.Desktop` or explicitly select `Salix` and concrete backend implementations, plus any optional layers they need. Do not make the core or a backend depend on a higher layer, or introduce a scene, graphics, or resource dependency into pure collision geometry.
+
+## Project-file details
+
+All projects inherit the root target framework and output layout. Library projects under `src/` inherit `IsAotCompatible=true` via `src\Directory.Build.targets`. Package ownership stays in the concrete projects: OpenGL33 owns `Silk.NET.OpenGL` and `Silk.NET.SPIRV.Cross`; DirectX11 owns `Silk.NET.Direct3D11`, `Silk.NET.DXGI`, `Silk.NET.Direct3D.Compilers`, and `Silk.NET.SPIRV.Cross`; Resource.Basics owns `StbImageSharp`; Audio.MiniAudio owns `Miniaudio-CS`; AssetPipeline owns `Microsoft.Extensions.FileSystemGlobbing`, `StbImageSharp`, `StbImageWriteSharp`, `StbTrueTypeSharp`, and `Silk.NET.SPIRV.Cross`. Do not move native or decoding packages into `Salix` or `Salix.Resource`.
+
+Samples, Rendering, and shader fixture projects import `src\Salix.AssetPipeline\Salix.AssetPipeline.targets` and select one `SalixAssetProject` (default `Assets/assets.salix.json`). The target invokes the CLI in a separate process before `AssignTargetPaths`, writes outputs into `$(IntermediateOutputPath)SalixAssets/Content/` with an `outputs.txt` manifest, and registers them as `Content` (copied to `SalixContentRoot`, default `Content`) or `EmbeddedResource` when `SalixEmbedAssets=true`. Importing the targets disables Visual Studio fast up-to-date checks so external files, globs, and `#include` changes are not missed. Treat generated files and output directories as build outputs; edit manifests and source inputs instead.
+
+## Test projects and scope
+
+- `Salix.Tests`: host loop, lifecycle, input, `Salix.Actions`, EC, pure geometry, typed scene collision, and CPU-side rendering contracts (with fake backends).
+- `Salix.Tests.Resources`: managed-only blob sources, path traversal checks, Overlay/MapKeys, caches, PNG decoding, premultiplied alpha, atlas sidecar parsing, and shader loading.
+- `Salix.Tests.AssetPipeline`: temp-directory CLI tests for imports, expansion, atlas packing, incremental fingerprints, output lists, and error paths.
+- `Salix.Tests.Audio`: `DummyAudioBackend` logic tests and `MiniAudioBackend.CreateOffline` native mixing tests (no audio device needed; native cases require Windows or Linux x64/arm64).
+- `Salix.Tests.Graphics`: Win32 with DirectX11 and OpenGL33 on Windows, and manual X11/GLX with OpenGL33 on Linux; reference image comparisons and property assertions.
+
+Prefer the smallest affected project. Use `--no-restore` only when dependencies and project files are unchanged and required assets already exist. Remove temporary environment variables in the same PowerShell session after a targeted run.
+
+```powershell
+dotnet build Salix.slnx
+dotnet test --project tests\Salix.Tests
+dotnet test --project tests\Salix.Tests.Resources
+dotnet test --project tests\Salix.Tests.AssetPipeline
+dotnet test --project tests\Salix.Tests.Audio
+dotnet test --project tests\Salix.Tests.Graphics
+```
+
+Building HLSL asset projects and running `Salix.Tests.Graphics` require `dxc` on `PATH` plus a working native graphics environment. On Linux, unset or blank `DISPLAY` skips native graphics tests; a configured but unusable display fails. Native AOT verification for audio tests requires keeping `miniaudio.dll` in the publish directory.

@@ -1,0 +1,46 @@
+# Salix
+
+又一个基于 .NET 10 的类 XNA 的玩具游戏框架 :)  
+提供接近 XNA 的 code-first 体验，并同时尽可能改进 XNA 的一些痛点与提升开发体验  
+框架几乎所有设计由我完成，大部分实现则由 AI 完成。  
+~~由于大部分图形后端是在很早期完成的，可以预见存在不少 bug，希望你不会遇到。（虽然我个人也不算非常了解）~~  
+项目当然仍处于极早期的开发中，可以预见有很多 bug 以及未来不确定的大面积破坏性更改。
+
+## 支持平台
+
+| 平台 | 窗口与输入后端 | 图形后端 | 说明 |
+| --- | --- | --- | --- |
+| Windows | `Salix.Platform.Win32` | `DirectX11`（默认）、`OpenGL33` | Win32 + WGL / Direct3D 11 |
+| Linux | `Salix.Platform.Linux` | `OpenGL33` | X11 + GLX |
+| 无头模式 | `Salix.Platform.Dummy` | `Dummy` | 通过 `SALIX_HEADLESS=1` 启用，用于无窗口运行与测试 |
+
+音频由可选的 `Salix.Audio.MiniAudio`（miniaudio）和 `Salix.Audio.Dummy` 提供。
+
+## 依赖
+
+图形侧的绑定库依赖 `Silk.NET` 系列，Shader 设计上使用 `HLSL` 编写，并通过 `spirv-cross` 编译到 `spir-v`，
+并在运行时动态再次编译到对应图形后端的 Shader Lanaguage。  
+音频库则依赖 `miniaudio` 本机库。
+
+## 构建与运行
+
+仓库使用 .NET 10 SDK，构建产物统一输出到 `artifacts/`。
+
+```powershell
+dotnet build Salix.slnx
+dotnet run --project samples/Salix.Sample.HelloQuad
+```
+
+环境变量、测试、截图及发布说明见 [构建与运行](docs/build-and-run.md)。
+
+## 文档
+
+- [文档总览](docs/README.md)
+- [快速上手](docs/guide/getting-started.md)
+- [构建与运行](docs/build-and-run.md)
+- [示例导览](docs/samples.md)
+- [架构文档](docs/arch/README.md)
+
+## LICENSE
+
+项目采用 [MIT](./LICENSE) 许可证，其设计与 API 受到了 [Godot](https://github.com/godotengine/godot)、Monocle（[Mirror](https://github.com/shortgecko/MonocleEngineMirror)）、[Foster](https://github.com/FosterFramework/Foster)、[Nez](https://github.com/prime31/Nez) 等开源项目的启发，特此感谢。

@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ContextFeatureMissing" xml:space="preserve">
+    <value>The platform window does not provide IOpenGLPlatformContext, so the OpenGL 3.3 backend cannot create a context.</value>
+  </data>
+  <data name="ContextCreationFailed" xml:space="preserve">
+    <value>Failed to create an OpenGL 3.3 Core Profile context.</value>
+  </data>
+  <data name="InstanceBufferRequired" xml:space="preserve">
+    <value>Instance attributes in the vertex format require a second vertex buffer (index 1).</value>
+  </data>
+  <data name="VertexShaderCompilationFailed" xml:space="preserve">
+    <value>Vertex shader compilation failed: {0}</value>
+  </data>
+  <data name="FragmentShaderCompilationFailed" xml:space="preserve">
+    <value>Fragment shader compilation failed: {0}</value>
+  </data>
+  <data name="SpirvTranspilationFailed" xml:space="preserve">
+    <value>SPIR-V transpilation failed: {0}</value>
+  </data>
+  <data name="SpirvEntryPointNotFound" xml:space="preserve">
+    <value>The SPIR-V module has no entry point named '{0}' for the {1} stage.</value>
+  </data>
+  <data name="TargetYSignUniformMissing" xml:space="preserve">
+    <value>The linked shader program does not expose the internal target Y-sign uniform; the vertex shader post-processing was not applied.</value>
+  </data>
+  <data name="ShaderStageMismatch" xml:space="preserve">
+    <value>Shader {0} must have stage {1} but has stage {2}.</value>
+  </data>
+  <data name="ProgramLinkFailed" xml:space="preserve">
+    <value>Shader program linking failed: {0}</value>
+  </data>
+  <data name="FramebufferIncomplete" xml:space="preserve">
+    <value>The framebuffer is incomplete (status 0x{0}).</value>
+  </data>
+  <data name="UniformSetIndexMismatch" xml:space="preserve">
+    <value>The uniform set was created with set index {0} but bound with set index {1}.</value>
+  </data>
+  <data name="DrawListAlreadyActive" xml:space="preserve">
+    <value>End the active draw list before starting another one.</value>
+  </data>
+  <data name="DrawListNotRecording" xml:space="preserve">
+    <value>DrawList {0} is not in a recording state.</value>
+  </data>
+  <data name="TextureSlotNotBound" xml:space="preserve">
+    <value>The shader program samples texture slot t{0}, but the bound uniform sets do not supply it.</value>
+  </data>
+  <data name="UniformBlockCountMismatch" xml:space="preserve">
+    <value>The shader program declares {0} uniform block(s), but the uniform sets bound to the draw list provide only {1} uniform buffer(s).</value>
+  </data>
+  <data name="ResourceNotFound" xml:space="preserve">
+    <value>Resource {0} does not exist or has already been released.</value>
+  </data>
+  <data name="ResourceTypeMismatch" xml:space="preserve">
+    <value>Resource {0} does not exist, has already been released, or is not a {1}.</value>
+  </data>
+  <data name="IndexArrayRequired" xml:space="preserve">
+    <value>An indexed draw requires a bound index array.</value>
+  </data>
+  <data name="UnsupportedDataFormat" xml:space="preserve">
+    <value>The OpenGL 3.3 backend does not support the data format {0}.</value>
+  </data>
+  <data name="UnsupportedTextureType" xml:space="preserve">
+    <value>Unsupported texture type {0}.</value>
+  </data>
+  <data name="UnsupportedPrimitiveType" xml:space="preserve">
+    <value>Unsupported primitive type {0}.</value>
+  </data>
+  <data name="UnsupportedIndexFormat" xml:space="preserve">
+    <value>Unsupported index format {0}.</value>
+  </data>
+  <data name="UnsupportedCompareOperator" xml:space="preserve">
+    <value>Unsupported compare operator {0}.</value>
+  </data>
+  <data name="UnsupportedBlendFactor" xml:space="preserve">
+    <value>Unsupported blend factor {0}.</value>
+  </data>
+  <data name="UnsupportedBlendOperation" xml:space="preserve">
+    <value>Unsupported blend operation {0}.</value>
+  </data>
+  <data name="UnsupportedSamplerFilter" xml:space="preserve">
+    <value>Unsupported sampler filter {0}.</value>
+  </data>
+  <data name="UnsupportedWrapMode" xml:space="preserve">
+    <value>Unsupported wrap mode {0}.</value>
+  </data>
+  <data name="UnsupportedSampleCount" xml:space="preserve">
+    <value>Unsupported texture sample count {0}.</value>
+  </data>
+  <data name="UnsupportedStencilOperation" xml:space="preserve">
+    <value>Unsupported stencil operation {0}.</value>
+  </data>
+  <data name="MultisampleTextureShape" xml:space="preserve">
+    <value>A multisampled texture must be a single-mip, single-layer 2D texture.</value>
+  </data>
+  <data name="MultisampleTextureAttachmentOnly" xml:space="preserve">
+    <value>A multisampled texture is attachment-only and must be created with exactly one of the ColorAttachment or DepthStencilAttachment usage flags.</value>
+  </data>
+  <data name="MultisampleTextureInitialData" xml:space="preserve">
+    <value>A multisampled texture cannot take initial pixel data; resolve it before reading the pixels.</value>
+  </data>
+  <data name="MultisampleSampleCountUnsupported" xml:space="preserve">
+    <value>The driver supports at most {1} samples, so the requested sample count {0} cannot be allocated.</value>
+  </data>
+  <data name="MultisampleSampleCountUnavailable" xml:space="preserve">
+    <value>The driver allocated {1} samples for the requested sample count {0}; multisampled attachments must not be silently promoted or reduced.</value>
+  </data>
+  <data name="MultisampleTextureCannotUpdate" xml:space="preserve">
+    <value>A multisampled texture cannot be updated with pixel data; resolve it into a single-sampled attachment first.</value>
+  </data>
+  <data name="MultisampleTextureCannotSample" xml:space="preserve">
+    <value>A multisampled texture cannot be bound to a sampler; resolve it into a single-sampled attachment first.</value>
+  </data>
+  <data name="FramebufferAttachmentSizeMismatch" xml:space="preserve">
+    <value>Framebuffer attachment {0} is {1}x{2}, but every attachment must match the {3}x{4} size of the first attachment.</value>
+  </data>
+  <data name="FramebufferAttachmentType" xml:space="preserve">
+    <value>Framebuffer attachment {0} must be a single-layer 2D texture, but it is {1}.</value>
+  </data>
+  <data name="FramebufferAttachmentLayer" xml:space="preserve">
+    <value>Framebuffer attachment {0} must be a single-layer 2D texture, but it has {1} layer(s).</value>
+  </data>
+  <data name="FramebufferAttachmentSize" xml:space="preserve">
+    <value>Framebuffer attachment {0} must have a positive size, but it is {1}x{2}.</value>
+  </data>
+  <data name="FramebufferAttachmentRequired" xml:space="preserve">
+    <value>A framebuffer must attach at least one texture.</value>
+  </data>
+  <data name="FramebufferAttachmentUsage" xml:space="preserve">
+    <value>Framebuffer attachment {0} is a {1} format, so its texture must declare the {2} usage flag.</value>
+  </data>
+  <data name="FramebufferDepthAttachmentLimit" xml:space="preserve">
+    <value>The framebuffer attaches {0} depth/stencil texture(s), but at most one is supported.</value>
+  </data>
+  <data name="FramebufferDuplicateAttachment" xml:space="preserve">
+    <value>The framebuffer attaches texture {0} more than once.</value>
+  </data>
+  <data name="FramebufferColorAttachmentLimit" xml:space="preserve">
+    <value>The framebuffer uses {0} color attachments, but at most {1} are supported.</value>
+  </data>
+  <data name="FramebufferAttachmentSamplesMismatch" xml:space="preserve">
+    <value>Framebuffer attachment {0} has {1} samples, but every attachment must match the {2} samples of the first attachment.</value>
+  </data>
+  <data name="FramebufferFormatAttachmentCountMismatch" xml:space="preserve">
+    <value>The framebuffer format describes {0} attachment(s), but {1} texture(s) are attached.</value>
+  </data>
+  <data name="FramebufferFormatAttachmentMismatch" xml:space="preserve">
+    <value>Framebuffer format attachment {0} declares {1}, but the attached texture uses {2}.</value>
+  </data>
+  <data name="FramebufferFormatSamplesMismatch" xml:space="preserve">
+    <value>Framebuffer format attachment {0} declares {1} samples, but the attached texture uses {2}.</value>
+  </data>
+  <data name="FramebufferFormatSampleCountMismatch" xml:space="preserve">
+    <value>Every attachment in a framebuffer format must use the same sample count.</value>
+  </data>
+  <data name="FramebufferColorAttachmentIndexOutOfRange" xml:space="preserve">
+    <value>Color attachment index {0} is out of range; the framebuffer has {1} color attachment(s).</value>
+  </data>
+  <data name="FramebufferAccessWhileDrawListActive" xml:space="preserve">
+    <value>Framebuffer color readback and resolve must happen after DrawListEnd.</value>
+  </data>
+  <data name="FramebufferColorAttachmentFormatUnsupported" xml:space="preserve">
+    <value>Color readback and resolve support only RGBA8 or BGRA8 unorm and sRGB attachments; the attachment uses {0}.</value>
+  </data>
+  <data name="FramebufferColorAttachmentNotSingleSampled" xml:space="preserve">
+    <value>A multisampled color attachment cannot be read directly; resolve it into a single-sampled attachment first.</value>
+  </data>
+  <data name="FramebufferResolveSameFramebuffer" xml:space="preserve">
+    <value>A framebuffer cannot resolve a color attachment into itself.</value>
+  </data>
+  <data name="FramebufferResolveSourceNotMultisampled" xml:space="preserve">
+    <value>The resolve source attachment must be multisampled.</value>
+  </data>
+  <data name="FramebufferResolveDestinationMultisampled" xml:space="preserve">
+    <value>The resolve destination attachment must be single-sampled.</value>
+  </data>
+  <data name="FramebufferResolveSizeMismatch" xml:space="preserve">
+    <value>The resolve source is {0}x{1}, but the destination attachment is {2}x{3}; both must match.</value>
+  </data>
+  <data name="FramebufferResolveFormatMismatch" xml:space="preserve">
+    <value>The resolve source uses {0}, but the destination attachment uses {1}; both must use the same format.</value>
+  </data>
+  <data name="PipelineSampleCountMismatch" xml:space="preserve">
+    <value>The render pipeline was created for {0} samples, but the framebuffer target uses {1} samples.</value>
+  </data>
+  <data name="PipelineFramebufferFormatMismatch" xml:space="preserve">
+    <value>The render pipeline uses framebuffer format {0}, but the draw list targets framebuffer format {1}.</value>
+  </data>
+  <data name="PipelineStencilRequiresStencilAttachment" xml:space="preserve">
+    <value>The render pipeline enables stencil testing, but the framebuffer target has no Depth24Stencil8 attachment.</value>
+  </data>
+  <data name="CubeInitialDataIncomplete" xml:space="preserve">
+    <value>Initial cube texture data must contain the base level of all six faces.</value>
+  </data>
+</root>

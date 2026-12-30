@@ -1,0 +1,105 @@
+namespace Salix.Tests.Resources;
+
+using System.Diagnostics.CodeAnalysis;
+using Salix.Resource;
+
+/// <summary>Tests for <see cref="MemoryBlobSource{TKey}"/> and its contract as a blob source.</summary>
+[TestClass]
+public sealed class MemoryBlobSourceTests
+{
+    [TestMethod]
+    public void ReadAllBytes_ReturnsRegisteredBytes()
+    {
+        MemoryBlobSource<string> source = new();
+        source.Add("a", new byte[] { 1, 2, 3 });
+
+        CollectionAssert.AreEqual(new byte[] { 1, 2, 3 }, source.ReadAllBytes("a"));
+    }
+
+    [TestMethod]
+    public void Exists_ReflectsRegisteredKeys()
+    {
+        MemoryBlobSource<string> source = new();
+        source.Add("a", new byte[] { 1 });
+
+        Assert.IsTrue(source.Exists("a"));
+        Assert.IsFalse(source.Exists("b"));
+    }
+
+    [TestMethod]
+    public void OpenRead_YieldsTheStoredBytes()
+    {
+        MemoryBlobSource<string> source = new();
+        source.Add("a", new byte[] { 9, 8, 7 });
+
+        using Stream stream = source.OpenRead("a");
+        using MemoryStream buffer = new();
+        stream.CopyTo(buffer);
+
+        CollectionAssert.AreEqual(new byte[] { 9, 8, 7 }, buffer.ToArray());
+    }
+
+    [TestMethod]
+    public void MissingKey_ThrowsFileNotFound()
+    {
+        MemoryBlobSource<string> source = new();
+
+        Assert.ThrowsExactly<FileNotFoundException>(() => source.ReadAllBytes("missing"));
+    }
+
+    [TestMethod]
+    public void Overlay_DoesNotTreatAMappingExceptionAsAMissingBlob()
+    {
+        MemoryBlobSource<string> source = new();
+        source.Add("a", new byte[] { 1 });
+        FileNotFoundException failure = new();
+        var mapped = source.MapKeys((string _) => throw failure);
+        var overlay = BlobSource.Overlay(mapped, source);
+
+        Assert.AreSame(failure, Assert.ThrowsExactly<FileNotFoundException>(() => overlay.ReadAllBytes("a")));
+    }
+
+    [TestMethod]
+    public void Overlay_PropagatesReadFailureWithoutTakingOwnershipOfSources()
+    {
+        using BrokenSource first = new();
+        MemoryBlobSource<string> fallback = new();
+        fallback.Add("a", new byte[] { 1 });
+        var overlay = BlobSource.Overlay(first, fallback);
+        using (ContentManager<string> content = new(config => config.AddLoader(overlay.ReadAllBytes)))
+        {
+            Assert.ThrowsExactly<InvalidDataException>(() => content.Load<byte[]>("a"));
+        }
+
+        Assert.IsFalse(first.IsDisposed);
+        Assert.IsFalse(first.Data.CanRead);
+    }
+
+    private sealed class BrokenSource : IBlobSource<string>, IDisposable
+    {
+        public bool IsDisposed { get; private set; }
+        public MemoryStream Data { get; } = new("not gzip data"u8.ToArray());
+
+        public bool TryOpenRead(string key, [NotNullWhen(true)] out Stream? stream)
+        {
+            stream = new System.IO.Compression.GZipStream(Data, System.IO.Compression.CompressionMode.Decompress);
+            return true;
+        }
+
+        public void Dispose()
+        {
+            IsDisposed = true;
+            Data.Dispose();
+        }
+    }
+
+    [TestMethod]
+    public void Add_ReplacesExistingBlob()
+    {
+        MemoryBlobSource<string> source = new();
+        source.Add("a", new byte[] { 1 });
+        source.Add("a", new byte[] { 2, 2 });
+
+        CollectionAssert.AreEqual(new byte[] { 2, 2 }, source.ReadAllBytes("a"));
+    }
+}

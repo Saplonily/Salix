@@ -1,0 +1,48 @@
+<Project>
+  <PropertyGroup>
+    <SalixAssetProject Condition="'$(SalixAssetProject)' == ''">Assets/assets.salix.json</SalixAssetProject>
+    <SalixContentRoot Condition="'$(SalixContentRoot)' == ''">Content</SalixContentRoot>
+    <!-- Only the pipeline knows all imported files, globs and shader dependencies. -->
+    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Salix.AssetPipeline.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="_SalixAssetTool" Private="false" />
+  </ItemGroup>
+
+  <Target Name="_SalixAssetPaths">
+    <PropertyGroup>
+      <_SalixAssets>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'SalixAssets'))</_SalixAssets>
+      <_SalixOutputList>$(_SalixAssets)outputs.txt</_SalixOutputList>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_SalixBuildAssets" DependsOnTargets="_SalixAssetPaths;ResolveProjectReferences"
+          Condition="'$(BuildingProject)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(NoBuild)' != 'true'">
+    <Error Condition="'@(_SalixAssetTool->Count())' != '1'" Text="The Salix.AssetPipeline tool was not resolved." />
+    <PropertyGroup>
+      <_SalixDotNet Condition="'$(DotNetHostPath)' != ''">$(DotNetHostPath)</_SalixDotNet>
+      <_SalixDotNet Condition="'$(_SalixDotNet)' == ''">dotnet</_SalixDotNet>
+      <_SalixProfile Condition="'$(SalixAssetProfile)' != ''">--profile &quot;$(SalixAssetProfile)&quot;</_SalixProfile>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_SalixDotNet)&quot; &quot;@(_SalixAssetTool)&quot; build &quot;$(SalixAssetProject)&quot; --output &quot;$(_SalixAssets)Content&quot; --output-list &quot;$(_SalixOutputList)&quot; $(_SalixProfile)" />
+  </Target>
+
+  <Target Name="_SalixRegisterAssetOutputs" BeforeTargets="AssignTargetPaths" DependsOnTargets="_SalixAssetPaths;_SalixBuildAssets"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="'$(NoBuild)' == 'true' and !Exists('$(_SalixOutputList)')" Text="Build the Salix asset project before publishing with --no-build." />
+    <ReadLinesFromFile File="$(_SalixOutputList)">
+      <Output TaskParameter="Lines" ItemName="_SalixOutput" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_SalixGeneratedAsset Include="$(_SalixAssets)Content\%(_SalixOutput.Identity)" Condition="'@(_SalixOutput)' != ''">
+        <ContentPath>$(SalixContentRoot)/$([System.String]::Copy('%(_SalixOutput.Identity)').Replace('\', '/'))</ContentPath>
+      </_SalixGeneratedAsset>
+      <Content Include="@(_SalixGeneratedAsset)" Condition="'$(SalixEmbedAssets)' != 'true'"
+               TargetPath="%(_SalixGeneratedAsset.ContentPath)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+      <EmbeddedResource Include="@(_SalixGeneratedAsset)" Condition="'$(SalixEmbedAssets)' == 'true'"
+                        LogicalName="%(_SalixGeneratedAsset.ContentPath)" WithCulture="false" />
+      <FileWrites Include="@(_SalixGeneratedAsset);$(_SalixOutputList);$(_SalixAssets)Content.salix-cache.json" />
+    </ItemGroup>
+  </Target>
+</Project>

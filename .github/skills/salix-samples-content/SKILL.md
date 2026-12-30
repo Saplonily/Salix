@@ -1,0 +1,60 @@
+---
+name: salix-samples-content
+description: Use for samples, sample-local assets, asset manifests, sample command-line conventions, and sample-specific rendering or game behavior.
+---
+
+# Salix samples and content
+
+See `docs\samples.md` for entry points, controls, and asset modes.
+
+## Sample map
+
+- `Salix.Sample.HelloQuad`: minimal `Canvas2D` rotating checkerboard (procedural texture, `ViewportLayout.Fit`).
+- `Salix.Sample.FlappyBird`: lightweight EC, 60 Hz scene-owned fixed updates, world/HUD draw channels, sprite set, bitmap font, and `F12` PNG screenshots. Collision stays game-specific.
+- `Salix.Sample.Skytrail`: entity-first platforming (1920×1080 world, 640×360 camera), 120 Hz fixed step, `Salix.Actions` controls, `Box2` sweeps against `SolidCollider` with `SafePosition`, `Raycast` ground shadow, `Overlap` triggers/`GoalArea`, and multi-pass offscreen Glow/Bloom compositing (`GlowMaterial`).
+- `Salix.Sample.Text`: `TextLayout` per-glyph animation, typewriter, `Clipped` fill, `TextPen` multi-color kerning, and layout guide overlay (`G`).
+- `Salix.Sample.Audio`: rain soundscape using `Salix.Audio` streaming rain FLAC, compressed drops, decoded shuffled steps, bus tree, indoor snapshot, and `DummyAudioBackend` under `SALIX_HEADLESS=1`.
+- `Salix.Sample.2048`: `IGameApplication` directly (no EC), pure `Board` rules, immediate-mode UI via `ViewportLayout.Fit`, six baked font sizes, embedded assets (`-- --font-license`).
+- `Salix.Sample.CraftGame`: low-level `RenderingDevice` 3D skybox (`TextureCube`) and voxel mesh followed by `RenderPassOptions.Load` `Canvas2D` HUD, cursor capture with keyboard-look fallback, embedded assets (`-- --font-license`).
+
+Use `salix-ec` and `salix-collision2d` for framework contracts. Keep gameplay state, HUDs, response to collisions, keyboard/mouse policy, and sample content formats in the sample that owns them. Use EC or generic collision queries when they fit the sample, not as requirements for every executable.
+
+## Backend and runtime selection
+
+Samples reference `Salix.Desktop` and use `SalixDesktop.CreateBuilder()` for regular, trimmed, and Native AOT builds. Windows defaults to Win32 with DirectX11 and supports `SALIX_GRAPHICS=OpenGL33`; Linux uses OpenGL33. `SALIX_HEADLESS=1` takes priority over `SALIX_GRAPHICS` and selects both Dummy backends. Keep each sample's publish output in its own directory to avoid content collisions.
+
+`SALIX_SAMPLE_FRAMES` is a sample convention, not a framework setting. `SALIX_SCREENSHOT_FRAME` and `SALIX_SCREENSHOT_PATH` are used by Flappy Bird's screenshot path. Check the owning entry point, game, or scene before assuming a sample supports an environment variable.
+
+## Asset manifests and generated content
+
+For samples with build-time assets, `Assets/assets.salix.json` declares source resources and imports. The imported `Salix.AssetPipeline.targets` runs before compilation: `spriteSet` produces `.sprites` + packed PNG (or loose images under `packing none`), `bitmapFont` produces PNG + `.font`, `audioClip` produces `.audio` (8-byte `SLAU` header + raw source), `shaderProgram` produces `_vs.spv`/`_ps.spv`, `shader2D` produces `.shader2d`, and `raw` copies as-is. Output goes to `Content/` by default; `SalixEmbedAssets=true` embeds it in the assembly.
+
+When changing source art, font ranges, shader source, or a resource declaration, rebuild the owning sample. Do not edit `artifacts/obj` or `artifacts/bin` output manually. Verify that copied content is present under `Content/` next to the executable, while an embedded-content sample can run without an external content directory.
+
+## Runtime content
+
+`ContentManager<TKey>` in `src/Salix.Resource` accepts a constructor configuration delegate. Register `UseGraphics` (textures, atlases, linked programs), `UseSpriteSets`, `UseBitmapFonts`, `UseShaders2D`, `UseRendering2D` (all four), or `UseAudio`. Keep the manager alive through drawing/playback and dispose it before the device or `AudioServer`. Do not dispose borrowed results or pass them to `Own` again.
+
+`BlobSource.Overlay` checks borrowed sources in order per blob, falling back only on a miss. Use `MapKeys` for custom layouts; do not derive file names in generic loaders. Default atlas keys are image paths. Sprite sets, fonts, and audio clips use their declared logical keys (without extensions). Program keys are base names for `_vs.spv` and `_ps.spv`; `shader2D` keys map to `.shader2d`.
+
+## Shader conventions
+
+Shader source and manifest entry points must match the sample’s runtime loader. The graphics backends consume generated SPIR-V; runtime code does not compile HLSL or discover source files. Check vertex attribute locations/semantics, uniform ordering, sampler bindings, public top-left coordinates, and the public `[0, 1]` depth range when changing a shader. A shader build failure should remain visible rather than being replaced by a fallback blob.
+
+## Screenshots and visual evidence
+
+Flappy Bird captures the backbuffer after its pass and frame have ended and before host presentation. Its PNG writer expects top-row-first RGBA8 data from `RenderingDevice.CaptureBackbuffer`. Screenshot output paths are application paths, not fixed build-output locations, and parent directories must exist. Visual graphics tests use fixed scenes and reference images; update-reference mode requires deliberate human inspection of the resulting image.
+
+## Validation
+
+```powershell
+dotnet build Salix.slnx
+dotnet test --project tests\Salix.Tests
+dotnet test --project tests\Salix.Tests.Resources
+dotnet test --project tests\Salix.Tests.AssetPipeline
+dotnet test --project tests\Salix.Tests.Audio
+dotnet test --project tests\Salix.Tests.Graphics
+dotnet run --project samples\Salix.Sample.2048
+```
+
+For a bounded sample run, set `SALIX_SAMPLE_FRAMES` before `dotnet run`. Native graphics validation requires the target platform and driver; core and resource tests should remain runnable without a window or GPU.

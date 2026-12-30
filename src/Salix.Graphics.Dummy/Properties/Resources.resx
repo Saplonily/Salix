@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ResourceNotFound" xml:space="preserve">
+    <value>Resource {0} does not exist or has already been released.</value>
+  </data>
+  <data name="ResourceTypeMismatch" xml:space="preserve">
+    <value>Resource {0} does not exist, has already been released, or is not a {1}.</value>
+  </data>
+  <data name="IndexArrayRequired" xml:space="preserve">
+    <value>An indexed draw requires a bound index array.</value>
+  </data>
+  <data name="DrawListAlreadyActive" xml:space="preserve">
+    <value>End the active draw list before starting another one.</value>
+  </data>
+  <data name="ShaderStageMismatch" xml:space="preserve">
+    <value>The shader program requires a vertex stage followed by a fragment stage.</value>
+  </data>
+  <data name="DrawListNotRecording" xml:space="preserve">
+    <value>DrawList {0} is not in a recording state.</value>
+  </data>
+  <data name="PipelineFramebufferFormatMismatch" xml:space="preserve">
+    <value>The render pipeline uses framebuffer format {0}, but the draw list targets framebuffer format {1}.</value>
+  </data>
+  <data name="UniformSetIndexMismatch" xml:space="preserve">
+    <value>The uniform set was created with set index {0} but bound with set index {1}.</value>
+  </data>
+  <data name="FramebufferAttachmentRequired" xml:space="preserve">
+    <value>A framebuffer requires at least one attachment.</value>
+  </data>
+  <data name="FramebufferFormatOverrideMismatch" xml:space="preserve">
+    <value>The specified framebuffer format must match the number, formats, and sample counts of the attached textures.</value>
+  </data>
+  <data name="FramebufferFormatSampleCountMismatch" xml:space="preserve">
+    <value>Every attachment in a framebuffer format must use the same sample count.</value>
+  </data>
+  <data name="UnsupportedSampleCount" xml:space="preserve">
+    <value>Unsupported texture sample count {0}.</value>
+  </data>
+  <data name="PipelineSampleCountMismatch" xml:space="preserve">
+    <value>The render pipeline was created for {0} samples, but the framebuffer target uses {1} samples.</value>
+  </data>
+  <data name="PipelineStencilRequiresStencilAttachment" xml:space="preserve">
+    <value>The render pipeline enables stencil testing, but the framebuffer target has no Depth24Stencil8 attachment.</value>
+  </data>
+  <data name="FramebufferAttachmentSizeMismatch" xml:space="preserve">
+    <value>Framebuffer attachment {0} is {1}x{2}, but every attachment must match the {3}x{4} size of the first attachment.</value>
+  </data>
+  <data name="FramebufferColorAttachmentIndexOutOfRange" xml:space="preserve">
+    <value>Color attachment index {0} is out of range; the framebuffer has {1} color attachment(s).</value>
+  </data>
+  <data name="FramebufferAccessWhileDrawListActive" xml:space="preserve">
+    <value>Framebuffer readback and resolve are not available while a draw list is recording.</value>
+  </data>
+</root>

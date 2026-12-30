@@ -1,0 +1,44 @@
+---
+name: salix-graphics-backends
+description: Use for implementation changes in src/Salix.Graphics.OpenGL33, src/Salix.Graphics.DirectX11, or src/Salix.Graphics.Dummy, including their implementations of the core graphics contract.
+---
+
+# Salix concrete graphics backends
+
+## Backend ownership
+
+Each graphics backend implements `IGraphicsBackend` and `IRenderingDeviceBackend` and references `Salix` only. The backend owns its native device/context, swapchain or backbuffer, native resource tables, and backend state. The host owns the backend lifetime and calls initialization, resize, present, and disposal on the host thread.
+
+OpenGL 3.3 obtains `IOpenGLPlatformContext` from the platform window and uses Silk.NET OpenGL plus SPIRV-Cross. DirectX 11 consumes the portable native window handle, creates a D3D11 device with hardware-to-WARP fallback, and uses Silk.NET Direct3D 11, DXGI, compiler, and SPIRV-Cross packages. The Dummy backend is intended for deterministic host and CPU tests.
+
+## Resource handles and release
+
+The OpenGL and DirectX 11 implementations use generation-aware resource tables so a released `ResourceId` cannot access a later object in the same slot. Preserve the table/remove/destroy sequence when adding resources. Native objects should be released exactly once, and partial creation must release already-created objects before propagating an error. Keep borrowed references distinct from owned native references, especially for swapchain attachments and COM interfaces.
+
+## Immediate DrawList execution
+
+DrawList calls execute in order. Begin binds the target and resets per-list state; pipeline, vertex/index arrays, uniform sets, viewport, scissor, and draw commands apply to that list; End clears the active-list state. Reject calls that occur outside recording or after End. Keep validation near the state boundary so failures identify the invalid operation rather than producing a corrupted frame.
+
+## OpenGL-specific details
+
+Use the Silk.NET `GL` instance created from the platform procedure resolver; do not create a second handwritten function table. Vertex attribute locations map to shader `layout(location = N)`. Vertex-frequency data uses buffer slot 0 and instance-frequency data uses slot 1. Screen viewport/scissor Y is converted from the public top-left origin to OpenGL’s bottom-left origin. The backend remaps public `[0, 1]` depth to OpenGL’s native range and keeps texture upload/readback row order consistent with the public contract.
+
+Preserve the SPIR-V texture and sampler slots for each combined sampler. `BoundUniform` entries populate texture and sampler slots independently in appearance order; GLSL active-uniform order is not a slot index. Uniform buffers map in appearance order to `std140` binding points. A texture with one mip level must not be sampled with an incomplete mipmapped sampler. Multisampled off-screen color requires explicit resolve; the default screen target is single-sampled.
+
+## DirectX 11-specific details
+
+Use `NativeWindowHandle` and require a Win32 window. The swapchain uses two flip-discard buffers with `AllowTearing` when supported; `Present` maps `Off` to `(0, None)`, `On` to `(1, None)`, and `Adaptive` to `(0, AllowTearing)` when tearing is supported and windowed (otherwise `On`). Resize releases the current views and depth resources before `ResizeBuffers` (preserving creation flags), then recreates them at the new positive dimensions. Backbuffer capture must happen after `DrawListEnd` and before `Present`.
+
+Vertex input layout is created from `VertexAttribute.SemanticName`, `SemanticIndex`, format, slot, and input frequency. Vertex data uses slot 0 and instance data slot 1. Uniform buffers, textures, and samplers are bound to both vertex and pixel stages in appearance order (`bN`, `tN`, `sN`). Constant-buffer sizes are aligned to 16 bytes; unlike OpenGL, DirectX 11 does not validate missing uniform block bindings. Public coordinates are already top-left, public depth is already `[0, 1]`, and `DepthClampEnabled` maps to `DepthClipEnable = !DepthClampEnabled`.
+
+## Native failure and testing rules
+
+Translate failed native calls into `SalixBackendException` with the backend’s SR message and native diagnostic. Do not swallow shader compilation, framebuffer, device, swapchain, or resource creation failures. Preserve the distinction between argument errors, invalid recording state, disposed resources, and backend/native failures.
+
+Use core tests for fake-device behavior, graphics contract tests for invalid sequences and resource lifetime, and visual scenes for cross-backend image behavior. Run DirectX11 and OpenGL33 on Windows and OpenGL33 on Linux with manual X11 and GLX bindings. Linux skips native graphics tests when `DISPLAY` is unset or blank. Backends share reference images; only DirectX11 regenerates them (`SALIX_UPDATE_REFERENCE=1`).
+
+```powershell
+dotnet build src\Salix.Graphics.OpenGL33\Salix.Graphics.OpenGL33.csproj
+dotnet build src\Salix.Graphics.DirectX11\Salix.Graphics.DirectX11.csproj
+dotnet test --project tests\Salix.Tests.Graphics
+```

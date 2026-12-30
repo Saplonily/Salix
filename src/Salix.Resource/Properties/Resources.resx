@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BlobNotFound" xml:space="preserve">
+    <value>The blob source does not contain a resource for key '{0}'.</value>
+  </data>
+  <data name="ConfigurationClosed" xml:space="preserve">
+    <value>Loaders can only be registered during content manager configuration.</value>
+  </data>
+  <data name="LoaderAlreadyRegistered" xml:space="preserve">
+    <value>A loader is already registered for '{0}'. Use ReplaceLoader to replace it.</value>
+  </data>
+  <data name="LoaderNotRegistered" xml:space="preserve">
+    <value>No loader is registered for '{0}'.</value>
+  </data>
+  <data name="ResourceTypeMismatch" xml:space="preserve">
+    <value>Key '{0}' is already loaded as '{1}', not '{2}'.</value>
+  </data>
+  <data name="RecursiveLoad" xml:space="preserve">
+    <value>Key '{0}' is already being loaded.</value>
+  </data>
+  <data name="DisposeDuringLoad" xml:space="preserve">
+    <value>The content manager cannot be disposed while a loader is running.</value>
+  </data>
+</root>

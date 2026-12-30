@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "resources": [
+    {
+      "type": "textureAtlas",
+      "key": "corners",
+      "regions": {
+        "left": "corners.png",
+        "right": "corners.png",
+        "below": "corners.png"
+      }
+    }
+  ]
+}

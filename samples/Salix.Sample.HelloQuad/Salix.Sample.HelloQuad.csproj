@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Salix.Desktop\Salix.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Actions\Salix.Actions.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Rendering\Salix.Rendering.csproj" />
+  </ItemGroup>
+</Project>
+

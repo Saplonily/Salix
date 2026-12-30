@@ -1,0 +1,73 @@
+# 总体架构
+
+## 程序集分层与依赖方向
+
+```text
+应用 / 示例
+  ├──> Salix.Desktop ──> Salix + Salix.Platform.* + Salix.Graphics.*
+  ├──> Salix.Actions ──> Salix
+  ├──> Salix.EC.2D ──> Salix.EC ──> Salix
+  │                ├──> Salix.Rendering
+  │                └──> Salix.Collision2D（纯 .NET，无 Salix 依赖）
+  ├──> Salix.Rendering ──> Salix.Resource.Basics ──> Salix.Resource ──> Salix
+  └──> Salix.Audio.MiniAudio / Salix.Audio.Dummy ──> Salix.Audio ──> Salix.Resource
+
+src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不被应用引用）
+```
+
+| 层 | 程序集 | 边界约束 |
+| --- | --- | --- |
+| 核心 | `Salix` | 宿主、输入、平台/图形 SPI、`RenderingDevice` 门面；零文件 IO、零解码、零反射序列化 |
+| 桌面入口 | `Salix.Desktop` | 静态引用核心与内置后端，按 OS 分支选择默认实现以支持裁剪与 AOT |
+| 平台 | `Salix.Platform.Win32`、`Linux`、`Dummy` | 单向引用 `Salix` |
+| 图形 | `Salix.Graphics.OpenGL33`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
+| 资源 | `Salix.Resource`、`Salix.Resource.Basics` | `Salix.Resource` 仅额外引用 `Salix`（共享 `DataFormat` 等纯数据）；基础源与解码器位于 `Basics` |
+| 绘制 | `Salix.Rendering` | 可选 2D 层，单向引用 `Salix` 与 `Salix.Resource.Basics` |
+| 语义输入 | `Salix.Actions` | 仅引用 `Salix`，不依赖 EC |
+| 音频 | `Salix.Audio`、`MiniAudio`、`Dummy` | 仅引用 `Salix.Resource`，独立于宿主生命周期 |
+| 碰撞 | `Salix.Collision2D` | 纯 .NET 几何库 |
+| 场景与 EC | `Salix.EC`、`Salix.EC.2D` | `Salix.EC` 仅引用 `Salix`；`2D` 桥接 Rendering 与 Collision2D |
+| 工具 | `Salix.AssetPipeline` | 构建期工具，不被应用程序集引用 |
+
+图形后端获取平台能力仅通过 `IPlatformWindow.GetFeature<TFeature>()`（OpenGL 获取 `IOpenGLPlatformContext`），DirectX 11 仅读取 `NativeHandle`，不直接引用平台程序集。
+
+## 启动、运行与销毁
+
+`SalixApplicationBuilder.Build()` → `SalixApplication.Run(IGameApplication)`：
+
+1. **装配**：`SalixDesktop.CreateBuilder()` 按环境变量与 OS 选择实例，或在 `SalixApplicationBuilder.Create()` 上显式调用 `UsePlatform` / `UseGraphics`。`Build()` 校验两个后端均已设置后将所有权移交宿主。
+2. **初始化**：`IPlatformBackend.Initialize()` → `CreateWindow` → `IGraphicsBackend.Initialize` 返回 `RenderingDevice` → 构造 `SalixContext`。
+3. **加载**：执行 `OnLoad(context)` → `StartVisible` 为真时显示窗口 → Windows 上调用 `timeBeginPeriod(1)` 提升计时器精度。
+4. **主循环**：见 [核心库 `Salix`](core.md#帧循环)。
+5. **销毁**：`OnUnload` → `IGraphicsBackend.Dispose()` → `IPlatformWindow.Dispose()` → `IPlatformBackend.Dispose()`。主循环抛出的原始异常在资源释放完毕后重抛，不会被 `OnUnload` 中的异常覆盖。
+
+## 桌面后端选择
+
+`SalixDesktop` 在 `SALIX_HEADLESS=1` 时选择 Dummy 组合（忽略 `SALIX_GRAPHICS`）；否则按 `OperatingSystem.IsWindows()` 与 `OperatingSystem.IsLinux()` 分支：
+
+- Windows：Win32 + DirectX 11（默认）或 OpenGL 3.3。
+- Linux：X11 + OpenGL 3.3。
+
+后端类型引用位于对应 OS 分支内，裁剪器与 Native AOT 在目标平台编译时可消除非目标后端。核心库不读取环境变量，也不扫描程序集。
+
+## 运行时数据流
+
+```text
+平台消息 ──> IPlatformEventSink(SalixApplication) ──> FrameInput / FixedInput
+                                   │
+                            窗口尺寸变化 ──> ResizeBackbuffer ──> OnResize
+
+构建期：assets.salix.json ──> Salix.AssetPipeline ──> 复制到 Content/ 或嵌入程序集
+加载期：OnLoad ──> ContentManager<TKey> ──> Loader + BlobSource ──> Texture2D / Atlas / Font / ...
+绘制期：OnRender ──> RenderingDevice（门面） ──> IRenderingDeviceBackend ──> 立即下发 GPU API
+```
+
+## 全局不变量
+
+- **`ResourceId` 代数编码**：`RawValue = (generation << 32) | (slotIndex + 1)`，`0` 无效。释放后槽位复用、代数递增，旧句柄失效；重复释放或访问已释放句柄必须抛异常。
+- **DrawList 立即执行**：命令按调用顺序进入后端，后端仅做状态镜像去重；`DrawListEnd()` 不做延迟提交。
+- **Uniform 绑定**：着色器声明的每个 uniform 块须在绑定的 `UniformSet` 中提供对应 `UniformBuffer`（OpenGL 会校验，DirectX 11 不校验）。
+- **坐标系**：视口、裁剪、纹理行序与 UV 原点对外统一左上角；NDC 深度统一 `[0, 1]`。
+- **所有权**：`GraphicsResource.Dispose()` 仅释放自身句柄，不级联释放引用对象。`TextureAtlas` 拥有纹理，`BitmapFont` 拥有图集，`RenderTarget2D` 拥有 `Color`。
+- **共享顶点 ABI**：`Salix.VertexPositionTextureColor` 为 32 字节公开契约，`Salix` 与 `Salix.Rendering` 共用，修改需同步所有后端与 `VertexPositionTextureColorTests`。
+- **单线程**：所有 `RenderingDevice` 调用均位于主循环线程，当前无跨线程保护。

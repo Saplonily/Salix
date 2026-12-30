@@ -1,0 +1,71 @@
+# 资源层与素材管线
+
+本文记录 `Salix.Resource`、`Salix.Resource.Basics` 与 `Salix.AssetPipeline` 的内部结构及产物格式。用法见 [资源与素材构建](../modules/resources.md)。
+
+## 资源层
+
+`Salix.Resource` 与 `Salix.Resource.Basics` 共用 `Salix.Resource` 命名空间。前者仅额外引用 `Salix`（共享 `DataFormat` 等类型）；后者依赖 `StbImageSharp`，提供基础源、PNG 解码与纹理/图集/着色器加载器。
+
+- `ContentManager<TKey>` 为同步单线程实现，维护独立缓存与固定加载器集。仅构造成功的条目进入缓存；卸载/释放前先摘除整批条目，尝试全部释放回调后通过 `AggregateException` 汇总异常。`ResourceCache<TKey, TResource>` 为单类型版本，复用相同语义。
+- `BlobSource.Overlay` 与 `MapKeys` 仅借用输入源；`TryOpenRead` 仅在确认缺失时返回 `false`。
+- `FileSystemBlobSource` 对规范化路径执行带分隔符的根前缀比较，防止兄弟目录前缀碰撞与 `..` 路径穿越。
+- `Texture2DLoader` 与 `TextureAtlasLoader` 在独立像素副本上调用 `TexturePixels.PremultiplyAlpha`（`Srgb` 在线性空间相乘后重编码，`Unorm` 直接相乘），不修改解码器缓冲。
+
+## `Salix.AssetPipeline` 与 MSBuild 集成
+
+`AssetProject` 解析 v1 JSON 清单，检测 `imports` 循环引用并按规范化路径去重；`AssetFiles` 使用 `Microsoft.Extensions.FileSystemGlobbing` 展开文件选择器。`AssetCompiler` 负责规划加工，`ShaderCompiler` 调用 `dxc` 编译 HLSL（`shader2D` 通过 SPIRV-Cross 反射片元 `b0` 与纹理/采样器绑定，打包为 `.shader2d`）。
+
+`AssetBuild` 在写入前检查产物路径冲突，按加工参数、工具程序集标识、源文件及 DXC 报告的依赖计算指纹。全部暂存成功后才写入交付目录；清理陈旧产物时仅删除先前记录且内容未被外部修改的文件。
+
+`Salix.AssetPipeline.targets` 通过仅用于构建的 `ProjectReference` 调用 CLI，在 `AssignTargetPaths` 之前将产物写入 `$(IntermediateOutputPath)SalixAssets/Content/`，并通过 `--output-list` 读取 `outputs.txt` 登记 `Content` 或 `EmbeddedResource`。导入 targets 的项目会禁用 Visual Studio 的快速最新检查，避免漏检外部文件、Glob 或 `#include` 变化。
+
+## 产物格式
+
+### 图集 `.txt`（`TextureAtlasMetadata`）
+
+```text
+# salix-atlas v1
+size <w> <h>
+<name> <x> <y> <w> <h>
+```
+
+### 精灵集合 `.sprites`
+
+```text
+# salix-sprites v1
+packing atlas
+sprite actor/run 1 1 26 25
+alias runner actor/run
+```
+
+`packing none` 下 `sprite` 行省略坐标；`alias` 不单独排版或复制图片。`AtlasPacker` 按高、宽、名称降序排列，四边与四角各复制 1 纹素，从最宽矩形的含边宽度起寻找 `4096×4096` 内面积最小的单页方案，区域表仅记录原图内容矩形。
+
+### 位图字体 `.font`
+
+```text
+# salix-font v3
+metrics <ascent> <lineHeight>
+U+0020 <advance> <offsetX> <offsetY>
+U+0041 <advance> <offsetX> <offsetY> <x> <y> <width> <height>
+kern U+0041 U+0056 <adjustment>
+```
+
+`FontAtlasBuilder` 校验 SFNT 目录与表边界，通过 `StbTrueTypeSharp` 栅格化，RGB 填白、Alpha 存储覆盖率。启用 `kerning` 时 `FontKerning` 优先读取 GPOS `kern` 特性中的 PairPos，缺失时回退传统 `kern` 表（每来源最多 `262,144` 对，不跨来源）。`BitmapFontLoader` 同时兼容 v2（无 `kern`）与 v3（含可选 `kern`）。
+
+### 音频片段 `.audio`
+
+8 字节固定头加原始源文件内容（不解码、不转码）：
+
+| 偏移 | 内容 |
+| --- | --- |
+| `0–3` | ASCII `SLAU` |
+| `4` | 版本 `1` |
+| `5` | 加载模式：`0`=`decoded`、`1`=`compressed`、`2`=`streaming` |
+| `6` | 编码：`1`=`WAV`、`2`=`MP3`、`3`=`FLAC` |
+| `7` | 保留（`0`） |
+
+`AudioClipLoader` 校验包头；流式模式保存打开流的委托，每次播放重新打开并校验包头后将流移交后端。
+
+## 失败输出
+
+资源解析与加工失败统一输出 `error SALIX001: <说明>`（附带资源项目路径）。

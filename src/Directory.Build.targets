@@ -1,0 +1,5 @@
+<Project>
+  <PropertyGroup Condition="'$(OutputType)' == 'Library'">
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+</Project>

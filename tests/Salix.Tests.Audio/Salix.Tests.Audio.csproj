@@ -1,0 +1,10 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Salix.Resource.Basics\Salix.Resource.Basics.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Audio.Dummy\Salix.Audio.Dummy.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Audio.MiniAudio\Salix.Audio.MiniAudio.csproj" />
+  </ItemGroup>
+</Project>

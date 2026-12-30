@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="AlreadyOwned" xml:space="preserve"><value>The object already has an owner or is waiting to be added.</value></data>
+  <data name="NotOwned" xml:space="preserve"><value>The object does not belong to this owner.</value></data>
+  <data name="SceneUnavailable" xml:space="preserve"><value>The scene is already in use or has ended.</value></data>
+  <data name="SceneNotRunning" xml:space="preserve"><value>The scene is not running in a game.</value></data>
+  <data name="SceneBusy" xml:space="preserve"><value>The scene cannot enter this phase during another operation.</value></data>
+  <data name="MutationForbidden" xml:space="preserve"><value>Scene structure and ordering cannot change during drawing or shutdown.</value></data>
+</root>

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Win32WindowRequired" xml:space="preserve">
+    <value>The DirectX 11 backend requires a window that exposes a Win32 handle.</value>
+  </data>
+  <data name="DeviceCreationFailed" xml:space="preserve">
+    <value>Direct3D 11 device creation failed on both the hardware and the WARP adapter: {0}</value>
+  </data>
+  <data name="SwapChainCreationFailed" xml:space="preserve">
+    <value>DirectX swap chain creation failed: {0}</value>
+  </data>
+  <data name="BackBufferResizeFailed" xml:space="preserve">
+    <value>The swap chain back buffer could not be resized to the new client size: {0}</value>
+  </data>
+  <data name="PresentFailed" xml:space="preserve">
+    <value>DirectX swap chain presentation failed: {0}</value>
+  </data>
+  <data name="InstanceBufferRequired" xml:space="preserve">
+    <value>Instance attributes in the vertex format require a second vertex buffer (index 1).</value>
+  </data>
+  <data name="VertexShaderCompilationFailed" xml:space="preserve">
+    <value>Vertex shader compilation failed: {0}</value>
+  </data>
+  <data name="PixelShaderCompilationFailed" xml:space="preserve">
+    <value>Pixel shader compilation failed: {0}</value>
+  </data>
+  <data name="SpirvTranspilationFailed" xml:space="preserve">
+    <value>SPIR-V transpilation failed: {0}</value>
+  </data>
+  <data name="SpirvEntryPointNotFound" xml:space="preserve">
+    <value>The SPIR-V module has no entry point named '{0}' for the {1} stage.</value>
+  </data>
+  <data name="ShaderStageMismatch" xml:space="preserve">
+    <value>Shader {0} was created for stage {1}, but the shader program slot expects {2}.</value>
+  </data>
+  <data name="UniformSetIndexMismatch" xml:space="preserve">
+    <value>The uniform set was created with set index {0} but is bound to set index {1}.</value>
+  </data>
+  <data name="DrawListAlreadyActive" xml:space="preserve">
+    <value>End the active draw list before starting another one.</value>
+  </data>
+  <data name="DrawListNotRecording" xml:space="preserve">
+    <value>Draw list {0} is not the draw list currently being recorded.</value>
+  </data>
+  <data name="ResourceNotFound" xml:space="preserve">
+    <value>No graphics resource with id {0} exists.</value>
+  </data>
+  <data name="ResourceTypeMismatch" xml:space="preserve">
+    <value>Graphics resource {0} is not a {1}.</value>
+  </data>
+  <data name="IndexArrayRequired" xml:space="preserve">
+    <value>An indexed draw requires a bound index array.</value>
+  </data>
+  <data name="UnsupportedDataFormat" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the data format {0}.</value>
+  </data>
+  <data name="UnsupportedTextureType" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the texture type {0}.</value>
+  </data>
+  <data name="UnsupportedPrimitiveType" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the primitive type {0}.</value>
+  </data>
+  <data name="UnsupportedIndexFormat" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the index format {0}.</value>
+  </data>
+  <data name="UnsupportedCompareOperator" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the compare operator {0}.</value>
+  </data>
+  <data name="UnsupportedBlendFactor" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the blend factor {0}.</value>
+  </data>
+  <data name="UnsupportedBlendOperation" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the blend operation {0}.</value>
+  </data>
+  <data name="UnsupportedSamplerFilter" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the sampler filter {0}.</value>
+  </data>
+  <data name="UnsupportedWrapMode" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the wrap mode {0}.</value>
+  </data>
+  <data name="UnsupportedStencilOperation" xml:space="preserve">
+    <value>The DirectX 11 backend does not support the stencil operation {0}.</value>
+  </data>
+  <data name="UnsupportedSampleCount" xml:space="preserve">
+    <value>The texture sample count {0} is not supported.</value>
+  </data>
+  <data name="MultisampleCountUnsupported" xml:space="preserve">
+    <value>The DirectX 11 device does not support {1}x multisampling for the format {0}.</value>
+  </data>
+  <data name="MultisampledTextureRequirements" xml:space="preserve">
+    <value>A {0}x multisampled texture must be a 2D texture with one mipmap level and one array layer, and its only usage must be the matching color or depth-stencil attachment bit.</value>
+  </data>
+  <data name="MultisampledTextureInitialData" xml:space="preserve">
+    <value>A {0}x multisampled texture cannot be created with initial pixel data.</value>
+  </data>
+  <data name="MultisampledTextureCannotBeUpdated" xml:space="preserve">
+    <value>Texture {0} is multisampled and cannot be updated.</value>
+  </data>
+  <data name="MultisampledTextureCannotBeSampled" xml:space="preserve">
+    <value>Texture {0} is multisampled and cannot be bound as a shader resource.</value>
+  </data>
+  <data name="FramebufferAttachmentRequired" xml:space="preserve">
+    <value>A framebuffer requires at least one attachment.</value>
+  </data>
+  <data name="FramebufferDuplicateAttachment" xml:space="preserve">
+    <value>Framebuffer attachment {0} is listed more than once.</value>
+  </data>
+  <data name="FramebufferAttachmentTypeUnsupported" xml:space="preserve">
+    <value>Framebuffer attachments must be 2D textures, but the attachment type is {0}.</value>
+  </data>
+  <data name="FramebufferAttachmentUsageMismatch" xml:space="preserve">
+    <value>Texture {0} does not have the color or depth-stencil attachment usage its format requires.</value>
+  </data>
+  <data name="FramebufferAttachmentSizeInvalid" xml:space="preserve">
+    <value>Framebuffer attachments must have a positive size, but this attachment is {0}x{1}.</value>
+  </data>
+  <data name="FramebufferColorAttachmentLimitExceeded" xml:space="preserve">
+    <value>A framebuffer can have at most 8 color attachments, but {0} were supplied.</value>
+  </data>
+  <data name="FramebufferAttachmentSizeMismatch" xml:space="preserve">
+    <value>Framebuffer attachments must have the same size; the first attachment is {0}x{1} but another attachment is {2}x{3}.</value>
+  </data>
+  <data name="FramebufferAttachmentSampleCountMismatch" xml:space="preserve">
+    <value>Framebuffer attachments must have the same sample count; the first attachment is {0}x multisampled but another attachment is {1}x multisampled.</value>
+  </data>
+  <data name="FramebufferMultipleDepthAttachments" xml:space="preserve">
+    <value>A framebuffer can have at most one depth-stencil attachment.</value>
+  </data>
+  <data name="FramebufferFormatOverrideMismatch" xml:space="preserve">
+    <value>The specified framebuffer format must match the number, formats, and sample counts of the attached textures.</value>
+  </data>
+  <data name="FramebufferFormatSampleCountMismatch" xml:space="preserve">
+    <value>Every attachment in a framebuffer format must use the same sample count.</value>
+  </data>
+  <data name="FramebufferOperationWhileRecording" xml:space="preserve">
+    <value>Framebuffer readback and resolve must be called after the draw list ends.</value>
+  </data>
+  <data name="ColorAttachmentIndexOutOfRange" xml:space="preserve">
+    <value>Color attachment index {0} is outside the framebuffer's {1} color attachments.</value>
+  </data>
+  <data name="ColorReadbackRequiresSingleSample" xml:space="preserve">
+    <value>Framebuffer {0} has no single-sampled color attachment to read; resolve it first.</value>
+  </data>
+  <data name="ColorReadbackFormatUnsupported" xml:space="preserve">
+    <value>The DirectX 11 backend cannot read color attachment format {0}; only RGBA8 and BGRA8 unorm and sRGB formats support readback.</value>
+  </data>
+  <data name="ColorResolveRequiresMultisampledSource" xml:space="preserve">
+    <value>Color resolve requires a multisampled source attachment.</value>
+  </data>
+  <data name="ColorResolveRequiresSingleSampledDestination" xml:space="preserve">
+    <value>Color resolve requires a single-sampled destination attachment.</value>
+  </data>
+  <data name="ColorResolveSizeMismatch" xml:space="preserve">
+    <value>Color resolve requires matching sizes; the source is {0}x{1} but the destination is {2}x{3}.</value>
+  </data>
+  <data name="ColorResolveFormatUnsupported" xml:space="preserve">
+    <value>The DirectX 11 backend cannot resolve color format {0}; only RGBA8 and BGRA8 unorm and sRGB formats support resolve.</value>
+  </data>
+  <data name="ColorResolveFormatMismatch" xml:space="preserve">
+    <value>Color resolve requires identical formats; the source is {0} but the destination is {1}.</value>
+  </data>
+  <data name="PipelineSampleCountMismatch" xml:space="preserve">
+    <value>The render pipeline declares {0}x multisampling but its framebuffer format is {1}x.</value>
+  </data>
+  <data name="PipelineFramebufferFormatMismatch" xml:space="preserve">
+    <value>The render pipeline uses framebuffer format {0}, but the draw list targets framebuffer format {1}.</value>
+  </data>
+  <data name="PipelineStencilRequiresStencilAttachment" xml:space="preserve">
+    <value>Stencil testing requires a depth-stencil attachment with stencil bits, such as Depth24Stencil8.</value>
+  </data>
+  <data name="CubeInitialDataIncomplete" xml:space="preserve">
+    <value>Initial cube texture data must contain the base level of all six faces.</value>
+  </data>
+</root>

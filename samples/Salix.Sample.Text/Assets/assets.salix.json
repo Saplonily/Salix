@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "imports": ["../../Shared/Fonts/assets.salix.json"],
+  "resources": [
+    {
+      "type": "bitmapFont",
+      "source": "../../Shared/Fonts/SalixSampleSans.ttf",
+      "kerning": true,
+      "variants": {
+        "ui": { "pixelSize": 48, "ranges": ["U+0020-U+007E"], "characters": "你好，世界！" },
+        "headline": { "pixelSize": 144, "characters": "Type in motion POWER UP" }
+      }
+    }
+  ]
+}

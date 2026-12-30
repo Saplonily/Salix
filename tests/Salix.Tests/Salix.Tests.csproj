@@ -1,0 +1,22 @@
+<Project Sdk="MSTest.Sdk/4.5.3">
+  <PropertyGroup>
+    <RootNamespace>Salix.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Salix\Salix.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Actions\Salix.Actions.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Desktop\Salix.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Graphics.Dummy\Salix.Graphics.Dummy.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Platform.Dummy\Salix.Platform.Dummy.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Rendering\Salix.Rendering.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Collision2D\Salix.Collision2D.csproj" />
+    <ProjectReference Include="..\..\src\Salix.EC\Salix.EC.csproj" />
+    <ProjectReference Include="..\..\src\Salix.EC.2D\Salix.EC.2D.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <SalixAssetProject>..\Shared\Shaders\assets.salix.json</SalixAssetProject>
+    <SalixEmbedAssets>true</SalixEmbedAssets>
+  </PropertyGroup>
+  <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+</Project>

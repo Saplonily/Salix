@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Salix.Audio\Salix.Audio.csproj" />
+    <PackageReference Include="Miniaudio-CS" Version="1.0.4" />
+  </ItemGroup>
+</Project>

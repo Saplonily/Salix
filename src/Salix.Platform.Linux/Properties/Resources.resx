@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=0.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=0.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="X11LibraryNotFound" xml:space="preserve">
+    <value>The X11 library (libX11.so.6) could not be loaded. Install the X11 runtime libraries.</value>
+  </data>
+  <data name="X11DisplayOpenFailed" xml:space="preserve">
+    <value>Failed to open the X11 display '{0}'. Run under WSLg or a regular X11 session with DISPLAY configured.</value>
+  </data>
+  <data name="X11ThreadInitializationFailed" xml:space="preserve">
+    <value>Failed to initialize Xlib thread support.</value>
+  </data>
+  <data name="InitializeRequired" xml:space="preserve">
+    <value>Initialize must be called before creating a window.</value>
+  </data>
+  <data name="SingleWindowOnly" xml:space="preserve">
+    <value>The Linux backend maintains a single window at a time.</value>
+  </data>
+  <data name="NativeWindowNotCreated" xml:space="preserve">
+    <value>The native X11 window is created when the OpenGL context is initialized, so it is not available before that point.</value>
+  </data>
+  <data name="WindowCreationFailed" xml:space="preserve">
+    <value>Failed to create the X11 window.</value>
+  </data>
+  <data name="MakeCurrentFailed" xml:space="preserve">
+    <value>Failed to make the GLX OpenGL context current.</value>
+  </data>
+  <data name="ContextVersionMismatch" xml:space="preserve">
+    <value>The GLX context reports OpenGL version '{0}', but {1}.{2} was requested.</value>
+  </data>
+  <data name="CoreProfileUnavailable" xml:space="preserve">
+    <value>GLX created an OpenGL context without the requested core profile.</value>
+  </data>
+  <data name="DebugContextUnavailable" xml:space="preserve">
+    <value>The OpenGL debug context requested through GraphicsOptions.EnableDebugLayer is not available in the created context.</value>
+  </data>
+  <data name="MainThreadRequired" xml:space="preserve">
+    <value>X11 must be used and closed on the thread that created the platform backend.</value>
+  </data>
+  <data name="ContextNotInitialized" xml:space="preserve">
+    <value>The OpenGL context has not been initialized.</value>
+  </data>
+  <data name="ContextNotCurrent" xml:space="preserve">
+    <value>The OpenGL context is not current on the calling thread.</value>
+  </data>
+  <data name="CursorCaptureFailed" xml:space="preserve">
+    <value>Failed to capture the X11 pointer (grab result {0}).</value>
+  </data>
+  <data name="CursorCreationFailed" xml:space="preserve">
+    <value>Failed to create the invisible X11 cursor used for pointer capture.</value>
+  </data>
+</root>

@@ -1,0 +1,8 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": ["**/assets.salix.json", "**/*.assets.salix.json"],
+      "url": "./schemas/assets/v1.schema.json"
+    }
+  ]
+}

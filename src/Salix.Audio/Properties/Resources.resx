@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="DifferentServer" xml:space="preserve"><value>The audio resource belongs to another server.</value></data>
+  <data name="MasterOwnedByServer" xml:space="preserve"><value>The master bus is disposed by its audio server.</value></data>
+  <data name="InvalidPackage" xml:space="preserve"><value>The audio package is invalid or unsupported.</value></data>
+  <data name="InvalidStream" xml:space="preserve"><value>Streaming requires a readable, seekable stream with a known length.</value></data>
+  <data name="EmptyAudio" xml:space="preserve"><value>The audio payload is empty.</value></data>
+  <data name="EmptyCue" xml:space="preserve"><value>An audio cue requires at least one clip.</value></data>
+  <data name="StreamReentry" xml:space="preserve"><value>Audio playback and resource lifetimes cannot be changed from a stream callback.</value></data>
+</root>

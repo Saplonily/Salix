@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ExplicitBackendsRequired" xml:space="preserve">
+    <value>Configure both platform and graphics backend instances with UsePlatform and UseGraphics before calling Build.</value>
+  </data>
+  <data name="ResourceDeviceMismatch" xml:space="preserve">
+    <value>The resource must belong to the same rendering device.</value>
+  </data>
+  <data name="FramebufferAttachmentRequired" xml:space="preserve">
+    <value>A framebuffer format must specify at least one attachment.</value>
+  </data>
+  <data name="IndexOffsetInvalid" xml:space="preserve">
+    <value>The offset must be within the index buffer and aligned to an index element.</value>
+  </data>
+  <data name="IndexWindowInvalid" xml:space="preserve">
+    <value>The index range exceeds the index buffer.</value>
+  </data>
+  <data name="TextureTypeMismatch" xml:space="preserve">
+    <value>The texture description must match the requested texture type.</value>
+  </data>
+</root>

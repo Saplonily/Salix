@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "imports": ["../../Shared/Fonts/assets.salix.json"],
+  "resources": [
+    {
+      "type": "audioClip",
+      "key": "rain",
+      "source": "sounds/rain.flac",
+      "loadMode": "streaming"
+    },
+    {
+      "type": "audioClip",
+      "perFile": { "root": "sounds/drops", "include": ["*.flac"], "key": "drops/{path}" },
+      "loadMode": "compressed"
+    },
+    {
+      "type": "audioClip",
+      "perFile": { "root": "sounds/steps", "include": ["*.wav"], "key": "steps/{path}" }
+    },
+    {
+      "type": "bitmapFont",
+      "key": "ui",
+      "source": "../../Shared/Fonts/SalixSampleSans.ttf",
+      "pixelSize": 48,
+      "ranges": ["U+0020-U+007E"],
+      "kerning": true
+    }
+  ]
+}
