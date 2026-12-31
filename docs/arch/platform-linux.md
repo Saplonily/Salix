@@ -10,6 +10,16 @@ GLX 要求在创建 X11 窗口前确定 FBConfig 与 visual，因此原生窗口
 
 `FBConfig` 按颜色、双缓冲、depth、模板与可选 sRGB 属性选择首个匹配项。交换间隔按当前屏幕的扩展与入口点依次选择 EXT、MESA、SGI；仅当同时具备 `GLX_EXT_swap_control` 与 `GLX_EXT_swap_control_tear` 时允许 `Adaptive` 请求负间隔，否则请求 `1`。缺失控制接口时保留驱动默认值。
 
+## 标题与窗口模式
+
+`Title` 可在原生窗口创建前设置，创建后同时更新 `WM_NAME` 与 UTF-8 编码的 `_NET_WM_NAME`。
+
+根窗口的 `_NET_SUPPORTED` 同时列出 `_NET_WM_STATE` 和 `_NET_WM_STATE_FULLSCREEN` 时，`CanChangeMode` 为 `true`。事件泵跟踪该属性的变化。不支持全屏时，窗口以 `Windowed` 启动，`TrySetMode` 对不支持的模式切换返回 `false`。
+
+`WindowOptions.Mode` 指定启动偏好。首次映射前（例如在 `OnLoad` 中或 `StartVisible = false` 时），`TrySetMode` 可更改这一偏好，不会显示窗口。若支持且请求了 `BorderlessFullscreen`，后端在首次调用 `XMapWindow` 前写入全屏提示。此后，`TrySetMode` 向根窗口发送 `_NET_WM_STATE` 客户端消息，异步请求切换。返回 `true` 不保证窗口管理器执行了切换。
+
+`Mode` 在首次映射前为 `Windowed`，事件泵在 `MapNotify` 和相关 `PropertyNotify` 时读取窗口的 `_NET_WM_STATE`，也能反映窗口管理器主动发起的切换。全屏期间，`Resize` 仍要求宽高为正，但不调整窗口尺寸。退出全屏时由窗口管理器恢复位置与尺寸，客户区尺寸变化仍由 `ConfigureNotify` 上报。
+
 ## 限制
 
 - 窗口尺寸与鼠标坐标均以 X11 窗口像素为单位，`DpiScale` 固定为 `1.0`。

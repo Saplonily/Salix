@@ -52,6 +52,12 @@ public sealed class Input
 
     public bool IsMouseButtonReleased(MouseButton button) => _released.IsMouseButtonDown(button);
 
+    internal void Reset()
+    {
+        _held = default;
+        ResetTransientState();
+    }
+
     internal void ResetTransientState()
     {
         InitialState = _held;

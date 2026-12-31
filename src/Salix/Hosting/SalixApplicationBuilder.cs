@@ -60,6 +60,11 @@ public sealed class SalixApplicationBuilder
             throw new InvalidOperationException(SR.ExplicitBackendsRequired);
         }
 
-        return new SalixApplication(_platformBackend, _graphicsBackend, _windowOptions, _graphicsOptions, _loopOptions);
+        if (!double.IsFinite(_loopOptions.FixedUpdateRate) || _loopOptions.FixedUpdateRate < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(LoopOptions.FixedUpdateRate), SR.InvalidFixedUpdateRate);
+        }
+
+        return new SalixApplication(_platformBackend, _graphicsBackend, _windowOptions.Copy(), _graphicsOptions.Copy(), _loopOptions.Copy());
     }
 }

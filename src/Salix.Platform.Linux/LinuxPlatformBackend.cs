@@ -10,7 +10,8 @@ namespace Salix.Platform.Linux;
 /// The backend uses the X11 <c>GLX</c> context creation path only; native Wayland, EGL, and headless operation are not
 /// supported. From the public contract's point of view the X11 window appears when the OpenGL context is initialized,
 /// because the FBConfig and visual must be selected before the window is created. Before that point the native handle and
-/// client size are not available; title, size, and visibility requests are recorded and applied on creation.
+/// client size are not available; title, size, and visibility requests are recorded and applied on creation. The initial
+/// mode is a preference for the first mapping. Subsequent changes are asynchronous EWMH requests to the window manager.
 /// </remarks>
 public sealed class LinuxPlatformBackend : IPlatformBackend
 {

@@ -14,6 +14,29 @@ public sealed class BackendSelectionTests
     }
 
     [TestMethod]
+    public void Build_SnapshotsConfigurationBeforeStartup()
+    {
+        HostHarness host = new();
+        SalixApplicationBuilder builder = SalixApplicationBuilder.Create()
+            .UsePlatform(host.Platform)
+            .UseGraphics(host.Graphics)
+            .ConfigureWindow(window => window.Title = "Original")
+            .ConfigureGraphics(graphics => graphics.VerticalSync = VerticalSyncMode.Off)
+            .ConfigureLoop(loop => loop.FixedUpdateRate = 60);
+        using SalixApplication app = builder.Build();
+        builder.ConfigureWindow(window => window.Title = "Changed")
+            .ConfigureGraphics(graphics => graphics.VerticalSync = VerticalSyncMode.On)
+            .ConfigureLoop(loop => loop.FixedUpdateRate = 0);
+
+        app.Start(host.Game);
+        app.Tick(1.0 / 60);
+        Assert.AreEqual("Original", host.Game.Window.Title);
+        Assert.AreEqual(60, host.Game.Context.FixedUpdateRate);
+        Assert.HasCount(1, host.Game.FixedUpdates);
+        Assert.AreEqual(VerticalSyncMode.Off, host.Graphics.Presents.Single());
+    }
+
+    [TestMethod]
     public void BuilderMethods_RejectNullArguments()
     {
         SalixApplicationBuilder builder = SalixApplicationBuilder.Create();

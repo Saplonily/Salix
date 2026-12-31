@@ -45,11 +45,11 @@
 
 | 症状 | 原因 | 处理 |
 | --- | --- | --- |
-| 单次按键触发多次 | 在 `OnFixedUpdate` 读取 `context.Input` / `FrameInput`，或两个回调同时处理同一动作 | 固定步读取 `FixedInput`，普通帧读取 `FrameInput`，同一动作仅在一个阶段处理 |
+| 单次按键触发多次 | 在 `Game.OnFixedUpdate` 读取 `Input` / `FrameInput`，或两个回调同时处理同一动作 | 固定步读取 `FixedInput`，普通帧读取 `FrameInput`，同一动作仅在一个阶段处理 |
 | 快速点击丢失 | 使用 `IsKeyDown` 判断边沿 | 改用 `IsKeyPressed` / `IsMouseButtonPressed` |
 | 窗口缩放后画面错位 | 使用了未更新的旧宽高 | 每帧读取 `Window.ClientWidth` / `ClientHeight`，或在 `OnResize` 中更新 |
 | 失焦后逻辑停止 | `UnfocusedMode` 设为 `PauseLoop` | 如需继续运行，改为 `None` 或 `CapFrameRate` |
-| 恢复游戏时触发误操作 | 关闭暂停菜单的按键仍留在固定输入窗口 | 在恢复时调用 `context.DiscardPendingFixedInput()` |
+| 恢复游戏时触发误操作 | 关闭暂停菜单的按键仍留在固定输入窗口 | 在恢复时调用 `DiscardPendingFixedInput()` |
 
 ## 资源构建
 

@@ -4,13 +4,11 @@ namespace Salix.Tests;
 /// Game application double. It records every callback with its <see cref="FrameTime"/> and lets a test attach a
 /// callback to observe or fail inside a lifecycle stage.
 /// </summary>
-internal sealed class RecordingGame : IGameApplication
+internal sealed class RecordingGame : Game
 {
     private readonly HostJournal _journal;
 
     public RecordingGame(HostJournal journal) => _journal = journal;
-
-    public SalixContext? Context { get; private set; }
 
     public int UnloadCount { get; private set; }
 
@@ -32,47 +30,62 @@ internal sealed class RecordingGame : IGameApplication
 
     public Action<SalixContext, int, int>? ResizeAction { get; set; }
 
+    public Action? SuspendAction { get; set; }
+
+    public Action? ResumeAction { get; set; }
+
     public Action<SalixContext>? UnloadAction { get; set; }
 
-    public void OnLoad(SalixContext context)
+    protected override void OnLoad()
     {
-        Context = context;
         _journal.Record("game.OnLoad");
-        LoadAction?.Invoke(context);
+        LoadAction?.Invoke(Context);
     }
 
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnFixedUpdate(in FrameTime frameTime)
     {
         FixedUpdates.Add(frameTime);
         _journal.Record("game.OnFixedUpdate");
         FixedUpdateAction?.Invoke(frameTime);
     }
 
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnUpdate(in FrameTime frameTime)
     {
         Updates.Add(frameTime);
         _journal.Record("game.OnUpdate");
-        UpdateAction?.Invoke(context, frameTime);
+        UpdateAction?.Invoke(Context, frameTime);
     }
 
-    public void OnRender(SalixContext context, in FrameTime frameTime)
+    protected override void OnRender(in FrameTime frameTime)
     {
         Renders.Add(frameTime);
         _journal.Record("game.OnRender");
-        RenderAction?.Invoke(context, frameTime);
+        RenderAction?.Invoke(Context, frameTime);
     }
 
-    public void OnResize(SalixContext context, int width, int height)
+    protected override void OnResize(int width, int height)
     {
         Resizes.Add((width, height));
         _journal.Record($"game.OnResize({width}x{height})");
-        ResizeAction?.Invoke(context, width, height);
+        ResizeAction?.Invoke(Context, width, height);
     }
 
-    public void OnUnload(SalixContext context)
+    protected override void OnSuspend()
+    {
+        _journal.Record("game.OnSuspend");
+        SuspendAction?.Invoke();
+    }
+
+    protected override void OnResume()
+    {
+        _journal.Record("game.OnResume");
+        ResumeAction?.Invoke();
+    }
+
+    protected override void OnUnload()
     {
         UnloadCount++;
         _journal.Record("game.OnUnload");
-        UnloadAction?.Invoke(context);
+        UnloadAction?.Invoke(Context);
     }
 }

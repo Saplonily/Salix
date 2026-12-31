@@ -40,6 +40,32 @@ public sealed class DummyBackendTests
     }
 
     [TestMethod]
+    public void Tick_DrivesSimulationFromSuppliedTimeWithoutDesktopPacing()
+    {
+        using SalixApplication app = SalixApplicationBuilder.Create()
+            .UsePlatform(new DummyPlatformBackend())
+            .UseGraphics(new DummyGraphicsBackend())
+            .ConfigureGraphics(options => options.VerticalSync = VerticalSyncMode.Off)
+            .ConfigureLoop(options =>
+            {
+                options.FixedUpdateRate = 60;
+                options.TargetFrameRate = 30;
+            })
+            .Build();
+        RecordingGame game = new(new HostJournal());
+        app.Start(game);
+        for (int frame = 0; frame < 600; frame++)
+        {
+            Assert.IsTrue(app.Tick(1.0 / 60));
+        }
+
+        Assert.HasCount(600, game.FixedUpdates);
+        Assert.HasCount(600, game.Renders);
+        Assert.AreEqual(10, game.Renders[^1].TotalSeconds, 1e-10);
+        Assert.AreEqual(599UL, game.Renders[^1].FrameCount);
+    }
+
+    [TestMethod]
     public void Run_ExitsWhenTheWindowRequestsClose()
     {
         using DummyPlatformBackend platform = new();
@@ -50,7 +76,7 @@ public sealed class DummyBackendTests
             if (game.Updates.Count >= 2)
             {
                 // The window type is internal to the Dummy assembly; close it through its public control surface.
-                game.Context!.Window.GetType().GetMethod("RequestClose")!.Invoke(game.Context.Window, null);
+                game.Window.GetType().GetMethod("RequestClose")!.Invoke(game.Window, null);
             }
         };
 
@@ -82,7 +108,8 @@ public sealed class DummyBackendTests
         Assert.AreEqual(0, window.NativeHandle.WindowHandle);
         Assert.IsNull(window.GetFeature<IOpenGLPlatformContext>());
 
-        window.SetTitle("Headless");
+        window.Title = "Headless";
+        Assert.AreEqual("Headless", window.Title);
         window.Resize(640, 480);
         window.SetCursorCaptured(true);
         window.Show();
@@ -94,6 +121,35 @@ public sealed class DummyBackendTests
         // The window type is internal to the Dummy assembly; close it through its public control surface.
         window.GetType().GetMethod("RequestClose")!.Invoke(window, null);
         Assert.IsTrue(window.IsClosing);
+    }
+
+    [TestMethod]
+    public void Window_ModeChangesPreserveVirtualSizeAndResizeEventsReachGame()
+    {
+        using SalixApplication app = SalixApplicationBuilder.Create()
+            .UsePlatform(new DummyPlatformBackend())
+            .UseGraphics(new DummyGraphicsBackend())
+            .ConfigureWindow(options =>
+            {
+                options.Width = 320;
+                options.Height = 240;
+                options.Mode = WindowMode.BorderlessFullscreen;
+            })
+            .Build();
+        RecordingGame game = new(new HostJournal());
+        app.Start(game);
+        IPlatformWindow window = game.Window;
+        Assert.IsTrue(window.CanChangeMode);
+        Assert.AreEqual(WindowMode.BorderlessFullscreen, window.Mode);
+        window.Resize(400, 300);
+        Assert.IsTrue(window.TrySetMode(WindowMode.Windowed));
+        Assert.AreEqual((320, 240), (window.ClientWidth, window.ClientHeight));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => window.TrySetMode((WindowMode)7));
+        window.Resize(640, 480);
+        window.Resize(800, 600);
+        app.Tick(0);
+        app.Tick(0);
+        Assert.AreEqual((800, 600), game.Resizes.Single());
     }
 
     [TestMethod]

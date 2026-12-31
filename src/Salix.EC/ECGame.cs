@@ -1,17 +1,19 @@
 namespace Salix.EC;
 
 /// <summary>Drives one scene for all fixed steps, the update and the optional render of a host frame.</summary>
-public abstract class ECGame : IGameApplication
+public abstract class ECGame : Game
 {
     private Scene? _current;
     private Scene? _next;
     private bool _frameStarted;
 
-    public SalixContext Context { get; private set; } = null!;
     public Scene Scene => _current ?? throw new InvalidOperationException(SR.SceneNotRunning);
 
-    protected abstract Scene Load(SalixContext context);
-    protected virtual void Unload(SalixContext context) { }
+    /// <summary>Loads game resources and returns the initial scene.</summary>
+    protected abstract Scene LoadScene();
+
+    /// <summary>Releases game resources after the active and pending scenes have been disposed.</summary>
+    protected virtual void UnloadContent() { }
 
     /// <summary>Requests a replacement at the start of the next frame. The old scene ends permanently.</summary>
     public void ChangeScene(Scene scene)
@@ -26,14 +28,13 @@ public abstract class ECGame : IGameApplication
         _next = scene;
         if (!_frameStarted && _current is not null)
         {
-            Context.DiscardPendingFixedInput();
+            DiscardPendingFixedInput();
         }
     }
 
-    public void OnLoad(SalixContext context)
+    protected sealed override void OnLoad()
     {
-        Context = context;
-        Scene initial = Load(context);
+        Scene initial = LoadScene();
         initial.RequireAvailable();
         _current = initial;
         initial.Begin(this);
@@ -58,29 +59,29 @@ public abstract class ECGame : IGameApplication
         }
     }
 
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime)
+    protected sealed override void OnFixedUpdate(in FrameTime frameTime)
     {
         BeginFrame();
-        Scene.FixedUpdate(new UpdateContext(frameTime.DeltaSeconds, context.FixedInput));
+        Scene.FixedUpdate(new UpdateContext(frameTime.DeltaSeconds, FixedInput));
     }
 
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
+    protected sealed override void OnUpdate(in FrameTime frameTime)
     {
         BeginFrame();
-        Scene.Update(new UpdateContext(frameTime.DeltaSeconds, context.FrameInput));
+        Scene.Update(new UpdateContext(frameTime.DeltaSeconds, FrameInput));
         _frameStarted = false;
 
         // Keep the current step's borrowed input intact, but cut off old events before the next pump.
         if (_next is not null)
         {
-            context.DiscardPendingFixedInput();
+            DiscardPendingFixedInput();
         }
     }
 
-    public void OnRender(SalixContext context, in FrameTime frameTime) => Scene.Render(frameTime);
-    public void OnResize(SalixContext context, int width, int height) => Scene.Resize(width, height);
+    protected sealed override void OnRender(in FrameTime frameTime) => Scene.Render(frameTime);
+    protected sealed override void OnResize(int width, int height) => Scene.Resize(width, height);
 
-    public void OnUnload(SalixContext context)
+    protected sealed override void OnUnload()
     {
         try
         {
@@ -97,7 +98,8 @@ public abstract class ECGame : IGameApplication
         {
             _current = null;
             _next = null;
-            Unload(context);
+            _frameStarted = false;
+            UnloadContent();
         }
     }
 }

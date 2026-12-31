@@ -1,11 +1,8 @@
-using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 
 namespace Salix;
 
-/// <summary>
-/// Host application that initializes the platform and graphics backends, dispatches lifecycle callbacks, and tears everything down in a deterministic order.
-/// </summary>
+/// <summary>Owns a single game session. Drive and dispose it on the thread that calls <see cref="Start"/>.</summary>
 public sealed class SalixApplication : IPlatformEventSink, IDisposable
 {
     private readonly IPlatformBackend _platformBackend;
@@ -13,13 +10,18 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
     private readonly WindowOptions _windowOptions;
     private readonly GraphicsOptions _graphicsOptions;
     private readonly LoopOptions _loopOptions;
+    private FramePacing _framePacing;
 
-    private IPlatformWindow? _window;
-    private RenderingDevice? _renderingDevice;
-    private Input? _input;
+    private readonly Input _input = new();
     private Input? _fixedInput;
-    private SalixContext? _context;
-    private IDisposable? _timerLease;
+    private IPlatformWindow? _window;
+    private Game? _game;
+    private Thread? _owner;
+    private bool _busy;
+    private double _fixedDeltaTime;
+    private double _accumulator;
+    private double _totalTime;
+    private ulong _frameCount;
     private bool _pendingResize;
     private int _pendingResizeWidth;
     private int _pendingResizeHeight;
@@ -37,197 +39,221 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
         _windowOptions = windowOptions;
         _graphicsOptions = graphicsOptions;
         _loopOptions = loopOptions;
+        _framePacing = new FramePacing(loopOptions, graphicsOptions);
     }
 
     public string PlatformName => _platformBackend.Name;
 
     public string GraphicsName => _graphicsBackend.Name;
 
-    /// <summary>Runs the application until the window closes or the application requests an exit.</summary>
-    public void Run(IGameApplication application)
+    /// <summary>Whether the session is accepting frames, including event-only ticks while the window is paused.</summary>
+    public bool IsRunning => _game is not null && !IsSuspended && !ExitRequested;
+
+    public bool IsSuspended => _game?.Context.IsSuspended ?? false;
+
+    public bool ExitRequested => _game is not null && (_game.Context.ExitRequested || _window!.IsClosing);
+
+    /// <summary>Whether the window suppresses updates and rendering. Keep ticking to receive platform events.</summary>
+    public bool IsWindowPaused => _window is not null && (_window.IsMinimized ||
+        (!_window.IsFocused && _framePacing.UnfocusedMode == UnfocusedThrottleMode.PauseLoop));
+
+    /// <summary>Suggested software limit in FPS for the driver, or zero when uncapped. Tick does not wait.</summary>
+    public double FrameRateLimit
     {
-        ArgumentNullException.ThrowIfNull(application);
+        get
+        {
+            if (_framePacing.VerticalSync != VerticalSyncMode.Off)
+            {
+                return 0;
+            }
 
-        Exception? failure = null;
+            return _window is not null && !_window.IsFocused && _framePacing.UnfocusedMode == UnfocusedThrottleMode.CapFrameRate
+                ? _framePacing.UnfocusedFrameRate
+                : _framePacing.TargetFrameRate;
+        }
+    }
 
+    /// <summary>Initializes the backends and loads the game without advancing a frame. A session can start only once.</summary>
+    public void Start(Game game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (Interlocked.CompareExchange(ref _owner, Thread.CurrentThread, null) is not null)
+        {
+            throw new InvalidOperationException(SR.ApplicationAlreadyStarted);
+        }
+
+        _busy = true;
         try
         {
             _platformBackend.Initialize();
             _window = _platformBackend.CreateWindow(_windowOptions);
-            _renderingDevice = _graphicsBackend.Initialize(_window, _graphicsOptions);
-            _input = new Input();
-            double fixedDeltaTime = _loopOptions.FixedUpdateRate > 0.0 ? 1.0 / _loopOptions.FixedUpdateRate : 0.0;
-            if (fixedDeltaTime > 0.0 && _loopOptions.MaximumFixedStepsPerFrame > 0 && _loopOptions.MaximumDeltaTime > 0.0)
+            RenderingDevice device = _graphicsBackend.Initialize(_window, _graphicsOptions);
+            _fixedDeltaTime = _loopOptions.FixedUpdateRate > 0.0 ? 1.0 / _loopOptions.FixedUpdateRate : 0.0;
+            if (_fixedDeltaTime > 0.0 && _loopOptions.MaximumFixedStepsPerFrame > 0 && _loopOptions.MaximumDeltaTime > 0.0)
             {
                 _fixedInput = new Input();
             }
 
-            _context = new SalixContext(_window, _renderingDevice, _input, _fixedInput);
-
-            application.OnLoad(_context);
-
+            game.Bind(new SalixContext(_window, device, _input, _fixedInput, _loopOptions.FixedUpdateRate, _framePacing));
+            _game = game;
+            game.InvokeLoad();
             if (_windowOptions.StartVisible)
             {
                 _window.Show();
             }
-
-            _timerLease = TimerResolution.Acquire();
-            RunMainLoop(application, fixedDeltaTime);
         }
-        catch (Exception exception)
+        catch
         {
-            failure = exception;
+            Shutdown(suppressErrors: true);
+            throw;
+        }
+        _busy = false;
+    }
+
+    /// <summary>Advances one frame without pacing. A suspended session skips the frame entirely.</summary>
+    /// <param name="deltaSeconds">Finite, nonnegative elapsed time, excluding time spent suspended.</param>
+    /// <returns>False when exit was requested or the window is closing. The driver must still dispose the session.</returns>
+    public bool Tick(double deltaSeconds)
+    {
+        Game game = RequireGame();
+        if (!double.IsFinite(deltaSeconds) || deltaSeconds < 0.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(deltaSeconds), SR.InvalidFrameDelta);
+        }
+
+        _busy = true;
+        try
+        {
+            if (IsRunning)
+            {
+                RunFrame(game, deltaSeconds);
+            }
+            return !ExitRequested;
+        }
+        catch
+        {
+            Shutdown(suppressErrors: true);
+            throw;
         }
         finally
         {
-            try
-            {
-                if (_context is not null)
-                {
-                    application.OnUnload(_context);
-                }
-            }
-            catch when (failure is not null)
-            {
-                // Keep the original main-loop exception; a teardown failure must not hide it.
-            }
-            finally
-            {
-                Dispose();
-            }
-        }
-
-        if (failure is not null)
-        {
-            ExceptionDispatchInfo.Capture(failure).Throw();
+            _busy = false;
         }
     }
 
-    private void RunMainLoop(IGameApplication application, double fixedDeltaTime)
+    /// <summary>Clears input and pauses the session without unloading the game.</summary>
+    public void Suspend() => SetSuspended(true);
+
+    /// <summary>Resumes the same session. Reset the driver's time baseline before the next tick.</summary>
+    public void Resume() => SetSuspended(false);
+
+    /// <summary>Requests exit between frames, even while suspended. The driver still owns disposal.</summary>
+    public void RequestExit() => RequireGame().Exit();
+
+    private void SetSuspended(bool suspended)
     {
-        SalixContext context = _context!;
-        IPlatformWindow window = _window!;
-        Input input = _input!;
-
-        double accumulator = 0.0;
-        double totalTime = 0.0;
-        ulong frameCount = 0;
-
-        long lastTicks = Stopwatch.GetTimestamp();
-
-        while (true)
-        {
-            input.ResetTransientState();
-            _platformBackend.PumpEvents(this);
-
-            if (window.IsClosing || context.ExitRequested)
-            {
-                break;
-            }
-
-            ApplyPendingResize(application, context);
-
-            long nowTicks = Stopwatch.GetTimestamp();
-            double rawDeltaTime = (nowTicks - lastTicks) / (double)Stopwatch.Frequency;
-            lastTicks = nowTicks;
-            double deltaTime = Math.Clamp(rawDeltaTime, 0.0, _loopOptions.MaximumDeltaTime);
-
-            if (window.IsMinimized || (!window.IsFocused && _loopOptions.UnfocusedMode == UnfocusedThrottleMode.PauseLoop))
-            {
-                _fixedInput?.ResetTransientState();
-                Thread.Sleep(16);
-                continue;
-            }
-
-            if (fixedDeltaTime > 0.0)
-            {
-                accumulator += deltaTime;
-                int steps = 0;
-
-                while (accumulator >= fixedDeltaTime && steps < _loopOptions.MaximumFixedStepsPerFrame)
-                {
-                    application.OnFixedUpdate(context, new FrameTime(fixedDeltaTime, totalTime, 0.0f, frameCount));
-                    _fixedInput!.ResetTransientState();
-                    accumulator -= fixedDeltaTime;
-                    totalTime += fixedDeltaTime;
-                    steps++;
-                }
-
-                if (steps == _loopOptions.MaximumFixedStepsPerFrame && accumulator >= fixedDeltaTime)
-                {
-                    accumulator %= fixedDeltaTime;
-                }
-            }
-            else
-            {
-                // Without fixed steps the total time still advances by the real frame interval, keeping TotalSeconds meaningful.
-                totalTime += deltaTime;
-            }
-
-            float interpolationAlpha = fixedDeltaTime > 0.0 ? (float)(accumulator / fixedDeltaTime) : 0.0f;
-            application.OnUpdate(context, new FrameTime(deltaTime, totalTime, interpolationAlpha, frameCount));
-
-            if (window.ClientWidth > 0 && window.ClientHeight > 0)
-            {
-                application.OnRender(context, new FrameTime(deltaTime, totalTime, interpolationAlpha, frameCount));
-                _graphicsBackend.Present(_graphicsOptions.VerticalSync);
-                frameCount++;
-            }
-
-            double effectiveLimit = ResolveEffectiveFrameRateLimit(window.IsFocused, _loopOptions);
-            if (effectiveLimit > 0.0 && _graphicsOptions.VerticalSync == VerticalSyncMode.Off)
-            {
-                long targetFrameTicks = (long)(Stopwatch.Frequency / effectiveLimit);
-                WaitUntil(lastTicks + targetFrameTicks);
-            }
-        }
-    }
-
-    private void ApplyPendingResize(IGameApplication application, SalixContext context)
-    {
-        if (!_pendingResize)
+        Game game = RequireGame();
+        if (IsSuspended == suspended || ExitRequested)
         {
             return;
         }
 
-        _pendingResize = false;
-        int width = _pendingResizeWidth;
-        int height = _pendingResizeHeight;
-
-        _graphicsBackend.ResizeBackbuffer(width, height);
-        application.OnResize(context, width, height);
-    }
-
-    private static double ResolveEffectiveFrameRateLimit(bool isFocused, LoopOptions options)
-    {
-        if (!isFocused && options.UnfocusedMode == UnfocusedThrottleMode.CapFrameRate)
+        _busy = true;
+        game.Context.IsSuspended = suspended;
+        try
         {
-            return options.UnfocusedFrameRate;
-        }
-
-        return options.TargetFrameRate;
-    }
-
-    /// <summary>Hybrid wait: a coarse sleep first, then spinning during the last two milliseconds, balancing accuracy and CPU usage.</summary>
-    private static void WaitUntil(long targetTicks)
-    {
-        while (true)
-        {
-            long nowTicks = Stopwatch.GetTimestamp();
-            if (nowTicks >= targetTicks)
+            if (suspended)
             {
-                return;
-            }
-
-            double remainingMilliseconds = (targetTicks - nowTicks) * 1000.0 / Stopwatch.Frequency;
-            if (remainingMilliseconds > 2.0)
-            {
-                Thread.Sleep((int)(remainingMilliseconds - 1.5));
+                _input.Reset();
+                _fixedInput?.Reset();
+                game.InvokeSuspend();
             }
             else
             {
-                Thread.SpinWait(1);
+                game.InvokeResume();
             }
+        }
+        catch
+        {
+            Shutdown(suppressErrors: true);
+            throw;
+        }
+        _busy = false;
+    }
+
+    private Game RequireGame()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        CheckAccess();
+        return _game ?? throw new InvalidOperationException(SR.ApplicationNotStarted);
+    }
+
+    private void CheckAccess()
+    {
+        if (_busy || (_owner is not null && _owner != Thread.CurrentThread))
+        {
+            throw new InvalidOperationException(SR.InvalidSessionAccess);
+        }
+    }
+
+    private void RunFrame(Game game, double deltaSeconds)
+    {
+        _framePacing = game.Context.RequestedPacing;
+        _input.ResetTransientState();
+        _platformBackend.PumpEvents(this);
+        if (ExitRequested)
+        {
+            return;
+        }
+
+        if (_pendingResize)
+        {
+            _pendingResize = false;
+            int width = _pendingResizeWidth;
+            int height = _pendingResizeHeight;
+            _graphicsBackend.ResizeBackbuffer(width, height);
+            game.InvokeResize(width, height);
+        }
+
+        if (IsWindowPaused)
+        {
+            _fixedInput?.ResetTransientState();
+            return;
+        }
+
+        double deltaTime = Math.Clamp(deltaSeconds, 0.0, _loopOptions.MaximumDeltaTime);
+        if (_fixedDeltaTime > 0.0)
+        {
+            _accumulator += deltaTime;
+            int steps = 0;
+            while (_accumulator >= _fixedDeltaTime && steps < _loopOptions.MaximumFixedStepsPerFrame)
+            {
+                game.InvokeFixedUpdate(new FrameTime(_fixedDeltaTime, _totalTime, 0.0f, _frameCount));
+                _fixedInput!.ResetTransientState();
+                _accumulator -= _fixedDeltaTime;
+                _totalTime += _fixedDeltaTime;
+                steps++;
+            }
+
+            if (steps == _loopOptions.MaximumFixedStepsPerFrame && _accumulator >= _fixedDeltaTime)
+            {
+                _accumulator %= _fixedDeltaTime;
+            }
+        }
+        else
+        {
+            _totalTime += deltaTime;
+        }
+
+        float alpha = _fixedDeltaTime > 0.0 ? (float)(_accumulator / _fixedDeltaTime) : 0.0f;
+        FrameTime time = new(deltaTime, _totalTime, alpha, _frameCount);
+        game.InvokeUpdate(time);
+        if (_window!.ClientWidth > 0 && _window.ClientHeight > 0)
+        {
+            game.InvokeRender(time);
+            _graphicsBackend.Present(_framePacing.VerticalSync);
+            _frameCount++;
         }
     }
 
@@ -250,9 +276,8 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
         {
             // A window that loses focus stops receiving releases for held keys and buttons, so drop that state instead of
             // reporting it as still held when focus returns.
-            _input!.ClearHeldState();
-            _fixedInput?.ClearHeldState();
-            _fixedInput?.ResetTransientState();
+            _input.ClearHeldState();
+            _fixedInput?.Reset();
         }
     }
 
@@ -270,37 +295,37 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
 
     void IPlatformEventSink.OnKeyEvent(KeyCode key, bool isDown, bool isRepeat)
     {
-        _input!.ApplyKeyEvent(key, isDown, isRepeat);
+        _input.ApplyKeyEvent(key, isDown, isRepeat);
         _fixedInput?.ApplyKeyEvent(key, isDown, isRepeat);
     }
 
     void IPlatformEventSink.OnTextInput(uint utf32CodePoint)
     {
-        _input!.ApplyTextInput(utf32CodePoint);
+        _input.ApplyTextInput(utf32CodePoint);
         _fixedInput?.ApplyTextInput(utf32CodePoint);
     }
 
     void IPlatformEventSink.OnMouseMove(float x, float y)
     {
-        _input!.ApplyMouseMove(x, y);
+        _input.ApplyMouseMove(x, y);
         _fixedInput?.ApplyMouseMove(x, y, preserveMotion: true);
     }
 
     void IPlatformEventSink.OnMouseMoveRelative(float deltaX, float deltaY)
     {
-        _input!.ApplyRelativeMouseMove(deltaX, deltaY);
+        _input.ApplyRelativeMouseMove(deltaX, deltaY);
         _fixedInput?.ApplyRelativeMouseMove(deltaX, deltaY);
     }
 
     void IPlatformEventSink.OnMouseButton(MouseButton button, bool isDown)
     {
-        _input!.ApplyMouseButton(button, isDown);
+        _input.ApplyMouseButton(button, isDown);
         _fixedInput?.ApplyMouseButton(button, isDown);
     }
 
     void IPlatformEventSink.OnMouseWheel(float deltaX, float deltaY)
     {
-        _input!.ApplyMouseWheel(deltaX, deltaY);
+        _input.ApplyMouseWheel(deltaX, deltaY);
         _fixedInput?.ApplyMouseWheel(deltaX, deltaY);
     }
 
@@ -311,14 +336,43 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
             return;
         }
 
+        CheckAccess();
+        Shutdown(suppressErrors: false);
+    }
+
+    private void Shutdown(bool suppressErrors)
+    {
         _disposed = true;
+        Exception? failure = null;
+        if (_game is not null)
+        {
+            Game game = _game;
+            _game = null;
+            Attempt(game.InvokeUnload);
+        }
+        Attempt(_graphicsBackend.Dispose);
+        if (_window is not null)
+        {
+            Attempt(_window.Dispose);
+            _window = null;
+        }
+        Attempt(_platformBackend.Dispose);
 
-        _timerLease?.Dispose();
-        _timerLease = null;
+        if (!suppressErrors && failure is not null)
+        {
+            ExceptionDispatchInfo.Throw(failure);
+        }
 
-        _graphicsBackend.Dispose();
-        _window?.Dispose();
-        _window = null;
-        _platformBackend.Dispose();
+        void Attempt(Action cleanup)
+        {
+            try
+            {
+                cleanup();
+            }
+            catch (Exception error)
+            {
+                failure ??= error;
+            }
+        }
     }
 }

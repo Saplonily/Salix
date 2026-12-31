@@ -12,5 +12,7 @@ public sealed class GraphicsOptions
     public int DepthBits { get; set; } = 24;
 
     public int StencilBits { get; set; } = 8;
+
+    internal GraphicsOptions Copy() => (GraphicsOptions)MemberwiseClone();
 }
 

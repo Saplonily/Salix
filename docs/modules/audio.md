@@ -27,7 +27,7 @@ AudioVoice ambience = audio.Play(wind, new()
 });
 ```
 
-在 `IGameApplication` 中使用时：
+在 `Game` 中使用时：
 
 - 在 `OnLoad` 中创建并保存 `AudioServer` 与 `ContentManager`。
 - 每帧在 `OnUpdate` 中调用一次 `audio.Update()`，回收已结束、完成淡出或读取失败的实例。`Update()` 不推进音频设备时钟；游戏暂停时若需静音或暂停声音，应显式暂停对应总线。

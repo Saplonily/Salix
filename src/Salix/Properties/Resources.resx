@@ -15,6 +15,33 @@
   <data name="ExplicitBackendsRequired" xml:space="preserve">
     <value>Configure both platform and graphics backend instances with UsePlatform and UseGraphics before calling Build.</value>
   </data>
+  <data name="GameNotBound" xml:space="preserve">
+    <value>The game context is available only from OnLoad through OnUnload.</value>
+  </data>
+  <data name="GameAlreadyBound" xml:space="preserve">
+    <value>The game is already bound to an application.</value>
+  </data>
+  <data name="ApplicationAlreadyStarted" xml:space="preserve">
+    <value>An application can only be started once.</value>
+  </data>
+  <data name="ApplicationNotStarted" xml:space="preserve">
+    <value>Start the application before driving the session.</value>
+  </data>
+  <data name="InvalidSessionAccess" xml:space="preserve">
+    <value>Drive and dispose the session on the thread that started it, outside callbacks.</value>
+  </data>
+  <data name="InvalidFrameDelta" xml:space="preserve">
+    <value>The frame interval must be finite and nonnegative.</value>
+  </data>
+  <data name="InvalidFixedUpdateRate" xml:space="preserve">
+    <value>The fixed update rate must be finite and nonnegative.</value>
+  </data>
+  <data name="InvalidTargetFrameRate" xml:space="preserve">
+    <value>The target frame rate must be finite and nonnegative.</value>
+  </data>
+  <data name="InvalidUnfocusedFrameRate" xml:space="preserve">
+    <value>The unfocused frame rate must be finite and positive.</value>
+  </data>
   <data name="ResourceDeviceMismatch" xml:space="preserve">
     <value>The resource must belong to the same rendering device.</value>
   </data>

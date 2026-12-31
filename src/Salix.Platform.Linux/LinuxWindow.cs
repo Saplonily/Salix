@@ -11,6 +11,10 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
     private const nint MaximumSizeHint = 1 << 5;
 
     private readonly X11Runtime _runtime;
+    private readonly nint _root;
+    private readonly nint _netSupported;
+    private readonly nint _netWmState;
+    private readonly nint _netWmStateFullscreen;
     private readonly bool _resizable;
     private readonly LinuxOpenGLContext _openGlContext;
     private readonly Queue<PendingEvent> _pendingEvents = new();
@@ -21,9 +25,13 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
     private nint _wmDeleteWindow;
     private nint _invisibleCursor;
     private string _title;
+    private WindowMode _initialMode;
+    private WindowMode _mode;
+    private bool _canChangeMode;
     private int _clientWidth;
     private int _clientHeight;
     private bool _showRequested;
+    private bool _hasMapped;
     private bool _hasMousePosition;
     private bool _cursorCaptured;
     private bool _warpingPointer;
@@ -38,18 +46,26 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
     {
         _runtime = runtime;
         _title = options.Title;
+        _initialMode = options.Mode;
         _clientWidth = options.Width;
         _clientHeight = options.Height;
         _resizable = options.Resizable;
         _openGlContext = new LinuxOpenGLContext(runtime, this);
+
+        nint display = runtime.Display;
+        _root = X11.XDefaultRootWindow(display);
+        _netSupported = X11.XInternAtom(display, "_NET_SUPPORTED", 0);
+        _netWmState = X11.XInternAtom(display, "_NET_WM_STATE", 0);
+        _netWmStateFullscreen = X11.XInternAtom(display, "_NET_WM_STATE_FULLSCREEN", 0);
+        X11.XSelectInput(display, _root, X11.PropertyChangeMask);
+        RefreshModeSupport();
     }
 
     public NativeWindowHandle NativeHandle
     {
         get
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            _runtime.EnsureMainThread();
+            VerifyAccess();
 
             if (_window == 0)
             {
@@ -107,23 +123,96 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
 
     internal nint X11Handle => _window;
 
-    public void SetTitle(string title)
+    public string Title
     {
-        ArgumentNullException.ThrowIfNull(title);
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        _runtime.EnsureMainThread();
-
-        _title = title;
-        if (_window != 0)
+        get
         {
-            SetNativeTitle();
+            VerifyAccess();
+            return _title;
         }
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            VerifyAccess();
+
+            _title = value;
+            if (_window != 0)
+            {
+                SetNativeTitle();
+                X11.XFlush(_runtime.Display);
+            }
+        }
+    }
+
+    public WindowMode Mode
+    {
+        get
+        {
+            VerifyAccess();
+            return _mode;
+        }
+    }
+
+    public bool CanChangeMode
+    {
+        get
+        {
+            VerifyAccess();
+            return _canChangeMode;
+        }
+    }
+
+    public bool TrySetMode(WindowMode mode)
+    {
+        VerifyAccess();
+        if (!Enum.IsDefined(mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(mode));
+        }
+
+        if (_window == 0 || !_showRequested)
+        {
+            if (mode == WindowMode.BorderlessFullscreen && !_canChangeMode)
+            {
+                return false;
+            }
+
+            _initialMode = mode;
+            return true;
+        }
+
+        if (!_canChangeMode)
+        {
+            return mode == _mode;
+        }
+
+        // Explicit add/remove also lets a request supersede one the WM has not processed yet.
+        X11.XEvent request = new()
+        {
+            ClientMessageEvent = new X11.XClientMessageEvent
+            {
+                Type = X11.ClientMessage,
+                Display = _runtime.Display,
+                Window = _window,
+                MessageType = _netWmState,
+                Format = 32,
+                Data0 = mode == WindowMode.BorderlessFullscreen ? 1 : 0,
+                Data1 = _netWmStateFullscreen,
+                Data3 = 1 // EWMH source: application
+            }
+        };
+        if (X11.XSendEvent(_runtime.Display, _root, 0, X11.SubstructureRedirectMask | X11.SubstructureNotifyMask, &request) == 0)
+        {
+            return false;
+        }
+
+        X11.XFlush(_runtime.Display);
+        return true;
     }
 
     public void SetCursorCaptured(bool captured)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        _runtime.EnsureMainThread();
+        VerifyAccess();
 
         if (captured == _cursorCaptured)
         {
@@ -152,6 +241,11 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         _runtime.EnsureMainThread();
 
+        if (_mode == WindowMode.BorderlessFullscreen)
+        {
+            return;
+        }
+
         if (_window == 0)
         {
             _clientWidth = width;
@@ -165,15 +259,15 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
 
     public void Show()
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        _runtime.EnsureMainThread();
+        VerifyAccess();
 
-        _showRequested = true;
         if (_window != 0)
         {
-            X11.XMapWindow(_runtime.Display, _window);
+            MapWindow(firstMap: !_showRequested);
             X11.XFlush(_runtime.Display);
         }
+
+        _showRequested = true;
     }
 
     public TFeature? GetFeature<TFeature>() where TFeature : class
@@ -187,12 +281,15 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         while (X11.XPending(_runtime.Display) > 0)
         {
             X11.XNextEvent(_runtime.Display, &eventData);
-            if (eventData.AnyEvent.Window != _window)
+            if (eventData.AnyEvent.Window == _window)
             {
-                continue;
+                HandleEvent(ref eventData);
             }
-
-            HandleEvent(ref eventData);
+            else if (eventData.Type == X11.PropertyNotify && eventData.PropertyEvent.Window == _root
+                && eventData.PropertyEvent.Atom == _netSupported)
+            {
+                RefreshModeSupport();
+            }
         }
 
         DispatchPendingEvents(eventSink);
@@ -203,8 +300,7 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         _runtime.EnsureMainThread();
 
         nint display = _runtime.Display;
-        nint root = X11.XDefaultRootWindow(display);
-        _colormap = X11.XCreateColormap(display, root, visual.Visual, X11.AllocNone);
+        _colormap = X11.XCreateColormap(display, _root, visual.Visual, X11.AllocNone);
         if (_colormap == 0)
         {
             throw new SalixBackendException(SR.WindowCreationFailed);
@@ -214,12 +310,13 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         {
             Colormap = _colormap,
             EventMask = (nint)(X11.KeyPressMask | X11.KeyReleaseMask | X11.ButtonPressMask
-                | X11.ButtonReleaseMask | X11.PointerMotionMask | X11.StructureNotifyMask | X11.FocusChangeMask)
+                | X11.ButtonReleaseMask | X11.PointerMotionMask | X11.StructureNotifyMask | X11.FocusChangeMask
+                | X11.PropertyChangeMask)
         };
 
         nint window = X11.XCreateWindow(
             display,
-            root,
+            _root,
             0,
             0,
             _clientWidth,
@@ -252,7 +349,7 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
 
         if (_showRequested)
         {
-            X11.XMapWindow(display, window);
+            MapWindow(firstMap: true);
         }
 
         X11.XFlush(display);
@@ -272,6 +369,8 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
 
         nint window = _window;
         _window = 0;
+        _hasMapped = false;
+        _mode = WindowMode.Windowed;
         X11.XDestroyWindow(_runtime.Display, window);
 
         if (_colormap != 0)
@@ -296,8 +395,38 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         _pendingEvents.Clear();
         _pressedKeycodes.Clear();
 
+        X11.XSelectInput(_runtime.Display, _root, 0);
         _openGlContext.Dispose();
         DestroyNativeWindow();
+    }
+
+    private void VerifyAccess()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _runtime.EnsureMainThread();
+    }
+
+    private void RefreshModeSupport()
+    {
+        _canChangeMode = X11.PropertyContainsAtoms(_runtime.Display, _root, _netSupported, _netWmState, _netWmStateFullscreen);
+    }
+
+    private void MapWindow(bool firstMap)
+    {
+        if (firstMap && _initialMode == WindowMode.BorderlessFullscreen && _canChangeMode)
+        {
+            nint fullscreen = _netWmStateFullscreen;
+            X11.XChangeProperty(_runtime.Display, _window, _netWmState, X11.XAAtom, 32, X11.PropModeAppend, (nint)(&fullscreen), 1);
+        }
+
+        X11.XMapWindow(_runtime.Display, _window);
+    }
+
+    private void RefreshMode()
+    {
+        _mode = X11.PropertyContainsAtoms(_runtime.Display, _window, _netWmState, _netWmStateFullscreen)
+            ? WindowMode.BorderlessFullscreen
+            : WindowMode.Windowed;
     }
 
     private void HandleEvent(ref X11.XEvent eventData)
@@ -321,7 +450,16 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         case X11.FocusOut:
             HandleFocus(false);
             break;
+        case X11.PropertyNotify:
+            // The pre-map property is our own hint, not yet the WM's reported state.
+            if (_hasMapped && eventData.PropertyEvent.Atom == _netWmState)
+            {
+                RefreshMode();
+            }
+            break;
         case X11.MapNotify:
+            _hasMapped = true;
+            RefreshMode();
             _isMinimized = false;
             _pendingEvents.Enqueue(new PendingEvent { Kind = WindowEventKind.Minimized, Flag = false });
             break;

@@ -23,8 +23,15 @@ internal static unsafe partial class Win32NativeMethods
     internal const uint WS_MAXIMIZEBOX = 0x00010000;
     internal const uint WS_POPUP = 0x80000000;
 
+    internal const uint WS_VISIBLE = 0x10000000;
+    internal const int GWL_STYLE = -16;
+    internal const uint MONITOR_DEFAULTTONEAREST = 2;
+
+    internal const uint SWP_NOSIZE = 0x0001;
     internal const uint SWP_NOMOVE = 0x0002;
     internal const uint SWP_NOZORDER = 0x0004;
+    internal const uint SWP_NOACTIVATE = 0x0010;
+    internal const uint SWP_FRAMECHANGED = 0x0020;
 
     internal const int SW_SHOW = 5;
     internal const uint PM_REMOVE = 0x0001;
@@ -235,6 +242,18 @@ internal static unsafe partial class Win32NativeMethods
     [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
     internal static partial nint SetWindowLongPtrW(nint windowHandle, int index, nint value);
 
+    [LibraryImport("user32.dll", EntryPoint = "MonitorFromWindow")]
+    internal static partial nint MonitorFromWindow(nint windowHandle, uint flags);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW", SetLastError = true)]
+    internal static partial int GetMonitorInfoW(nint monitor, ref MONITORINFO info);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetWindowPlacement", SetLastError = true)]
+    internal static partial int GetWindowPlacement(nint windowHandle, ref WINDOWPLACEMENT placement);
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowPlacement", SetLastError = true)]
+    internal static partial int SetWindowPlacement(nint windowHandle, in WINDOWPLACEMENT placement);
+
     [LibraryImport("user32.dll", EntryPoint = "GetClientRect", SetLastError = true)]
     internal static partial int GetClientRect(nint windowHandle, out RECT rect);
 
@@ -333,6 +352,26 @@ internal static unsafe partial class Win32NativeMethods
     {
         public int X;
         public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct MONITORINFO
+    {
+        public uint Size;
+        public RECT Monitor;
+        public RECT Work;
+        public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct WINDOWPLACEMENT
+    {
+        public uint Length;
+        public uint Flags;
+        public uint ShowCommand;
+        public POINT MinPosition;
+        public POINT MaxPosition;
+        public RECT NormalPosition;
     }
 
     [StructLayout(LayoutKind.Sequential)]

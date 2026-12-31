@@ -15,6 +15,11 @@ internal sealed class Win32Window : IPlatformWindow
     private readonly Win32OpenGLContext _openGlContext;
 
     private IPlatformEventSink? _eventSink;
+    private WINDOWPLACEMENT _windowedPlacement;
+    private string _title;
+    private WindowMode? _pendingMode;
+    private (int Width, int Height)? _pendingSize;
+    private bool _resizedBeforePump;
     private char? _pendingHighSurrogate;
     private uint _pressedMouseButtons;
     private bool _cursorCaptured;
@@ -27,6 +32,7 @@ internal sealed class Win32Window : IPlatformWindow
     {
         _instance = instanceHandle;
         _highDpi = options.HighDpi;
+        _title = options.Title;
 
         uint style = WS_OVERLAPPEDWINDOW;
         if (!options.Resizable)
@@ -75,6 +81,9 @@ internal sealed class Win32Window : IPlatformWindow
                 ResizeClientArea(options.Width, options.Height, actualDpi);
             }
         }
+
+        TrySetMode(options.Mode);
+        _resizedBeforePump = false;
     }
 
     public NativeWindowHandle NativeHandle => new(NativePlatformKind.Win32, _windowHandle, _instance);
@@ -95,13 +104,88 @@ internal sealed class Win32Window : IPlatformWindow
 
     public bool IsClosing => _isClosing;
 
-    public void SetTitle(string title)
+    public string Title
     {
-        ArgumentNullException.ThrowIfNull(title);
-        ObjectDisposedException.ThrowIf(_disposed, this);
+        get => _title;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (Win32NativeMethods.SetWindowTextW(_windowHandle, value) == 0)
+            {
+                throw new SalixBackendException(SR.SetTitleFailed(Marshal.GetLastWin32Error()));
+            }
 
-        Win32NativeMethods.SetWindowTextW(_windowHandle, title);
+            _title = value;
+        }
     }
+
+    public WindowMode Mode { get; private set; }
+
+    public bool CanChangeMode => true;
+
+    public bool TrySetMode(WindowMode mode)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
+        if (mode == Mode)
+        {
+            _pendingMode = null;
+            return true;
+        }
+        if (IsMinimized) return false;
+
+        // Once frames are running, keep client dimensions and the backbuffer in sync through Present.
+        if (_eventSink is null) return ApplyMode(mode);
+        _pendingMode = mode;
+        return true;
+    }
+
+    private bool ApplyMode(WindowMode mode)
+    {
+        const uint flags = SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOZORDER;
+        uint style = (uint)Win32NativeMethods.GetWindowLongPtrW(_windowHandle, GWL_STYLE);
+        if (mode == WindowMode.BorderlessFullscreen)
+        {
+            nint monitor = Win32NativeMethods.MonitorFromWindow(_windowHandle, MONITOR_DEFAULTTONEAREST);
+            MONITORINFO info = new() { Size = (uint)Marshal.SizeOf<MONITORINFO>() };
+            _windowedPlacement.Length = (uint)Marshal.SizeOf<WINDOWPLACEMENT>();
+            if (Win32NativeMethods.GetMonitorInfoW(monitor, ref info) == 0 ||
+                Win32NativeMethods.GetWindowPlacement(_windowHandle, ref _windowedPlacement) == 0)
+            {
+                return false;
+            }
+
+            RECT bounds = info.Monitor;
+            uint fullscreenStyle = (style & ~WS_OVERLAPPEDWINDOW) | WS_POPUP;
+            if (!TrySetStyle(fullscreenStyle)) return false;
+            if (Win32NativeMethods.SetWindowPos(_windowHandle, 0, bounds.Left, bounds.Top,
+                bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, flags) == 0)
+            {
+                TrySetStyle(style);
+                return false;
+            }
+        }
+        else
+        {
+            if (!TrySetStyle((style & ~WS_POPUP) | _style)) return false;
+            WINDOWPLACEMENT placement = _windowedPlacement;
+            // GetWindowPlacement reports a normal show command even for a hidden window.
+            if ((style & WS_VISIBLE) == 0) placement.ShowCommand = 0;
+            if (Win32NativeMethods.SetWindowPlacement(_windowHandle, placement) == 0)
+            {
+                TrySetStyle(style);
+                return false;
+            }
+            Win32NativeMethods.SetWindowPos(_windowHandle, 0, 0, 0, 0, 0, flags | SWP_NOMOVE | SWP_NOSIZE);
+        }
+
+        Mode = mode;
+        return true;
+    }
+
+    private bool TrySetStyle(uint style)
+        => Win32NativeMethods.SetWindowLongPtrW(_windowHandle, GWL_STYLE, (nint)style) != 0 || Marshal.GetLastWin32Error() == 0;
 
     public void SetCursorCaptured(bool captured)
     {
@@ -132,7 +216,18 @@ internal sealed class Win32Window : IPlatformWindow
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        ResizeClientArea(width, height, _highDpi ? Win32NativeMethods.GetDpiForWindowOrDefault(_windowHandle) : DefaultDpi);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        if (Mode != WindowMode.Windowed) return;
+
+        if (_eventSink is null)
+        {
+            ResizeClientArea(width, height, WindowDpi);
+        }
+        else
+        {
+            _pendingSize = (width, height);
+        }
     }
 
     public void Show()
@@ -148,7 +243,25 @@ internal sealed class Win32Window : IPlatformWindow
         return _openGlContext as TFeature;
     }
 
-    internal void SetEventSink(IPlatformEventSink eventSink) => _eventSink = eventSink;
+    internal void BeginPump(IPlatformEventSink eventSink)
+    {
+        _eventSink = eventSink;
+        if (_resizedBeforePump)
+        {
+            _resizedBeforePump = false;
+            eventSink.OnWindowResized(ClientWidth, ClientHeight);
+        }
+        if (_pendingSize is (int width, int height))
+        {
+            _pendingSize = null;
+            ResizeClientArea(width, height, WindowDpi);
+        }
+        if (_pendingMode is WindowMode mode)
+        {
+            _pendingMode = null;
+            ApplyMode(mode);
+        }
+    }
 
     /// <summary>Handles a native message received by this window and returns the window procedure result.</summary>
     internal nint HandleMessage(nint windowHandle, uint message, nint wParam, nint lParam)
@@ -180,6 +293,7 @@ internal sealed class Win32Window : IPlatformWindow
                         ClipCursorToClient();
                     }
 
+                    _resizedBeforePump = _eventSink is null;
                     _eventSink?.OnWindowResized(width, height);
                 }
             }
@@ -332,19 +446,12 @@ internal sealed class Win32Window : IPlatformWindow
         }
     }
 
+    private uint WindowDpi => _highDpi ? Win32NativeMethods.GetDpiForWindowOrDefault(_windowHandle) : DefaultDpi;
+
     private void ResizeClientArea(int width, int height, uint dpi)
     {
-        RECT rect = new() { Right = width, Bottom = height };
-        AdjustClientRect(ref rect, dpi);
-
-        Win32NativeMethods.SetWindowPos(
-            _windowHandle,
-            0,
-            0,
-            0,
-            rect.Right - rect.Left,
-            rect.Bottom - rect.Top,
-            SWP_NOMOVE | SWP_NOZORDER);
+        (int outerWidth, int outerHeight) = ComputeOuterSize(width, height, dpi);
+        Win32NativeMethods.SetWindowPos(_windowHandle, 0, 0, 0, outerWidth, outerHeight, SWP_NOMOVE | SWP_NOZORDER);
     }
 
     private (int Width, int Height) ComputeOuterSize(int width, int height, uint dpi)

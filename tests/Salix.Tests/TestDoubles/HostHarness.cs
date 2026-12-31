@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace Salix.Tests;
 
 /// <summary>
@@ -76,7 +74,7 @@ internal sealed class HostHarness
     /// Runs <paramref name="frames"/> complete iterations. <paramref name="pump"/> receives the event sink and the
     /// zero-based frame index before that frame's update, which is where a test dispatches platform events.
     /// </summary>
-    public SalixApplication Run(int frames, Action<IPlatformEventSink, int>? pump = null, IGameApplication? game = null)
+    public SalixApplication Run(int frames, Action<IPlatformEventSink, int>? pump = null, Game? game = null)
     {
         SalixApplication application = Build();
         int pumped = 0;
@@ -97,10 +95,15 @@ internal sealed class HostHarness
         return application;
     }
 
-    internal void ReachFrameTimeClamp()
+    public void Tick(int frames, double deltaSeconds, Action<IPlatformEventSink, int>? pump = null, Game? game = null)
     {
-        // Only a lower bound is needed: the host clamps every frame to the exact configured interval.
-        long start = Stopwatch.GetTimestamp();
-        SpinWait.SpinUntil(() => Stopwatch.GetElapsedTime(start).TotalSeconds >= MaximumDeltaTime);
+        using SalixApplication application = Build();
+        int pumped = 0;
+        Platform.Pump = sink => pump?.Invoke(sink, pumped++);
+        application.Start(game ?? Game);
+        for (int i = 0; i < frames; i++)
+        {
+            if (!application.Tick(deltaSeconds)) break;
+        }
     }
 }

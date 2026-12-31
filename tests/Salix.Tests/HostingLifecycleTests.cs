@@ -40,22 +40,27 @@ public sealed class HostingLifecycleTests
     public void Run_ExposesOneContextWithWindowDeviceAndInput()
     {
         HostHarness harness = new();
+        RecordingGame game = harness.Game;
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = game.Context);
         List<SalixContext> seen = [];
-        harness.Game.UpdateAction = (context, _) => seen.Add(context);
+        game.LoadAction = context =>
+        {
+            Assert.AreSame(harness.Platform.Window, game.Window);
+            Assert.AreSame(harness.Graphics.Device, game.RenderingDevice);
+            Assert.AreSame(context.Input, game.Input);
+            seen.Add(context);
+        };
+        game.UpdateAction = (context, _) => seen.Add(context);
+        game.UnloadAction = seen.Add;
 
         harness.Run(3);
 
-        SalixContext context = harness.Game.Context ?? throw new AssertFailedException("OnLoad did not receive a context.");
-        Assert.AreSame(harness.Platform.Window, context.Window);
-        Assert.AreSame(harness.Graphics.Device, context.RenderingDevice);
-        Assert.AreEqual("FakeRenderingDevice", context.RenderingDevice.BackendName);
-        Assert.IsNotNull(context.Input);
-        Assert.AreEqual(3, seen.Count);
-
-        foreach (SalixContext updateContext in seen)
+        Assert.HasCount(5, seen);
+        foreach (SalixContext context in seen)
         {
-            Assert.AreSame(context, updateContext);
+            Assert.AreSame(seen[0], context);
         }
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = game.Context);
     }
 
     [TestMethod]
@@ -165,17 +170,142 @@ public sealed class HostingLifecycleTests
         InvalidOperationException renderFailure = new("render failed");
         harness.Game.RenderAction = (_, _) => throw renderFailure;
         harness.Game.UnloadAction = _ => throw new InvalidOperationException("unload failed");
+        harness.Graphics.DisposeFailure = new InvalidOperationException("graphics cleanup failed");
 
         InvalidOperationException propagated = Assert.ThrowsExactly<InvalidOperationException>(() => harness.Run(2));
 
         Assert.AreSame(renderFailure, propagated);
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = harness.Game.Context);
         Assert.IsEmpty(harness.Graphics.Presents, "A frame that failed to render must not be presented.");
         Assert.AreEqual(1, harness.Game.UnloadCount);
         harness.Journal.AssertOrder("game.OnRender", "game.OnUnload", "graphics.Dispose", "window.Dispose", "platform.Dispose");
     }
 
     [TestMethod]
-    public void Run_RejectsNullApplication()
+    public void Start_FailedInitializationCleansUpWithoutBindingGame()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        host.Graphics.InitializeFailure = new InvalidOperationException("initialization failed");
+        host.Graphics.DisposeFailure = new InvalidOperationException("disposal failed");
+
+        var error = Assert.ThrowsExactly<InvalidOperationException>(() => app.Start(host.Game));
+
+        Assert.AreSame(host.Graphics.InitializeFailure, error);
+        Assert.AreEqual(0, host.Game.UnloadCount);
+        host.Journal.AssertOrder("graphics.Initialize", "graphics.Dispose", "window.Dispose", "platform.Dispose");
+        Assert.ThrowsExactly<ObjectDisposedException>(() => app.Start(host.Game));
+    }
+
+    [TestMethod]
+    public void Session_RejectsReentryAndDoubleBindingWithoutDisturbingTheActiveGame()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        using SalixApplication other = new HostHarness().Build();
+        Assert.ThrowsExactly<InvalidOperationException>(() => app.Tick(0));
+        host.Game.UpdateAction = (_, _) =>
+        {
+            Assert.ThrowsExactly<InvalidOperationException>(() => app.Tick(0));
+            Assert.ThrowsExactly<InvalidOperationException>(app.Suspend);
+            Assert.ThrowsExactly<InvalidOperationException>(app.Dispose);
+        };
+        app.Start(host.Game);
+        Assert.ThrowsExactly<InvalidOperationException>(() => app.Start(host.Game));
+        Assert.ThrowsExactly<InvalidOperationException>(() => other.Start(host.Game));
+        Assert.AreSame(host.Platform.Window, host.Game.Window);
+        Assert.IsTrue(app.Tick(0));
+        Assert.HasCount(1, host.Graphics.Presents);
+        Assert.AreEqual(0, host.Game.UnloadCount);
+    }
+
+    [TestMethod]
+    public void RequestExit_WhileSuspendedSharesGameStateWithoutResumingOrUnloading()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        host.Game.SuspendAction = () => Assert.IsTrue(host.Game.Context.IsSuspended);
+        host.Game.ResumeAction = () => Assert.IsFalse(host.Game.Context.IsSuspended);
+        app.Start(host.Game);
+        app.Suspend();
+        app.Resume();
+        app.Suspend();
+        app.RequestExit();
+        app.RequestExit();
+        Assert.IsTrue(host.Game.Context.ExitRequested);
+        Assert.IsFalse(app.Tick(0));
+        Assert.IsEmpty(host.Game.Updates);
+        Assert.AreEqual(1, host.Journal.Count("game.OnResume"));
+        Assert.AreEqual(0, host.Game.UnloadCount);
+    }
+
+    [TestMethod]
+    public void Session_RejectsDrivingFromAnotherThread()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        app.Start(host.Game);
+        Exception? error = null;
+        Thread thread = new(() =>
+        {
+            try
+            {
+                app.Tick(0);
+            }
+            catch (Exception caught)
+            {
+                error = caught;
+            }
+        });
+        thread.Start();
+        thread.Join();
+
+        Assert.IsInstanceOfType<InvalidOperationException>(error);
+        Assert.IsEmpty(host.Game.Updates);
+        Assert.IsTrue(app.Tick(0));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Session_SuspensionCallbackFailureEndsSession(bool resuming)
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        app.Start(host.Game);
+        if (resuming) app.Suspend();
+        var failure = new InvalidOperationException("lifecycle failed");
+        host.Game.SuspendAction = host.Game.ResumeAction = () => throw failure;
+        host.Game.UnloadAction = _ => throw new InvalidOperationException("unload failed");
+
+        Action transition = resuming ? app.Resume : app.Suspend;
+        Assert.AreSame(failure, Assert.ThrowsExactly<InvalidOperationException>(transition));
+        Assert.AreEqual(1, host.Game.UnloadCount);
+        Assert.IsTrue(host.Platform.IsDisposed);
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = host.Game.Context);
+    }
+
+    [TestMethod]
+    public void Dispose_PropagatesFirstTeardownFailureAfterReleasingAllBackends()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        var failure = new InvalidOperationException("unload failed");
+        host.Game.UnloadAction = _ => throw failure;
+        host.Graphics.DisposeFailure = new InvalidOperationException("disposal failed");
+        app.Start(host.Game);
+        app.Suspend();
+
+        Assert.AreSame(failure, Assert.ThrowsExactly<InvalidOperationException>(app.Dispose));
+        app.Dispose();
+        Assert.AreEqual(1, host.Game.UnloadCount);
+        host.Journal.AssertOrder("game.OnSuspend", "game.OnUnload", "graphics.Dispose", "window.Dispose", "platform.Dispose");
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = host.Game.Window);
+        Assert.ThrowsExactly<ObjectDisposedException>(() => app.Tick(0));
+    }
+
+    [TestMethod]
+    public void Run_RejectsNullGame()
     {
         HostHarness harness = new();
         using SalixApplication application = harness.Build();

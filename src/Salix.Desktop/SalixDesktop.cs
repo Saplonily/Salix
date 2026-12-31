@@ -7,8 +7,8 @@ using Salix.Platform.Win32;
 
 namespace Salix;
 
-/// <summary>Configures the built-in desktop backends without dynamic assembly loading.</summary>
-public static class SalixDesktop
+/// <summary>Configures desktop backends and drives the blocking desktop loop.</summary>
+public static partial class SalixDesktop
 {
     /// <summary>Creates a builder for Windows or Linux. SALIX_HEADLESS=1 overrides SALIX_GRAPHICS and selects both Dummy backends.</summary>
     public static SalixApplicationBuilder CreateBuilder()

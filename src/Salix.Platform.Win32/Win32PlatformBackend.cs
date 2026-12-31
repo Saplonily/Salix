@@ -94,7 +94,7 @@ public sealed class Win32PlatformBackend : IPlatformBackend
             return;
         }
 
-        _window.SetEventSink(eventSink);
+        _window.BeginPump(eventSink);
 
         MSG message = default;
         while (Win32NativeMethods.PeekMessageW(ref message, 0, 0, 0, PM_REMOVE) != 0)

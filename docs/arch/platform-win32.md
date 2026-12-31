@@ -16,6 +16,10 @@
 
 `CreateWindow` 使用 `AdjustWindowRectExForDpi`（回退 `AdjustWindowRectEx`）由客户区尺寸反推窗口外框；创建后若 `GetDpiForWindow` 与估算 DPI 不同，再调用 `SetWindowPos` 校正。实例指针通过 `GWLP_USERDATA` + `GCHandle` 关联。因使用 `CS_OWNDC`，仅调用一次 `GetDC`，不配对 `ReleaseDC`。当前限定单窗口，重复创建抛出 `SR.SingleWindowOnly`。
 
+## 窗口模式
+
+`Win32Window.TrySetMode` 在原有 HWND 上切换窗口样式，不重建设备或 WGL 上下文。进入无边框全屏时保存 `WINDOWPLACEMENT`，移除窗口边框和标题栏，按 `MonitorFromWindow` 选择的显示器完整矩形定位。退出时恢复创建时的窗口样式（包括 `Resizable`）、窗口位置与显示状态。启动偏好在初始化图形设备前应用。加载期间若触发同步的 `WM_SIZE`，首次事件泵会把最新客户区尺寸交给宿主。运行期间的尺寸和模式请求在下一次事件泵开始时应用，避免帧内客户区与后备缓冲尺寸不一致。
+
 ## 消息泵与事件映射
 
 `PumpEvents` 通过 `PeekMessageW(..., PM_REMOVE)` 非阻塞抽空消息队列（禁止改用阻塞的 `GetMessageW`）：

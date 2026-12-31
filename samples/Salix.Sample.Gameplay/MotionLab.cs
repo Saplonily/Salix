@@ -6,7 +6,7 @@ using Salix.Resource;
 
 namespace Salix.Sample.Gameplay;
 
-internal sealed class MotionLab : IGameApplication
+internal sealed class MotionLab : Game
 {
     internal const int Width = 960;
     internal const int Height = 540;
@@ -35,22 +35,22 @@ internal sealed class MotionLab : IGameApplication
         _exit = _controls.Add(new ButtonAction(KeyCode.Escape));
     }
 
-    public void OnLoad(SalixContext context)
+    protected override void OnLoad()
     {
         FileSystemBlobSource assets = new(Path.Combine(AppContext.BaseDirectory, "Content"));
-        _content = new(config => config.UseBitmapFonts(context.RenderingDevice, assets));
+        _content = new(config => config.UseBitmapFonts(RenderingDevice, assets));
         _font = _content.Load<BitmapFont>("ui");
-        _renderer = _content.Own(new Renderer2D(context.RenderingDevice));
+        _renderer = _content.Own(new Renderer2D(RenderingDevice));
         ulong.TryParse(Environment.GetEnvironmentVariable("SALIX_SAMPLE_FRAMES"), out _frameLimit);
         _playhead.Start();
         _flash.Start();
         _tray.PlayForward();
     }
 
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnUpdate(in FrameTime frameTime)
     {
-        _controls.Update(context.FrameInput);
-        if (_exit.Pressed || (_frameLimit > 0 && _frames >= _frameLimit)) context.Exit();
+        _controls.Update(FrameInput);
+        if (_exit.Pressed || (_frameLimit > 0 && _frames >= _frameLimit)) Exit();
 
         float dt = (float)frameTime.DeltaSeconds;
         if (_pause.Pressed)
@@ -89,10 +89,10 @@ internal sealed class MotionLab : IGameApplication
     private static readonly Vector4 Gold = new(1, 0.58f, 0.12f, 1);
     private static readonly Vector4 Lilac = new(0.55f, 0.39f, 1, 1);
 
-    public void OnRender(SalixContext context, in FrameTime frameTime)
+    protected override void OnRender(in FrameTime frameTime)
     {
-        int width = context.Window.ClientWidth;
-        int height = context.Window.ClientHeight;
+        int width = Window.ClientWidth;
+        int height = Window.ClientHeight;
         if (width <= 0 || height <= 0) return;
         using RenderFrame frame = _renderer.BeginFrame(width, height);
         using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0.007f, 0.011f, 0.024f, 1));
@@ -149,7 +149,5 @@ internal sealed class MotionLab : IGameApplication
     private void Label(Canvas2D canvas, string text, float x, float y, float height, Vector4 color)
         => canvas.Text(_font, text, new Vector2(x, y), color, height / _font.LineHeight);
 
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime) { }
-    public void OnResize(SalixContext context, int width, int height) { }
-    public void OnUnload(SalixContext context) => _content?.Dispose();
+    protected override void OnUnload() => _content?.Dispose();
 }

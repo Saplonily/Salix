@@ -193,19 +193,18 @@ public sealed partial class ECTests
     [TestMethod]
     public void DispatchInput_CanSelectSingleTransformedEventsInTheFixedStep()
     {
-        HostHarness host = new() { FixedUpdateRate = 1000, MaximumDeltaTime = 0.001 };
+        HostHarness host = new() { FixedUpdateRate = 60 };
         ClickScene scene = new();
         List<float> positions = [];
         scene.Add(new Actor { InputAction = e => positions.Add(e.Position.X) });
 
-        host.Run(1, (sink, _) =>
+        host.Tick(1, 1.0 / 60, (sink, _) =>
         {
             sink.OnMouseMove(4, 5);
             sink.OnMouseButton(MouseButton.Left, true);
             sink.OnMouseButton(MouseButton.Left, false);
             sink.OnMouseMove(7, 8);
             sink.OnMouseButton(MouseButton.Left, true);
-            host.ReachFrameTimeClamp();
         }, new Game(scene));
 
         CollectionAssert.AreEqual(new[] { 8f, 14f }, positions);
@@ -244,32 +243,29 @@ public sealed partial class ECTests
     [TestMethod]
     public void SceneChange_WaitsForNextFrameEvenWithMultipleStepsOrNoRender()
     {
-        HostHarness host = new();
+        HostHarness host = new() { FixedUpdateRate = 8 };
+        host.Platform.Window.ClientWidth = 0;
         var initial = new Level();
         var next = new Level();
         var game = new Game(initial);
-        host.Game.LoadAction = context =>
+        initial.Actor.UpdateAction = _ =>
         {
-            game.OnLoad(context);
-            initial.Actor.UpdateAction = _ =>
-            {
-                initial.Actor.UpdateAction = null;
-                game.ChangeScene(next);
-            };
-            game.OnFixedUpdate(context, default);
-            game.OnFixedUpdate(context, default);
-            game.OnUpdate(context, default);
+            initial.Actor.UpdateAction = null;
+            game.ChangeScene(next);
+        };
+        using (SalixApplication app = host.Build())
+        {
+            app.Start(game);
+            app.Tick(0.25);
             Assert.AreSame(initial, game.Scene);
-            game.OnUpdate(context, default);
+            app.Tick(0);
             Assert.AreSame(next, game.Scene);
             Assert.AreEqual(2, initial.Actor.Updates);
             Assert.AreEqual(1, initial.Frames);
             Assert.AreEqual(1, next.Frames);
             Assert.AreEqual(0, next.Actor.Updates);
             Assert.ThrowsExactly<InvalidOperationException>(() => game.ChangeScene(initial));
-            game.OnUnload(context);
-        };
-        host.Run(0);
+        }
         foreach (Level level in new[] { initial, next })
         {
             Assert.AreEqual(1, level.Part.Cleanups);
@@ -287,7 +283,7 @@ public sealed partial class ECTests
     [DataRow(true, 2)]
     public void SceneChange_DropsOldEdgesButKeepsHeldKeysAndNewFrameEvents(bool fromRender, int framesPerStep)
     {
-        HostHarness host = new() { FixedUpdateRate = 1000, MaximumDeltaTime = 0.001 / framesPerStep };
+        HostHarness host = new() { FixedUpdateRate = 60 };
         var menu = new Menu();
         var level = new Level();
         var game = new Game(menu);
@@ -313,11 +309,10 @@ public sealed partial class ECTests
             Assert.IsTrue(context.Input.IsKeyPressed(KeyCode.W));
             Assert.AreEqual(1, context.Input.Events.Count);
         };
-        host.Run(framesPerStep, (sink, frame) =>
+        host.Tick(framesPerStep, 1.0 / 60 / framesPerStep, (sink, frame) =>
         {
             if (frame == 0) sink.OnKeyEvent(KeyCode.Space, true, false);
             if (frame == 1) sink.OnKeyEvent(KeyCode.W, true, false);
-            host.ReachFrameTimeClamp();
         }, game);
         Assert.AreEqual(1, level.Actor.Updates);
     }
@@ -325,17 +320,16 @@ public sealed partial class ECTests
     [TestMethod]
     public void SceneChange_DoesNotInvalidateInputForTheRestOfTheCurrentFixedStep()
     {
-        HostHarness host = new() { FixedUpdateRate = 1000, MaximumDeltaTime = 0.001 };
+        HostHarness host = new() { FixedUpdateRate = 60 };
         var current = new FixedScene();
         var next = new Level();
         var game = new Game(current);
         current.Add(new Actor()).UpdateAction = _ => game.ChangeScene(next);
         var observer = current.Add(new Actor());
         observer.UpdateAction = context => Assert.IsTrue(context.Input.IsKeyPressed(KeyCode.Space));
-        host.Run(2, (sink, frame) =>
+        host.Tick(2, 1.0 / 60, (sink, frame) =>
         {
             if (frame == 0) sink.OnKeyEvent(KeyCode.Space, true, false);
-            host.ReachFrameTimeClamp();
         }, game);
         Assert.AreEqual(1, observer.Updates);
         Assert.AreEqual(1, next.Actor.Updates);
@@ -344,19 +338,17 @@ public sealed partial class ECTests
     [TestMethod]
     public void ExitWithPendingChange_CleansOwnedMembersWithoutStartingTheNextScene()
     {
-        HostHarness host = new();
+        HostHarness host = new() { FixedUpdateRate = 60 };
         Level initial = new();
         Game game = new(initial);
         Scene pending = new();
         var part = pending.Add(new Actor()).Add(new Part());
         initial.Actor.UpdateAction = _ => game.ChangeScene(pending);
-        host.Game.LoadAction = context =>
+        using (SalixApplication app = host.Build())
         {
-            game.OnLoad(context);
-            game.OnFixedUpdate(context, default);
-            game.OnUnload(context);
-        };
-        host.Run(0);
+            app.Start(game);
+            app.Tick(1.0 / 60);
+        }
         Assert.AreEqual(1, initial.Part.Cleanups);
         Assert.AreEqual(0, part.Begins);
         Assert.AreEqual(0, part.Ends);
@@ -441,7 +433,7 @@ public sealed partial class ECTests
     {
         private readonly Scene _initial;
         internal Game(Scene initial) => _initial = initial;
-        protected override Scene Load(SalixContext context) => _initial;
+        protected override Scene LoadScene() => _initial;
     }
 
     private sealed class Menu : Scene

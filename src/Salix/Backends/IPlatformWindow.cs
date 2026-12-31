@@ -24,7 +24,16 @@ public interface IPlatformWindow : IDisposable
     /// <summary>The user asked to close the window, for example by clicking the close button; the main loop exits in order based on this.</summary>
     bool IsClosing { get; }
 
-    void SetTitle(string title);
+    string Title { get; set; }
+
+    /// <summary>Current mode, which can differ from a pending request.</summary>
+    WindowMode Mode { get; }
+
+    /// <summary>Whether this window supports requesting a mode change.</summary>
+    bool CanChangeMode { get; }
+
+    /// <summary>Returns true if the request was accepted, not necessarily applied. Read <see cref="Mode"/> for the result.</summary>
+    bool TrySetMode(WindowMode mode);
 
     /// <summary>
     /// Captures or releases the cursor. While captured, the cursor is hidden and confined to the window and motion is
@@ -34,6 +43,7 @@ public interface IPlatformWindow : IDisposable
     /// </summary>
     void SetCursorCaptured(bool captured);
 
+    /// <summary>Requests a windowed client size in physical pixels. Actual dimensions may change asynchronously.</summary>
     void Resize(int width, int height);
 
     void Show();

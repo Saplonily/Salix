@@ -19,7 +19,7 @@
 | [语义输入 `Salix.Actions`](input-actions.md) | 窗口同步、事件求值、组合与冲突仲裁 |
 | [音频 `Salix.Audio`](audio.md) | `AudioServer`、句柄代数、Cue、MiniAudio 后端与流式 VFS |
 | [测试](tests.md) | 测试项目、fake 宿主、离线音频测试、视觉测试与属性断言 |
-| [已知边界与后续计划](roadmap.md) | 当前限制、未实现能力与建议改动位置 |
+| [已知边界与后续计划](roadmap.md) | 宿主重构、Android 与浏览器 WebAssembly 路线图，当前图形、平台与资源限制 |
 
 ## 仓库约定
 

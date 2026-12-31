@@ -4,7 +4,7 @@ using Salix.Rendering;
 
 namespace Salix.Sample.CraftGame;
 
-internal sealed class CraftGame : IGameApplication
+internal sealed class CraftGame : Game
 {
     private const float LookSensitivity = 0.0025f;
     private const float KeyboardLookSpeed = 1.75f;
@@ -32,21 +32,21 @@ internal sealed class CraftGame : IGameApplication
         _keyboardLook = keyboardLook;
     }
 
-    public void OnLoad(SalixContext context)
+    protected override void OnLoad()
     {
-        _tiles = BlockTiles.Create(context.RenderingDevice);
-        _renderer = new WorldRenderer(context.RenderingDevice, _tiles);
-        _sky = new SkyRenderer(context.RenderingDevice);
-        _hud = new GameHud(context.RenderingDevice, _tiles, _keyboardLook);
-        _hudRenderer = new Renderer2D(context.RenderingDevice);
+        _tiles = BlockTiles.Create(RenderingDevice);
+        _renderer = new WorldRenderer(RenderingDevice, _tiles);
+        _sky = new SkyRenderer(RenderingDevice);
+        _hud = new GameHud(RenderingDevice, _tiles, _keyboardLook);
+        _hudRenderer = new Renderer2D(RenderingDevice);
         ResetPlayer();
         _renderer.Rebuild(_world);
     }
 
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnFixedUpdate(in FrameTime frameTime)
     {
-        _fixedControls.Update(context.FixedInput);
-        if (_screen != Screen.Playing || !CanPlay(context.Window) || _fixedControls.Exit.Pressed)
+        _fixedControls.Update(FixedInput);
+        if (_screen != Screen.Playing || !CanPlay(Window) || _fixedControls.Exit.Pressed)
         {
             return;
         }
@@ -69,41 +69,41 @@ internal sealed class CraftGame : IGameApplication
         }
     }
 
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnUpdate(in FrameTime frameTime)
     {
-        InputContext input = context.FrameInput;
+        InputContext input = FrameInput;
         _frameControls.Update(input);
         bool escape = _frameControls.Exit.Pressed;
         if (_screen == Screen.Playing)
         {
-            if (escape || !CanPlay(context.Window))
+            if (escape || !CanPlay(Window))
             {
-                ChangeScreen(context, Screen.Paused);
+                ChangeScreen(Screen.Paused);
                 return;
             }
 
-            UpdatePlaying(context);
+            UpdatePlaying();
             return;
         }
 
-        if (!context.Window.IsFocused)
+        if (!Window.IsFocused)
         {
             return;
         }
 
         int button = _frameControls.PrimaryClick.Pressed
-            ? _hud!.HoveredButton(context.Window.ClientWidth, context.Window.ClientHeight, input.MousePosition)
+            ? _hud!.HoveredButton(Window.ClientWidth, Window.ClientHeight, input.MousePosition)
             : -1;
         bool confirm = button == 0 || _frameControls.Confirm.Pressed;
         if (_screen == Screen.Title)
         {
             if (button == 1 || escape)
             {
-                context.Exit();
+                Exit();
             }
             else if (confirm)
             {
-                ChangeScreen(context, Screen.Playing);
+                ChangeScreen(Screen.Playing);
             }
         }
         else if (button == 1)
@@ -111,19 +111,19 @@ internal sealed class CraftGame : IGameApplication
             _world = new VoxelWorld();
             ResetPlayer();
             _renderer!.Rebuild(_world);
-            ChangeScreen(context, Screen.Title);
+            ChangeScreen(Screen.Title);
         }
         else if (confirm || escape)
         {
-            ChangeScreen(context, Screen.Playing);
+            ChangeScreen(Screen.Playing);
         }
     }
 
-    public void OnRender(SalixContext context, in FrameTime frameTime)
+    protected override void OnRender(in FrameTime frameTime)
     {
-        int width = context.Window.ClientWidth;
-        int height = context.Window.ClientHeight;
-        RenderingDevice device = context.RenderingDevice;
+        int width = Window.ClientWidth;
+        int height = Window.ClientHeight;
+        RenderingDevice device = RenderingDevice;
         Vector3 eye = _screen == Screen.Playing
             ? Vector3.Lerp(_previousEye, _player.EyePosition, frameTime.InterpolationAlpha)
             : _player.EyePosition;
@@ -145,17 +145,15 @@ internal sealed class CraftGame : IGameApplication
         using (RenderFrame frame = _hudRenderer!.BeginFrame(width, height))
         using (RenderPass pass = frame.BeginPass(frame.Output, RenderPassOptions.Load))
         {
-            _hud!.Draw(pass.CreateCanvas(), width, height, context.Input.MousePosition, _screen, _selected, targeting);
+            _hud!.Draw(pass.CreateCanvas(), width, height, Input.MousePosition, _screen, _selected, targeting);
         }
         if (_frameLimit > 0 && frameTime.FrameCount + 1 >= _frameLimit)
         {
-            context.Exit();
+            Exit();
         }
     }
 
-    public void OnResize(SalixContext context, int width, int height) { }
-
-    public void OnUnload(SalixContext context)
+    protected override void OnUnload()
     {
         _hudRenderer?.Dispose();
         _hud?.Dispose();
@@ -164,9 +162,9 @@ internal sealed class CraftGame : IGameApplication
         _tiles?.Dispose();
     }
 
-    private void UpdatePlaying(SalixContext context)
+    private void UpdatePlaying()
     {
-        Input input = context.Input;
+        Input input = Input;
         if (!_keyboardLook)
         {
             Vector2 motion = input.RelativeMouseDelta * LookSensitivity;
@@ -192,14 +190,14 @@ internal sealed class CraftGame : IGameApplication
         }
     }
 
-    private void ChangeScreen(SalixContext context, Screen next)
+    private void ChangeScreen(Screen next)
     {
         if (!_keyboardLook)
         {
-            context.Window.SetCursorCaptured(next == Screen.Playing);
+            Window.SetCursorCaptured(next == Screen.Playing);
         }
 
-        if (next != Screen.Playing || CanPlay(context.Window))
+        if (next != Screen.Playing || CanPlay(Window))
         {
             _screen = next;
             _jumpQueued = false;

@@ -1,18 +1,20 @@
 # 生命周期与循环
 
-`SalixApplication` 负责驱动窗口、图形设备、输入与主循环，`IGameApplication` 通过六个回调接入各个阶段。
+`Game` 描述游戏逻辑，`SalixApplication` 管理一次运行会话，包括窗口、图形设备、输入和帧处理。桌面应用通常调用 `app.Run(new MyGame())`；已有帧调度器或需要精确控制时间时，可以手动驱动同一套回调。
+
+`Game` 的回调都是可选的 `protected virtual` 方法。`Context` 从 `OnLoad` 开始到 `OnUnload` 结束可用，期间可直接访问 `Window`、`RenderingDevice`、`Input`、`FrameInput` 与 `FixedInput`。在构造函数中或卸载后访问这些属性会抛出 `InvalidOperationException`。同一个游戏实例不能同时绑定到两个会话。
 
 ## 回调顺序
 
 ```text
 OnLoad
-主循环：
-    拉取平台事件
+每次未暂停的 Tick：
+    拉取平台事件，检查关闭请求
     应用待处理的窗口缩放 -> OnResize
     OnFixedUpdate（0..N 次，仅启用固定步长时）
     OnUpdate（1 次）
-    OnRender（1 次，客户区非零且循环未暂停时）
-直至窗口关闭或调用 context.Exit()
+    OnRender → Present（客户区宽高均为正时）
+直至窗口关闭、调用 Exit() 或驱动方结束会话
 OnUnload
 释放图形后端、窗口、平台后端
 ```
@@ -21,21 +23,56 @@ OnUnload
 
 窗口最小化，或失焦且 `UnfocusedMode` 为 `PauseLoop` 时，跳过固定更新、普通更新与渲染；客户区宽高为 `0` 时仅跳过渲染。同一帧内的多次缩放事件会合并，并在更新与渲染前触发一次 `OnResize`。
 
-`context.Exit()` 与窗口关闭按钮（`Window.IsClosing`）只设置退出请求，不会中断当前回调，主循环会在下一轮开始时退出。
+事件泵检测到窗口关闭时，本帧不再更新或渲染。在游戏回调中调用 `Exit()` 不打断已开始的帧：例如在 `OnUpdate` 中退出，仍会完成本帧的绘制和呈现，当前 `Tick` 随即返回 `false`。
+
+## 桌面与手动驱动
+
+`Salix.Desktop` 提供 `Run` 扩展方法，负责启动会话、测量帧间隔、软件限帧，并在阻塞循环结束时释放会话。不要对同一会话混用 `Run` 和 `Start`。
+
+手动驱动只需要核心库与选定的后端。下面用 Dummy 后端按 60 Hz 的步长推进至多 600 帧，不等待真实时间：
+
+```csharp
+using Salix;
+using Salix.Graphics.Dummy;
+using Salix.Platform.Dummy;
+
+using SalixApplication app = SalixApplicationBuilder.Create()
+    .UsePlatform(new DummyPlatformBackend())
+    .UseGraphics(new DummyGraphicsBackend())
+    .ConfigureLoop(loop => loop.FixedUpdateRate = 60)
+    .Build();
+
+app.Start(new MyGame());
+for (int frame = 0; frame < 600; frame++)
+{
+    if (!app.Tick(1.0 / 60)) break;
+}
+```
+
+`Start` 只加载一次，不执行首帧。`Tick(deltaSeconds)` 接收有限、非负的秒数，`0` 也可以处理事件、执行普通更新和绘制。`Tick` 不做软件限帧；驱动方可参考 `FrameRateLimit`（`0` 表示不限帧）。图形后端的垂直同步仍可能使 `Present` 等待。
+
+`Tick` 返回 `false` 或 `ExitRequested` 为真时停止调度，由驱动方调用 `Dispose`。宿主可以在 `Start` 后的帧间调用 `app.RequestExit()`，即使会话暂停也不需要先恢复。它和游戏的 `Exit()` 共享同一退出请求，重复调用不会卸载游戏。会话操作须在调用 `Start` 的线程上串行执行，不可从游戏回调中重入。启动或运行期间的回调异常会结束会话，宿主尝试完成清理后重抛原始异常。`Dispose` 可重复调用。
+
+## 暂停与恢复
+
+- `Suspend()` 清空两个输入窗口的按住状态和瞬时输入，调用 `OnSuspend()`，但不卸载资源。`Context.IsSuspended` 在 `OnSuspend()` 中为真，在 `OnResume()` 中为假。暂停时 `Tick` 不拉取事件、不推进时间，也不渲染；没有退出请求时仍返回 `true`。
+- `Resume()` 调用 `OnResume()`，保留原来的游戏实例、模拟时间、帧号与未满一个固定步的累积时间。重复暂停或重复恢复不重复触发回调。
+- 驱动方在恢复时重置计时基准，只传入恢复后的实际帧间隔。核心会完整处理传入的首帧步长，仍受 `MaximumDeltaTime` 限制。
+- 最小化或失焦导致的 `IsWindowPaused` 不触发上述回调。此时会话仍在运行（`IsRunning`），需继续调用 `Tick` 以处理窗口事件。
 
 ## `FrameTime`
 
 | 字段 | 含义 |
 | --- | --- |
-| `DeltaSeconds` | 当前回调的步长：`OnFixedUpdate` 中为固定步长，`OnUpdate` 和 `OnRender` 中为真实帧间隔 |
-| `TotalSeconds` | 主循环启动以来的累计时间；启用固定步长时按固定步推进 |
-| `InterpolationAlpha` | 范围 `[0, 1]`，仅在 `OnRender` 中有效，表示距下一固定步的插值比例 |
+| `DeltaSeconds` | 当前回调的步长：`OnFixedUpdate` 中为固定步长，`OnUpdate` 和 `OnRender` 中为经 `MaximumDeltaTime` 限制的帧间隔 |
+| `TotalSeconds` | 累计模拟时间；固定更新读到步进前的时间，普通更新与绘制读到本帧所有固定步完成后的时间。关闭固定步长时按帧间隔推进 |
+| `InterpolationAlpha` | 普通更新与绘制时尚未满一步的累积时间占固定步长的比例，可用于渲染插值；固定更新中或关闭固定步长时为 `0` |
 | `FrameCount` | 已渲染的帧数（跳过渲染时不递增） |
 
 固定步长常见结构：
 
 ```csharp
-public void OnFixedUpdate(SalixContext context, in FrameTime frameTime)
+protected override void OnFixedUpdate(in FrameTime frameTime)
 {
     if (_state != GameState.Playing)
     {
@@ -45,15 +82,17 @@ public void OnFixedUpdate(SalixContext context, in FrameTime frameTime)
     UpdatePhysics((float)frameTime.DeltaSeconds);
 }
 
-public void OnRender(SalixContext context, in FrameTime frameTime)
+protected override void OnRender(in FrameTime frameTime)
 {
     // 保持只读，可选用 frameTime.InterpolationAlpha 进行插值渲染
 }
 ```
 
-主循环通过 `MaximumFixedStepsPerFrame` 限制单帧固定步上限，达到上限后丢弃多余的累积时间，因此模拟逻辑应能适应单帧多步与零步两种情况。规则状态应仅在 `OnUpdate` 或 `OnFixedUpdate` 中推进，`OnRender` 保持只读。
+`MaximumFixedStepsPerFrame` 限制单帧的固定步数，达到上限后丢弃多余的整步，保留不足一步的余量。规则状态应仅在 `OnUpdate` 或 `OnFixedUpdate` 中推进，`OnRender` 保持只读。
 
 ## 窗口与循环配置
+
+`Build()` 对窗口、图形和循环选项取快照。之后修改构建器或配置回调中保留的选项对象，不影响已构建的会话。
 
 `WindowOptions`：
 
@@ -61,6 +100,7 @@ public void OnRender(SalixContext context, in FrameTime frameTime)
 | --- | --- | --- |
 | `Title` | `"Salix Application"` | 窗口标题 |
 | `Width` / `Height` | `1280` / `720` | 客户区尺寸（物理像素，不含边框与标题栏） |
+| `Mode` | `Windowed` | 启动偏好：窗口化或 `BorderlessFullscreen`（无边框全屏），平台不支持时可忽略 |
 | `Resizable` | `true` | 是否允许调整大小 |
 | `StartVisible` | `true` | `OnLoad` 返回后是否自动显示窗口 |
 | `HighDpi` | `true` | 是否启用 DPI 感知 |
@@ -69,14 +109,42 @@ public void OnRender(SalixContext context, in FrameTime frameTime)
 
 | 属性 | 默认值 | 说明 |
 | --- | --- | --- |
-| `FixedUpdateRate` | `0` | 固定更新频率（Hz）；`0` 表示关闭 `OnFixedUpdate` |
+| `FixedUpdateRate` | `0` | 固定更新频率（Hz），须为有限非负数；`0` 表示关闭 `OnFixedUpdate` |
 | `MaximumFixedStepsPerFrame` | `8` | 单帧固定步上限 |
 | `TargetFrameRate` | `0` | 软件限帧；`0` 表示不限 |
 | `MaximumDeltaTime` | `0.25` | 单帧最大时间间隔，避免断点恢复后的大跳变 |
 | `UnfocusedMode` | `None` | 失焦行为：`None`、`CapFrameRate` 或 `PauseLoop` |
-| `UnfocusedFrameRate` | `15` | 失焦限帧或暂停时的目标频率 |
+| `UnfocusedFrameRate` | `15` | 失焦且使用 `CapFrameRate` 时的目标频率 |
 
 `GraphicsOptions.VerticalSync` 默认为 `VerticalSyncMode.On`。仅在 `Off` 模式下软件限帧（`TargetFrameRate`）生效。`Adaptive` 在不支持的环境退回 `On`，细节见 [平台与后端](../modules/backends.md#后端约定差异)。
+
+## 运行时控制
+
+游戏通过 `Context` 设置帧率、垂直同步和失焦策略。写入后可以立即读到请求值；每次运行帧开始时统一采用最新设置，因此在 `OnUpdate` 中切换垂直同步不会改变当前帧的呈现和限帧。`OnLoad` 中的设置从首帧生效。
+
+```csharp
+Context.VerticalSync = VerticalSyncMode.Off;
+Context.TargetFrameRate = 144;
+Context.UnfocusedMode = UnfocusedThrottleMode.CapFrameRate;
+Context.UnfocusedFrameRate = 15;
+```
+
+`TargetFrameRate` 必须是有限非负数，`UnfocusedFrameRate` 必须是有限正数。启用垂直同步会暂停软件限帧，但保留两个目标值。`Context.FixedUpdateRate` 只读，显示设置不改变模拟频率。
+
+通过 `Window.Title` 修改标题，`Window.Resize(width, height)` 请求正数像素尺寸。使用 `CanChangeMode` 决定是否提供模式切换选项，无需判断操作系统：
+
+```csharp
+Window.Title = "Salix";
+if (Window.CanChangeMode && FrameInput.IsKeyPressed(KeyCode.F11))
+{
+    WindowMode next = Window.Mode == WindowMode.Windowed
+        ? WindowMode.BorderlessFullscreen
+        : WindowMode.Windowed;
+    Window.TrySetMode(next);
+}
+```
+
+`TrySetMode` 返回 `false` 表示请求未被接受；返回 `true` 也不保证已完成切换。显示当前状态应读取 `Window.Mode` 和实际客户区尺寸。无边框全屏不改变显示器分辨率，全屏期间忽略尺寸请求。退出时恢复窗口化布局，具体行为见[平台与后端](../modules/backends.md#窗口模式)。
 
 ## 缩放与 DPI
 
@@ -103,7 +171,7 @@ if (width > 0 && height > 0 && input.IsMouseButtonPressed(MouseButton.Left))
 
 ## 状态机与场景
 
-仅区分标题、对局、胜利、结束等规则状态时，直接实现 `IGameApplication` 配合状态枚举即可（参考 `samples/Salix.Sample.2048`）。需要整组替换实体及其专属资源时，再考虑 `Salix.EC` 的场景切换。
+仅区分标题、对局、胜利、结束等规则状态时，直接继承 `Game` 配合状态枚举即可（参考 `samples/Salix.Sample.2048`）。需要整组替换实体及其专属资源时，再考虑 [ECGame 的场景切换](../modules/ec.md)。
 
 ## 资源释放顺序
 
@@ -115,7 +183,7 @@ if (width > 0 && height > 0 && input.IsMouseButtonPressed(MouseButton.Left))
 - 资源须存活至最后一个引用它的 DrawList 或 Pass 结束。
 
 ```csharp
-public void OnUnload(SalixContext context)
+protected override void OnUnload()
 {
     _renderer?.Dispose();
     foreach (BitmapFont font in _fonts.Values)

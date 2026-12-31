@@ -7,7 +7,7 @@ using Salix.Resource;
 
 namespace Salix.Sample.Audio;
 
-internal sealed class RainApplication : IGameApplication
+internal sealed class RainApplication : Game
 {
     internal const int Width = 960;
     internal const int Height = 540;
@@ -43,7 +43,7 @@ internal sealed class RainApplication : IGameApplication
         _exit = _controls.Add(new ButtonAction(KeyCode.Escape));
     }
 
-    public void OnLoad(SalixContext context)
+    protected override void OnLoad()
     {
         if (Environment.GetEnvironmentVariable("SALIX_HEADLESS") == "1") _clock = new DummyAudioBackend();
         _audio = new AudioServer(_clock is null ? new MiniAudioBackend() : _clock);
@@ -51,20 +51,20 @@ internal sealed class RainApplication : IGameApplication
         _content = new(config =>
         {
             config.UseAudio(_audio, assets);
-            config.UseBitmapFonts(context.RenderingDevice, assets);
+            config.UseBitmapFonts(RenderingDevice, assets);
         });
         _mix = new RainMix(_audio, _content);
-        _renderer = _content.Own(new Renderer2D(context.RenderingDevice));
+        _renderer = _content.Own(new Renderer2D(RenderingDevice));
         _view = new RainView(_content.Load<BitmapFont>("ui"));
         ulong.TryParse(Environment.GetEnvironmentVariable("SALIX_SAMPLE_FRAMES"), out _frameLimit);
     }
 
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnUpdate(in FrameTime frameTime)
     {
         _clock?.Advance(TimeSpan.FromSeconds(frameTime.DeltaSeconds));
         _audio.Update();
-        _controls.Update(context.FrameInput);
-        if (_exit.Pressed) context.Exit();
+        _controls.Update(FrameInput);
+        if (_exit.Pressed) Exit();
         if (_pause.Pressed)
         {
             if (_audio.Master.IsPaused) _audio.Master.Resume();
@@ -83,8 +83,8 @@ internal sealed class RainApplication : IGameApplication
         if (_right.Pressed) _mix.Step(0.65f);
 
         _seconds += frameTime.DeltaSeconds;
-        if (_drop.Pressed && context.Window.ClientWidth > 0 && context.Window.ClientHeight > 0 &&
-            Layout(context).TryToLogical(context.FrameInput.MousePosition, out var point))
+        if (_drop.Pressed && Window.ClientWidth > 0 && Window.ClientHeight > 0 &&
+            Layout().TryToLogical(FrameInput.MousePosition, out var point))
         {
             _mix.Drop(Math.Clamp(2 * point.X / Width - 1, -1, 1));
             _nextDrop = _seconds + 1;
@@ -96,21 +96,18 @@ internal sealed class RainApplication : IGameApplication
         }
     }
 
-    private static ViewportLayout Layout(SalixContext context) =>
-        ViewportLayout.Fit(Width, Height, context.Window.ClientWidth, context.Window.ClientHeight);
+    private ViewportLayout Layout() =>
+        ViewportLayout.Fit(Width, Height, Window.ClientWidth, Window.ClientHeight);
 
-    public void OnRender(SalixContext context, in FrameTime frameTime)
+    protected override void OnRender(in FrameTime frameTime)
     {
-        using var frame = _renderer.BeginFrame(context.Window.ClientWidth, context.Window.ClientHeight);
+        using var frame = _renderer.BeginFrame(Window.ClientWidth, Window.ClientHeight);
         using var pass = frame.BeginPass(frame.Output, new ClearColor(0.004f, 0.008f, 0.02f, 1));
-        _view.Draw(pass.CreateCanvas(Layout(context)), _mix, (float)_seconds, _audio.Master.IsPaused);
-        if (_frameLimit > 0 && frameTime.FrameCount + 1 >= _frameLimit) context.Exit();
+        _view.Draw(pass.CreateCanvas(Layout()), _mix, (float)_seconds, _audio.Master.IsPaused);
+        if (_frameLimit > 0 && frameTime.FrameCount + 1 >= _frameLimit) Exit();
     }
 
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime) { }
-    public void OnResize(SalixContext context, int width, int height) { }
-
-    public void OnUnload(SalixContext context)
+    protected override void OnUnload()
     {
         try { _content?.Dispose(); }
         finally { _audio?.Dispose(); }

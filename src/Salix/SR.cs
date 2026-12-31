@@ -13,6 +13,15 @@ internal static class SR
         typeof(SR).Assembly);
 
     internal static string ExplicitBackendsRequired => Get(nameof(ExplicitBackendsRequired));
+    internal static string GameNotBound => Get(nameof(GameNotBound));
+    internal static string GameAlreadyBound => Get(nameof(GameAlreadyBound));
+    internal static string ApplicationAlreadyStarted => Get(nameof(ApplicationAlreadyStarted));
+    internal static string ApplicationNotStarted => Get(nameof(ApplicationNotStarted));
+    internal static string InvalidSessionAccess => Get(nameof(InvalidSessionAccess));
+    internal static string InvalidFrameDelta => Get(nameof(InvalidFrameDelta));
+    internal static string InvalidFixedUpdateRate => Get(nameof(InvalidFixedUpdateRate));
+    internal static string InvalidTargetFrameRate => Get(nameof(InvalidTargetFrameRate));
+    internal static string InvalidUnfocusedFrameRate => Get(nameof(InvalidUnfocusedFrameRate));
     internal static string ResourceDeviceMismatch => Get(nameof(ResourceDeviceMismatch));
     internal static string FramebufferAttachmentRequired => Get(nameof(FramebufferAttachmentRequired));
     internal static string IndexOffsetInvalid => Get(nameof(IndexOffsetInvalid));

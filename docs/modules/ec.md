@@ -1,8 +1,10 @@
 # 场景与实体组件
 
-`Salix.EC` 提供可选的 `ECGame`、`Scene`、`Entity`、`Component`、`SceneComponent` 与查询视图；需要 `Entity2D` 与 `Draw2D` 时引用 `Salix.EC.2D`。两个程序集共用 `Salix.EC` 命名空间。窗口、设备与主循环仍由 `SalixApplication` 管理。
+`Salix.EC` 提供可选的 `ECGame`、`Scene`、`Entity`、`Component`、`SceneComponent` 与查询视图；需要 `Entity2D` 与 `Draw2D` 时引用 `Salix.EC.2D`。两个程序集共用 `Salix.EC` 命名空间。窗口、设备和单帧执行仍由 `SalixApplication` 管理。
 
 ## 起步与场景切换
+
+`ECGame` 继承 `Game` 并封装场景的更新、绘制、缩放和释放。重写 `LoadScene()` 加载资源并返回初始场景；需要释放共享资源时重写 `UnloadContent()`，它在活动场景与待切换场景清理之后执行。暂停和恢复可直接重写 `OnSuspend()` 与 `OnResume()`。
 
 ```csharp
 using Salix;
@@ -10,7 +12,7 @@ using Salix.EC;
 
 sealed class MyGame : ECGame
 {
-    protected override Scene Load(SalixContext context) => new Level();
+    protected override Scene LoadScene() => new Level();
 }
 
 sealed class Level : Scene
@@ -147,7 +149,7 @@ sealed class PausableLevel : Scene
         if (context.Input.IsKeyPressed(KeyCode.Space))
         {
             Paused = false;
-            Game.Context.DiscardPendingFixedInput();
+            Game.DiscardPendingFixedInput();
             return;
         }
 

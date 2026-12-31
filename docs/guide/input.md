@@ -4,18 +4,18 @@ Salix 的输入分为两层：核心库提供原始键鼠状态、滚轮、文�
 
 ## 原始输入：`FrameInput` 与 `FixedInput`
 
-`SalixContext` 暴露三个输入入口：
+`Game` 可直接访问三个输入入口，也可通过 `Context` 将它们传给其他对象：
 
-- `context.Input`：原始逐帧 `Input`，同一帧内各回调看到同一状态。
-- `context.FrameInput`：本帧的 `InputContext` 只读视图（等价于 `new InputContext(context.Input)`），适合在 `OnUpdate` 中处理菜单、快捷键与文本。
-- `context.FixedInput`：自上一次固定更新结束（或显式丢弃）以来的 `InputContext` 只读视图，适合 `OnFixedUpdate`。
+- `Input`：原始逐帧 `Input`，同一帧内各回调看到同一状态。
+- `FrameInput`：本帧的 `InputContext` 只读视图（等价于 `new InputContext(Input)`），适合在 `OnUpdate` 中处理菜单、快捷键与文本。
+- `FixedInput`：自上一次固定更新结束（或显式丢弃）以来的 `InputContext` 只读视图，适合 `OnFixedUpdate`。
 
 启用固定步长后，单帧可能执行零次或多次 `OnFixedUpdate`。若直接读取逐帧 `Input`，零步帧会丢失瞬时输入，多步帧会重复触发同一边沿。`FixedInput` 将瞬时输入（按下、抬起、位移、滚轮、文本和事件）保留至下一固定步，多步帧中仅第一步收到该批输入；每步结束保留按住状态与指针位置。关闭固定更新时，`FixedInput` 返回空视图。
 
 同一场景内的输入交接（例如以空格关闭暂停菜单，而游戏内空格用于跳跃）可在恢复游戏时调用：
 
 ```csharp
-context.DiscardPendingFixedInput();
+DiscardPendingFixedInput();
 ```
 
 该调用立即清除 `FixedInput` 中截至此刻的瞬时输入，保留按住状态、指针位置及完整的 `FrameInput`，不影响后续到达的输入。
@@ -44,14 +44,14 @@ context.DiscardPendingFixedInput();
 - 输入不会自动消费；多个系统查询同一按键都会收到相同结果。
 - 窗口失焦时清空按住状态与边沿，不合成抬起事件；失焦、最小化或暂停循环期间，未交付给固定步的瞬时输入会被丢弃。
 
-实现第一人称视角时，可在窗口聚焦时调用 `context.Window.SetCursorCaptured(true)` 隐藏并捕获指针，通过 `RelativeMouseDelta` 旋转镜头；进入菜单时调用 `SetCursorCaptured(false)` 释放指针。失焦会自动解除捕获且重新聚焦后不自动恢复，可通过 `Window.IsCursorCaptured` 查询当前状态。
+实现第一人称视角时，可在窗口聚焦时调用 `Window.SetCursorCaptured(true)` 隐藏并捕获指针，通过 `RelativeMouseDelta` 旋转镜头；进入菜单时调用 `SetCursorCaptured(false)` 释放指针。失焦会自动解除捕获且重新聚焦后不自动恢复，可通过 `Window.IsCursorCaptured` 查询当前状态。
 
 ### 逐事件读取与坐标变换
 
 同一窗口内发生多次点击时，`IsMouseButtonPressed` 仅表示至少按下一次，`MousePosition` 为最新位置。需要逐条处理时可遍历 `Events`（值类型枚举器，无托管堆分配）：
 
 ```csharp
-InputContext local = context.FrameInput.Transformed(Matrix3x2.CreateTranslation(-panelOrigin));
+InputContext local = FrameInput.Transformed(Matrix3x2.CreateTranslation(-panelOrigin));
 foreach (InputEvent item in local.Events)
 {
     if (item.Kind == InputEventKind.MouseButton && item.Button == MouseButton.Left && item.IsDown)
@@ -68,8 +68,8 @@ foreach (InputEvent item in local.Events)
 若需判断事件发生瞬间的按住状态，可从 `InitialState` 获取窗口起始状态副本并按序调用 `Apply`：
 
 ```csharp
-InputState state = context.FrameInput.InitialState;
-foreach (InputEvent item in context.FrameInput.Events)
+InputState state = FrameInput.InitialState;
+foreach (InputEvent item in FrameInput.Events)
 {
     state.Apply(item);
     if (item.Kind == InputEventKind.MouseButton && item.IsDown && state.IsKeyDown(KeyCode.Shift))
@@ -113,7 +113,7 @@ public sealed class PlayerControls : InputActions
 }
 ```
 
-每条更新序列维护一个 `InputActions` 实例：普通帧调用 `controls.Update(context.FrameInput)`，固定步调用 `controls.Update(context.FixedInput)`。同一窗口内调用一次 `Update` 即可多次读取。`Update` 不消费原始事件，也不自动调度游戏逻辑。
+每条更新序列维护一个 `InputActions` 实例：普通帧调用 `controls.Update(FrameInput)`，固定步调用 `controls.Update(FixedInput)`。同一窗口内调用一次 `Update` 即可多次读取。`Update` 不消费原始事件，也不自动调度游戏逻辑。
 
 使用 `Salix.EC` 时，`UpdateContext.Input` 已对应当前阶段的输入窗口，在调度成员前先调用 `controls.Update(context.Input)` 即可（示例见 `samples/Salix.Sample.Skytrail`）。
 

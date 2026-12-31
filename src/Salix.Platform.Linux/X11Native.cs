@@ -12,6 +12,8 @@ internal static unsafe class X11
     internal const int InputOutput = 1;
     internal const int CurrentTime = 0;
     internal const int Success = 0;
+    internal const nint XAAtom = 4;
+    internal const int PropModeAppend = 2;
 
     internal const int KeyPress = 2;
     internal const int KeyRelease = 3;
@@ -24,6 +26,7 @@ internal static unsafe class X11
     internal const int UnmapNotify = 18;
     internal const int MapNotify = 19;
     internal const int ConfigureNotify = 22;
+    internal const int PropertyNotify = 28;
     internal const int ClientMessage = 33;
 
     internal const int CWColormap = 1 << 13;
@@ -35,7 +38,10 @@ internal static unsafe class X11
     internal const int ButtonReleaseMask = 1 << 3;
     internal const int PointerMotionMask = 1 << 6;
     internal const int StructureNotifyMask = 1 << 17;
+    internal const int SubstructureNotifyMask = 1 << 19;
+    internal const int SubstructureRedirectMask = 1 << 20;
     internal const int FocusChangeMask = 1 << 21;
+    internal const int PropertyChangeMask = 1 << 22;
 
     internal const int GrabModeAsync = 1;
     internal const int GrabSuccess = 0;
@@ -110,6 +116,9 @@ internal static unsafe class X11
     internal static extern int XPeekEvent(nint display, XEvent* eventData);
 
     [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    internal static extern int XSendEvent(nint display, nint window, int propagate, nint eventMask, XEvent* eventData);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
     internal static extern nint XInternAtom(
         nint display,
         [MarshalAs(UnmanagedType.LPStr)] string atomName,
@@ -120,6 +129,21 @@ internal static unsafe class X11
 
     [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
     internal static extern int XStoreName(nint display, nint window, nint windowName);
+
+    [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int XGetWindowProperty(
+        nint display,
+        nint window,
+        nint property,
+        nint offset,
+        nint length,
+        int delete,
+        nint requestedType,
+        out nint actualType,
+        out int actualFormat,
+        out nuint itemCount,
+        out nuint bytesAfter,
+        out nint data);
 
     [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
     internal static extern int XChangeProperty(
@@ -207,6 +231,38 @@ internal static unsafe class X11
 
     [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
     internal static extern int XLookupString(XKeyEvent* eventData, byte* buffer, int bufferLength, out nint keySymbol, nint composeStatus);
+
+    internal static bool PropertyContainsAtoms(nint display, nint window, nint property, params ReadOnlySpan<nint> atoms)
+    {
+        int status = XGetWindowProperty(display, window, property, 0, int.MaxValue, 0, XAAtom,
+            out nint type, out int format, out nuint count, out _, out nint data);
+        try
+        {
+            if (status != Success || type != XAAtom || format != 32 || data == 0)
+            {
+                return false;
+            }
+
+            // Xlib expands format-32 property elements to native longs, including on LP64.
+            ReadOnlySpan<nint> values = new((void*)data, checked((int)count));
+            foreach (nint atom in atoms)
+            {
+                if (!values.Contains(atom))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+        finally
+        {
+            if (data != 0)
+            {
+                XFree(data);
+            }
+        }
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct XSetWindowAttributes
@@ -387,6 +443,19 @@ internal static unsafe class X11
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    internal struct XPropertyEvent
+    {
+        internal int Type;
+        internal nint Serial;
+        internal int SendEvent;
+        internal nint Display;
+        internal nint Window;
+        internal nint Atom;
+        internal nint Time;
+        internal int State;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     internal struct XClientMessageEvent
     {
         internal int Type;
@@ -447,6 +516,9 @@ internal static unsafe class X11
 
         [FieldOffset(0)]
         internal XConfigureEvent ConfigureEvent;
+
+        [FieldOffset(0)]
+        internal XPropertyEvent PropertyEvent;
 
         [FieldOffset(0)]
         internal XClientMessageEvent ClientMessageEvent;

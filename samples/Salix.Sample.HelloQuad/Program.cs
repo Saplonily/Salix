@@ -18,6 +18,7 @@ internal static class Program
             .ConfigureLoop(loop =>
             {
                 loop.FixedUpdateRate = 60.0;
+                loop.TargetFrameRate = 120;
             })
             .Build();
 

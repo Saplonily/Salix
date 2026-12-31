@@ -4,7 +4,7 @@ using Salix.Resource;
 
 namespace Salix.Sample.Text;
 
-internal sealed class TextApplication : IGameApplication
+internal sealed class TextApplication : Game
 {
     internal const int DesignWidth = 960;
     internal const int DesignHeight = 500;
@@ -31,20 +31,18 @@ internal sealed class TextApplication : IGameApplication
         _exit = _controls.Add(new ButtonAction(KeyCode.Escape));
     }
 
-    public void OnLoad(SalixContext context)
+    protected override void OnLoad()
     {
         FileSystemBlobSource assets = new(Path.Combine(AppContext.BaseDirectory, "Content"));
-        _content = new(config => config.UseBitmapFonts(context.RenderingDevice, assets));
+        _content = new(config => config.UseBitmapFonts(RenderingDevice, assets));
         _showcase = new TextShowcase(_content.Load<BitmapFont>("ui"), _content.Load<BitmapFont>("headline"));
-        _renderer = _content.Own(new Renderer2D(context.RenderingDevice));
+        _renderer = _content.Own(new Renderer2D(RenderingDevice));
         ulong.TryParse(Environment.GetEnvironmentVariable("SALIX_SAMPLE_FRAMES"), out _frameLimit);
     }
 
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime) { }
-
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnUpdate(in FrameTime frameTime)
     {
-        _controls.Update(context.FrameInput);
+        _controls.Update(FrameInput);
         if (_pause.Pressed) _paused = !_paused;
         if (_guides.Pressed) _showGuides = !_showGuides;
         if (_replay.Pressed)
@@ -59,14 +57,14 @@ internal sealed class TextApplication : IGameApplication
 
         if (_exit.Pressed || (_frameLimit > 0 && _renderedFrames >= _frameLimit))
         {
-            context.Exit();
+            Exit();
         }
     }
 
-    public void OnRender(SalixContext context, in FrameTime frameTime)
+    protected override void OnRender(in FrameTime frameTime)
     {
-        int width = context.Window.ClientWidth;
-        int height = context.Window.ClientHeight;
+        int width = Window.ClientWidth;
+        int height = Window.ClientHeight;
         if (width <= 0 || height <= 0)
         {
             return;
@@ -79,8 +77,6 @@ internal sealed class TextApplication : IGameApplication
         _renderedFrames++;
     }
 
-    public void OnResize(SalixContext context, int width, int height) { }
-
-    public void OnUnload(SalixContext context) => _content?.Dispose();
+    protected override void OnUnload() => _content?.Dispose();
 }
 

@@ -40,7 +40,7 @@ using SalixApplication application = SalixApplicationBuilder.Create()
     .Build();
 ```
 
-`Salix.Desktop` 静态引用所有内置后端，裁剪与 Native AOT 编译期可消除非目标平台分支，普通发布、裁剪与 AOT 共用同一入口。
+`Salix.Desktop` 静态引用所有内置后端，裁剪与 Native AOT 编译期可消除非目标平台分支，普通发布、裁剪与 AOT 共用同一入口。桌面阻塞循环 `application.Run(game)` 是该程序集提供的扩展方法；只引用核心库和选定后端时，使用 [Start 与 Tick 手动驱动](../guide/lifecycle-and-loop.md#桌面与手动驱动)。
 
 ## 后端约定差异
 
@@ -54,6 +54,16 @@ using SalixApplication application = SalixApplicationBuilder.Create()
 | `Shader` 释放 | 链接时复制字节码，链接后可释放 `Shader` | 链接成功后分离对象，链接后可释放 `Shader` |
 | `DepthClampEnabled` | 映射为关闭深度裁剪（D3D11 无原生夹紧） | 原生深度夹紧 |
 | `VerticalSyncMode.Adaptive` | 窗口模式且支持撕裂时使用 `AllowTearing`，否则退回 `On` | 支持 `swap_control_tear` 时使用负间隔，否则退回 `On` |
+
+## 窗口模式
+
+`WindowOptions.Mode` 是启动偏好。运行时通过 `Window.CanChangeMode` 查询能力，`Window.TrySetMode(...)` 请求切换，`Window.Mode` 反映已生效的模式。用法见[运行时控制](../guide/lifecycle-and-loop.md#运行时控制)。
+
+| 平台 | 无边框全屏与恢复 |
+| --- | --- |
+| Win32 | 覆盖窗口所在显示器，退出后恢复原有窗口样式、位置和尺寸；最小化时不接受模式切换 |
+| Linux / X11 | 需要窗口管理器声明 EWMH 全屏支持。显示前的请求是首次映射偏好，显示后由窗口管理器异步处理并负责恢复布局 |
+| Dummy | 模拟两种模式，保持虚拟客户区大小；窗口化尺寸请求在下一次事件泵通知宿主 |
 
 ## 平台约束
 

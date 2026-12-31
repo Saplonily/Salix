@@ -12,14 +12,14 @@ public sealed class FlappyBirdGame : ECGame
 {
     private ContentManager<string> _content = null!;
 
-    protected override Scene Load(SalixContext context)
+    protected override Scene LoadScene()
     {
         FileSystemBlobSource source = new(Path.Combine(AppContext.BaseDirectory, "Content"));
-        _content = new(config => config.UseRendering2D(context.RenderingDevice, source));
-        Renderer2D renderer = _content.Own(new Renderer2D(context.RenderingDevice));
+        _content = new(config => config.UseRendering2D(RenderingDevice, source));
+        Renderer2D renderer = _content.Own(new Renderer2D(RenderingDevice));
         FlightArt art = new(_content.Load(GameAssets.Sprites), _content.Load(GameAssets.HudFont));
         return new FlightScene(renderer, art);
     }
 
-    protected override void Unload(SalixContext context) => _content?.Dispose();
+    protected override void UnloadContent() => _content?.Dispose();
 }

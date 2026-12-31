@@ -126,7 +126,7 @@ public sealed class InputContextTests
     [TestMethod]
     public void DiscardPendingFixedInput_CutsOnlyTheFixedWindowAtTheCall()
     {
-        HostHarness harness = new() { FixedUpdateRate = 1000, MaximumDeltaTime = 0.0005 };
+        HostHarness harness = new() { FixedUpdateRate = 60 };
         harness.Game.UpdateAction = (context, time) =>
         {
             if (time.FrameCount != 0) return;
@@ -152,12 +152,12 @@ public sealed class InputContextTests
         };
         harness.Game.FixedUpdateAction = _ =>
         {
-            InputContext input = harness.Game.Context!.FixedInput;
+            InputContext input = harness.Game.FixedInput;
             Assert.IsFalse(input.IsKeyPressed(KeyCode.Space));
             Assert.IsTrue(input.IsKeyReleased(KeyCode.Space));
             Assert.AreEqual(1, input.Events.Count);
         };
-        harness.Run(2, (sink, frame) =>
+        harness.Tick(2, 0.5 / 60, (sink, frame) =>
         {
             if (frame == 0)
             {
@@ -174,8 +174,6 @@ public sealed class InputContextTests
             {
                 sink.OnKeyEvent(KeyCode.Space, false, false);
             }
-
-            harness.ReachFrameTimeClamp();
         });
         Assert.HasCount(1, harness.Game.FixedUpdates);
     }
@@ -183,11 +181,11 @@ public sealed class InputContextTests
     [TestMethod]
     public void FixedInput_AccumulatesAcrossFramesAndClearsAfterTheStep()
     {
-        HostHarness harness = new() { FixedUpdateRate = 1000, MaximumDeltaTime = 0.0005 };
+        HostHarness harness = new() { FixedUpdateRate = 60 };
         harness.Game.FixedUpdateAction = time =>
         {
             Assert.AreEqual(1UL, time.FrameCount);
-            InputContext input = harness.Game.Context!.FixedInput;
+            InputContext input = harness.Game.FixedInput;
             Assert.IsTrue(input.IsKeyPressed(KeyCode.W));
             Assert.IsTrue(input.IsKeyReleased(KeyCode.W));
             Assert.IsFalse(input.IsKeyDown(KeyCode.W));
@@ -216,7 +214,7 @@ public sealed class InputContextTests
             }
         };
 
-        harness.Run(2, (sink, frame) =>
+        harness.Tick(2, 0.5 / 60, (sink, frame) =>
         {
             if (frame == 0)
             {
@@ -235,8 +233,6 @@ public sealed class InputContextTests
                 sink.OnMouseWheel(0, 2);
                 sink.OnTextInput('b');
             }
-
-            harness.ReachFrameTimeClamp();
         });
         Assert.HasCount(1, harness.Game.FixedUpdates);
     }
@@ -244,10 +240,10 @@ public sealed class InputContextTests
     [TestMethod]
     public void MultipleSteps_OnlyTheFirstSeesTransientsButFrameInputDoesNotChange()
     {
-        HostHarness harness = new() { FixedUpdateRate = 1000, MaximumDeltaTime = 0.002 };
+        HostHarness harness = new() { FixedUpdateRate = 60 };
         harness.Game.FixedUpdateAction = _ =>
         {
-            SalixContext context = harness.Game.Context!;
+            SalixContext context = harness.Game.Context;
             InputContext input = context.FixedInput;
             bool first = harness.Game.FixedUpdates.Count == 1;
             Assert.IsTrue(input.IsKeyDown(KeyCode.Space));
@@ -261,16 +257,75 @@ public sealed class InputContextTests
             Assert.IsTrue(context.Input.IsKeyPressed(KeyCode.Space));
             Assert.AreEqual(5, context.FrameInput.Events.Count);
         };
-        harness.Run(1, (sink, _) =>
+        harness.Tick(1, 2.0 / 60, (sink, _) =>
         {
             sink.OnKeyEvent(KeyCode.Space, true, false);
             sink.OnMouseMove(1, 2);
             sink.OnMouseMoveRelative(3, 4);
             sink.OnMouseWheel(0, 1);
             sink.OnTextInput('a');
-            harness.ReachFrameTimeClamp();
         });
         Assert.HasCount(2, harness.Game.FixedUpdates);
+    }
+
+    [TestMethod]
+    public void Suspend_ClearsBothWindowsAndPreservesTheFractionalStepUntilResume()
+    {
+        HostHarness host = new() { FixedUpdateRate = 4 };
+        using SalixApplication app = host.Build();
+        RecordingGame game = host.Game;
+        int pumps = 0;
+        host.Platform.Pump = sink =>
+        {
+            if (++pumps == 1)
+            {
+                sink.OnKeyEvent(KeyCode.Space, true, false);
+                sink.OnMouseButton(MouseButton.Left, true);
+                sink.OnMouseWheel(0, 1);
+                sink.OnTextInput('a');
+            }
+            else
+            {
+                sink.OnKeyEvent(KeyCode.W, true, false);
+            }
+        };
+        game.SuspendAction = game.ResumeAction = () =>
+        {
+            foreach (InputContext input in new[] { game.FrameInput, game.FixedInput })
+            {
+                Assert.IsFalse(input.IsKeyDown(KeyCode.Space));
+                Assert.IsFalse(input.IsMouseButtonDown(MouseButton.Left));
+                Assert.AreEqual(Vector2.Zero, input.MouseWheelDelta);
+                Assert.IsEmpty(input.TextCharacters);
+                Assert.AreEqual(0, input.Events.Count);
+            }
+        };
+        game.FixedUpdateAction = _ =>
+        {
+            Assert.IsTrue(game.FixedInput.IsKeyPressed(KeyCode.W));
+            Assert.AreEqual(1, game.FixedInput.Events.Count);
+        };
+
+        app.Start(game);
+        app.Tick(0.125);
+        Assert.IsTrue(game.FixedInput.IsKeyPressed(KeyCode.Space));
+        app.Suspend();
+        app.Suspend();
+        Assert.IsTrue(app.IsSuspended);
+        Assert.IsTrue(app.Tick(100));
+        Assert.AreEqual(1, pumps);
+        app.Resume();
+        app.Resume();
+        Assert.IsTrue(app.IsRunning);
+        app.Tick(0.125);
+
+        Assert.HasCount(1, game.FixedUpdates);
+        Assert.HasCount(2, game.Renders);
+        Assert.AreEqual(0.25, game.Renders[^1].TotalSeconds);
+        Assert.AreEqual(1, host.Journal.Count("game.OnLoad"));
+        Assert.AreEqual(1, host.Journal.Count("game.OnSuspend"));
+        Assert.AreEqual(1, host.Journal.Count("game.OnResume"));
+        host.Journal.AssertOrder("game.OnRender", "game.OnSuspend", "game.OnResume", "game.OnFixedUpdate");
     }
 
     [TestMethod]

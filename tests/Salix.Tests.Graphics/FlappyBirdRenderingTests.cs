@@ -10,9 +10,10 @@ public sealed class FlappyBirdRenderingTests
     [DynamicData(nameof(BackendCases.All), typeof(BackendCases))]
     public void ReadyFrame_MatchesReferenceImage(string backendName)
     {
+        var graphics = new CapturingBackend(BackendSession.CreateGraphics(backendName));
         using SalixApplication host = SalixApplicationBuilder.Create()
             .UsePlatform(BackendSession.CreatePlatform())
-            .UseGraphics(BackendSession.CreateGraphics(backendName))
+            .UseGraphics(graphics)
             .ConfigureWindow(window =>
             {
                 window.Title = "Salix Flappy Bird visual test";
@@ -23,11 +24,11 @@ public sealed class FlappyBirdRenderingTests
             .ConfigureGraphics(graphics => graphics.VerticalSync = VerticalSyncMode.Off)
             .Build();
 
-        ReadyFrame frame = new();
-        host.Run(frame);
+        host.Start(new FlappyBirdGame());
+        host.Tick(0);
 
-        Assert.IsNotNull(frame.Image, "The host exited without rendering the Ready frame.");
-        ReferenceImage.AssertMatches(backendName, "flappy-bird-ready", frame.Image,
+        Assert.IsNotNull(graphics.Image, "The host exited without rendering the Ready frame.");
+        ReferenceImage.AssertMatches(backendName, "flappy-bird-ready", graphics.Image,
             channelTolerance: 2, allowedDifferenceRatio: 0.005);
 
         // A missing edge column fits within the full-frame difference budget.
@@ -35,28 +36,36 @@ public sealed class FlappyBirdRenderingTests
         int last = expected.Width - 1;
         for (int y = 0; y < expected.Height; y++)
         {
-            OffscreenDraw.Pixel(frame.Image.Pixels, expected.Width, last, y, expected.GetPixel(last, y), tolerance: 2);
+            OffscreenDraw.Pixel(graphics.Image.Pixels, expected.Width, last, y, expected.GetPixel(last, y), tolerance: 2);
         }
     }
 
-    /// <summary>Drives the game's actual load and draw paths at the start of the Ready state, before any input or updates.</summary>
-    private sealed class ReadyFrame : IGameApplication
+    private sealed class CapturingBackend : IGraphicsBackend
     {
-        private readonly FlappyBirdGame _game = new();
+        private readonly IGraphicsBackend _inner;
+        private IPlatformWindow _window = null!;
+        private RenderingDevice _device = null!;
 
+        public CapturingBackend(IGraphicsBackend inner) => _inner = inner;
+
+        public string Name => _inner.Name;
         public RenderedImage? Image { get; private set; }
 
-        public void OnLoad(SalixContext context) => _game.OnLoad(context);
-        public void OnFixedUpdate(SalixContext context, in FrameTime frameTime) { }
-        public void OnUpdate(SalixContext context, in FrameTime frameTime) { }
-        public void OnResize(SalixContext context, int width, int height) => _game.OnResize(context, width, height);
-        public void OnUnload(SalixContext context) => _game.OnUnload(context);
-
-        public void OnRender(SalixContext context, in FrameTime frameTime)
+        public RenderingDevice Initialize(IPlatformWindow window, in GraphicsOptions options)
         {
-            _game.OnRender(context, default);
-            Image = BackendSession.Capture(context.RenderingDevice, context.Window);
-            context.Exit();
+            _window = window;
+            _device = _inner.Initialize(window, options);
+            return _device;
         }
+
+        public void ResizeBackbuffer(int width, int height) => _inner.ResizeBackbuffer(width, height);
+
+        public void Present(VerticalSyncMode verticalSync)
+        {
+            Image = BackendSession.Capture(_device, _window);
+            _inner.Present(verticalSync);
+        }
+
+        public void Dispose() => _inner.Dispose();
     }
 }

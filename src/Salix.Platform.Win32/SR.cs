@@ -22,6 +22,9 @@ internal static class SR
     internal static string WindowCreationFailed(int win32Error)
         => Format(nameof(WindowCreationFailed), win32Error);
 
+    internal static string SetTitleFailed(int win32Error)
+        => Format(nameof(SetTitleFailed), win32Error);
+
     internal static string CursorCaptureFailed(int win32Error)
         => Format(nameof(CursorCaptureFailed), win32Error);
 

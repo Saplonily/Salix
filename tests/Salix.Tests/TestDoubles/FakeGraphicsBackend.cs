@@ -21,14 +21,19 @@ internal sealed class FakeGraphicsBackend : IGraphicsBackend
 
     public bool IsDisposed { get; private set; }
 
+    public Exception? InitializeFailure { get; set; }
+
+    public Exception? DisposeFailure { get; set; }
+
     public string Name => "FakeGraphics";
 
     public RenderingDevice Initialize(IPlatformWindow window, in GraphicsOptions options)
     {
         InitializedWindow = window;
         InitializedWith = options;
-        Device = new RenderingDevice(DeviceBackend);
         _journal.Record("graphics.Initialize");
+        if (InitializeFailure is not null) throw InitializeFailure;
+        Device = new RenderingDevice(DeviceBackend);
         return Device;
     }
 
@@ -48,5 +53,6 @@ internal sealed class FakeGraphicsBackend : IGraphicsBackend
     {
         IsDisposed = true;
         _journal.Record("graphics.Dispose");
+        if (DisposeFailure is not null) throw DisposeFailure;
     }
 }

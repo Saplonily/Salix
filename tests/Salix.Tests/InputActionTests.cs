@@ -132,20 +132,19 @@ public sealed class InputActionTests
     {
         InputActions controls = new();
         var action = controls.Add(new ButtonAction(KeyCode.Space));
-        HostHarness host = new() { FixedUpdateRate = 1000, MaximumDeltaTime = 0.002 };
+        HostHarness host = new() { FixedUpdateRate = 60 };
         List<int> presses = [];
         host.Game.FixedUpdateAction = _ =>
         {
-            controls.Update(host.Game.Context!.FixedInput);
+            controls.Update(host.Game.FixedInput);
             presses.Add(action.PressCount);
             Assert.IsTrue(action.Down);
         };
-        host.Run(1, (sink, _) =>
+        host.Tick(1, 2.0 / 60, (sink, _) =>
         {
             sink.OnKeyEvent(KeyCode.Space, true, false);
             sink.OnKeyEvent(KeyCode.Space, false, false);
             sink.OnKeyEvent(KeyCode.Space, true, false);
-            host.ReachFrameTimeClamp();
         });
         CollectionAssert.AreEqual(new[] { 2, 0 }, presses);
     }

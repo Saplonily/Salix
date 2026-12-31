@@ -53,11 +53,11 @@ public sealed class FrameLoopTests
     }
 
     [TestMethod]
-    public void Run_ClampsDeltaTimeToMaximumDeltaTime()
+    public void Tick_ClampsDeltaTimeToMaximumDeltaTime()
     {
         HostHarness harness = new() { MaximumDeltaTime = 0.02 };
 
-        harness.Run(3, (_, _) => Thread.Sleep(60));
+        harness.Tick(3, 0.06);
 
         foreach (FrameTime time in harness.Game.Updates)
         {
@@ -66,13 +66,13 @@ public sealed class FrameLoopTests
     }
 
     [TestMethod]
-    public void Run_AdvancesTotalTimeByFixedSteps()
+    public void Tick_AdvancesTotalTimeByFixedSteps()
     {
         HostHarness harness = new() { FixedUpdateRate = 60.0 };
         List<int> stepsPerFrame = [];
         harness.Game.UpdateAction = (_, _) => stepsPerFrame.Add(harness.Game.FixedUpdates.Count);
 
-        harness.Run(3, (_, _) => Thread.Sleep(40));
+        harness.Tick(3, 0.04);
 
         const double step = 1.0 / 60.0;
         Assert.IsGreaterThan(0, harness.Game.FixedUpdates.Count);
@@ -96,13 +96,13 @@ public sealed class FrameLoopTests
     }
 
     [TestMethod]
-    public void Run_CapsFixedStepsPerFrame()
+    public void Tick_CapsFixedStepsPerFrame()
     {
         HostHarness harness = new() { FixedUpdateRate = 60.0, MaximumFixedStepsPerFrame = 2 };
         List<int> stepsPerFrame = [];
         harness.Game.UpdateAction = (_, _) => stepsPerFrame.Add(harness.Game.FixedUpdates.Count);
 
-        harness.Run(3, (_, _) => Thread.Sleep(100));
+        harness.Tick(3, 0.1);
 
         Assert.AreEqual(6, harness.Game.FixedUpdates.Count);
         Assert.AreEqual(3, stepsPerFrame.Count);
@@ -114,11 +114,11 @@ public sealed class FrameLoopTests
     }
 
     [TestMethod]
-    public void Run_AdvancesTotalTimeByRealDeltaWithoutFixedRate()
+    public void Tick_AdvancesTotalTimeByRealDeltaWithoutFixedRate()
     {
         HostHarness harness = new() { FixedUpdateRate = 0.0 };
 
-        harness.Run(3, (_, _) => Thread.Sleep(10));
+        harness.Tick(3, 0.01);
 
         Assert.IsEmpty(harness.Game.FixedUpdates);
 
@@ -134,16 +134,120 @@ public sealed class FrameLoopTests
     }
 
     [TestMethod]
-    public void Run_KeepsInterpolationAlphaInUnitRange()
+    public void Tick_KeepsInterpolationAlphaInUnitRange()
     {
         HostHarness harness = new() { FixedUpdateRate = 60.0 };
 
-        harness.Run(4, (_, _) => Thread.Sleep(7));
+        harness.Tick(4, 0.007);
 
         foreach (FrameTime time in harness.Game.Updates)
         {
             Assert.IsTrue(time.InterpolationAlpha is >= 0.0f and < 1.0f, $"InterpolationAlpha must stay in [0, 1), got {time.InterpolationAlpha}.");
         }
+    }
+
+    [TestMethod]
+    public void Tick_DiscardsOnlyWholeExcessStepsAtTheCap()
+    {
+        HostHarness host = new() { FixedUpdateRate = 32, MaximumFixedStepsPerFrame = 2 };
+        using SalixApplication app = host.Build();
+        app.Start(host.Game);
+        app.Tick(5.5 / 32);
+        app.Tick(0.5 / 32);
+
+        Assert.HasCount(3, host.Game.FixedUpdates);
+        Assert.AreEqual(0.5f, host.Game.Renders[0].InterpolationAlpha);
+        Assert.AreEqual(0f, host.Game.Renders[1].InterpolationAlpha);
+        Assert.AreEqual(3.0 / 32, host.Game.Renders[1].TotalSeconds);
+    }
+
+    [TestMethod]
+    public void Tick_RejectsInvalidDeltasWithoutAdvancingTheFrame()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        app.Start(host.Game);
+        foreach (double delta in new[] { -1, double.NaN, double.PositiveInfinity })
+        {
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => app.Tick(delta));
+        }
+        Assert.IsTrue(app.Tick(0));
+        Assert.HasCount(1, host.Game.Updates);
+        Assert.AreEqual(0.0, host.Game.Updates[0].TotalSeconds);
+    }
+
+    [TestMethod]
+    public void Tick_AppliesPacingTogetherAtFrameBoundariesAndRetainsLimitUnderVSync()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        host.Game.LoadAction = context =>
+        {
+            context.VerticalSync = VerticalSyncMode.Off;
+            context.TargetFrameRate = 60;
+        };
+        host.Game.UpdateAction = (context, time) =>
+        {
+            if (time.FrameCount == 0)
+            {
+                context.TargetFrameRate = 90;
+                context.TargetFrameRate = 144;
+                context.VerticalSync = VerticalSyncMode.On;
+                Assert.AreEqual(144, context.TargetFrameRate);
+            }
+            else
+            {
+                context.VerticalSync = VerticalSyncMode.Off;
+            }
+        };
+        app.Start(host.Game);
+        app.Tick(0);
+        Assert.AreEqual(60, app.FrameRateLimit);
+        app.Tick(0);
+        Assert.AreEqual(0, app.FrameRateLimit);
+        app.Tick(0);
+        Assert.AreEqual(144, app.FrameRateLimit);
+        CollectionAssert.AreEqual(new[] { VerticalSyncMode.Off, VerticalSyncMode.On, VerticalSyncMode.Off }, host.Graphics.Presents);
+    }
+
+    [TestMethod]
+    public void Tick_UnfocusedPolicyChangesDoNotInterruptTheCurrentFrame()
+    {
+        HostHarness host = new() { VerticalSync = VerticalSyncMode.Off };
+        host.Platform.Window.IsFocused = false;
+        host.Game.ResizeAction = (context, _, _) => context.UnfocusedMode = UnfocusedThrottleMode.PauseLoop;
+        host.Platform.Pump = sink => sink.OnWindowResized(480, 320);
+        using SalixApplication app = host.Build();
+        app.Start(host.Game);
+        app.Tick(0);
+        Assert.IsFalse(app.IsWindowPaused);
+        host.Platform.Pump = null;
+        app.Tick(0);
+        Assert.IsTrue(app.IsWindowPaused);
+        Assert.HasCount(1, host.Game.Updates);
+
+        host.Game.Context.UnfocusedMode = UnfocusedThrottleMode.CapFrameRate;
+        host.Game.Context.UnfocusedFrameRate = 12;
+        app.Tick(0);
+        Assert.HasCount(2, host.Game.Updates);
+        Assert.AreEqual(12, app.FrameRateLimit);
+    }
+
+    [TestMethod]
+    public void Pacing_RejectsInvalidInitialAndRuntimeRequests()
+    {
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new HostHarness { FixedUpdateRate = -1 }.Build());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new HostHarness { TargetFrameRate = double.NaN }.Build());
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new HostHarness { UnfocusedFrameRate = 0 }.Build());
+        HostHarness host = new() { TargetFrameRate = 60 };
+        using SalixApplication app = host.Build();
+        app.Start(host.Game);
+        SalixContext context = host.Game.Context;
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => context.TargetFrameRate = -1);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => context.UnfocusedFrameRate = double.PositiveInfinity);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => context.VerticalSync = (VerticalSyncMode)99);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => context.UnfocusedMode = (UnfocusedThrottleMode)99);
+        Assert.AreEqual(60, context.TargetFrameRate);
     }
 
     [TestMethod]
@@ -224,6 +328,24 @@ public sealed class FrameLoopTests
         watch.Stop();
 
         Assert.IsGreaterThan(25.0, watch.Elapsed.TotalMilliseconds, "Three frames limited to the unfocused frame rate must take at least two 20 ms intervals.");
+    }
+
+    [TestMethod]
+    public void Tick_ReportsExitAfterPresentAndLeavesDisposalToTheDriver()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        host.Game.UpdateAction = (_, _) => host.Game.Exit();
+        app.Start(host.Game);
+        Assert.IsTrue(app.IsRunning);
+        Assert.IsFalse(app.Tick(0.125));
+        Assert.IsTrue(app.ExitRequested);
+        Assert.IsFalse(app.IsRunning);
+        Assert.IsFalse(app.Tick(0.125));
+        Assert.HasCount(1, host.Graphics.Presents);
+        Assert.AreEqual(0, host.Game.UnloadCount);
+        app.Dispose();
+        Assert.AreEqual(1, host.Game.UnloadCount);
     }
 
     [TestMethod]

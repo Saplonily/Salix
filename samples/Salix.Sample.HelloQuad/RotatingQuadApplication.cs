@@ -6,7 +6,7 @@ using Salix.Rendering;
 namespace Salix.Sample.HelloQuad;
 
 /// <summary>Draws a rotating checkerboard texture with <see cref="Renderer2D"/>.</summary>
-internal sealed class RotatingQuadApplication : IGameApplication
+internal sealed class RotatingQuadApplication : Game
 {
     internal const int DesignWidth = 1280;
     internal const int DesignHeight = 720;
@@ -17,6 +17,8 @@ internal sealed class RotatingQuadApplication : IGameApplication
     private Renderer2D _renderer = null!;
     private readonly InputActions _controls = new();
     private readonly ButtonAction _exit;
+    private readonly ButtonAction _fullscreen;
+    private readonly ButtonAction _vsync;
 
     private ulong _frameLimit;
     private ulong _renderedFrames;
@@ -24,11 +26,13 @@ internal sealed class RotatingQuadApplication : IGameApplication
     public RotatingQuadApplication()
     {
         _exit = _controls.Add(new ButtonAction(KeyCode.Escape));
+        _fullscreen = _controls.Add(new ButtonAction(KeyCode.F11));
+        _vsync = _controls.Add(new ButtonAction(KeyCode.V));
     }
 
-    public void OnLoad(SalixContext context)
+    protected override void OnLoad()
     {
-        RenderingDevice device = context.RenderingDevice;
+        RenderingDevice device = RenderingDevice;
 
         _texture = new Texture2D(device, CheckerboardSize, CheckerboardSize, DataFormat.R8G8B8A8Srgb, BuildCheckerboard());
         _renderer = new Renderer2D(device);
@@ -39,28 +43,33 @@ internal sealed class RotatingQuadApplication : IGameApplication
         }
     }
 
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnUpdate(in FrameTime frameTime)
     {
-    }
-
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
-    {
-        _controls.Update(context.FrameInput);
-        if (_exit.Pressed)
+        _controls.Update(FrameInput);
+        if (_exit.Pressed || (_frameLimit > 0 && _renderedFrames >= _frameLimit))
         {
-            context.Exit();
+            Exit();
+            return;
         }
 
-        if (_frameLimit > 0 && _renderedFrames >= _frameLimit)
+        if (_fullscreen.Pressed && Window.CanChangeMode)
         {
-            context.Exit();
+            Window.TrySetMode(Window.Mode == WindowMode.Windowed
+                ? WindowMode.BorderlessFullscreen
+                : WindowMode.Windowed);
+        }
+
+        if (_vsync.Pressed)
+        {
+            Context.VerticalSync = Context.VerticalSync == VerticalSyncMode.Off ? VerticalSyncMode.On : VerticalSyncMode.Off;
+            Window.Title = Context.VerticalSync == VerticalSyncMode.Off ? "Salix · Hello Quad · 120 FPS cap" : "Salix · Hello Quad · VSync";
         }
     }
 
-    public void OnRender(SalixContext context, in FrameTime frameTime)
+    protected override void OnRender(in FrameTime frameTime)
     {
-        int width = context.Window.ClientWidth;
-        int height = context.Window.ClientHeight;
+        int width = Window.ClientWidth;
+        int height = Window.ClientHeight;
 
         if (width <= 0 || height <= 0)
         {
@@ -82,11 +91,7 @@ internal sealed class RotatingQuadApplication : IGameApplication
         _renderedFrames++;
     }
 
-    public void OnResize(SalixContext context, int width, int height)
-    {
-    }
-
-    public void OnUnload(SalixContext context)
+    protected override void OnUnload()
     {
         _renderer?.Dispose();
         _texture?.Dispose();

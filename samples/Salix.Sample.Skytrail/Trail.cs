@@ -127,7 +127,7 @@ internal sealed partial class Trail : Scene
         _menu.Update(context.Input);
         if (_menu.Exit.Pressed)
         {
-            Game.Context.Exit();
+            Game.Exit();
         }
         else if (_menu.Restart.Pressed)
         {
@@ -137,7 +137,7 @@ internal sealed partial class Trail : Scene
 
     protected override void OnRender(in FrameTime time)
     {
-        IPlatformWindow window = Game.Context.Window;
+        IPlatformWindow window = Game.Window;
         var layout = ViewportLayout.Fit(ViewWidth, ViewHeight, window.ClientWidth, window.ClientHeight);
         using RenderFrame frame = _renderer.BeginFrame(window.ClientWidth, window.ClientHeight);
         float ascent = 1 - _camera.Y / CameraLimit.Y;
@@ -170,7 +170,7 @@ internal sealed partial class Trail : Scene
         Art.Hud(canvas, _collected, _stars.Count, status, _paused, _finished);
         if (_frameLimit > 0 && time.FrameCount + 1 >= _frameLimit)
         {
-            Game.Context.Exit();
+            Game.Exit();
         }
     }
 }

@@ -32,6 +32,8 @@ internal sealed class FakePlatformBackend : IPlatformBackend
     public IPlatformWindow CreateWindow(in WindowOptions options)
     {
         CreatedWith = options;
+        Window.Title = options.Title;
+        Window.TrySetMode(options.Mode);
         _journal.Record("platform.CreateWindow");
         return Window;
     }

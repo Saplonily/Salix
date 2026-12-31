@@ -2,8 +2,8 @@
 
 初次使用 Salix 建议按以下顺序阅读：
 
-1. [快速上手](guide/getting-started.md)：配置项目、启动宿主、编写第一个 `IGameApplication`。
-2. [生命周期与循环](guide/lifecycle-and-loop.md)：回调顺序、固定步长、窗口缩放与资源释放。
+1. [快速上手](guide/getting-started.md)：配置项目、启动宿主、编写第一个 `Game`。
+2. [生命周期与循环](guide/lifecycle-and-loop.md)：桌面与手动驱动、暂停恢复、固定步长、窗口缩放与资源释放。
 3. [输入与操作](guide/input.md)：`FrameInput` / `FixedInput`、事件流、坐标变换与 `Salix.Actions`。
 4. 按实际需求查阅对应的模块文档。
 

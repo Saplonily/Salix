@@ -1,9 +1,7 @@
 namespace Salix.Platform.Dummy;
 
 /// <summary>
-/// Dummy platform backend: creates a virtual window and pumps no events. It backs <c>SALIX_HEADLESS=1</c> runs,
-/// where the main loop advances on real time and exits when the application requests it or the window is closed
-/// externally through <see cref="DummyPlatformWindow.RequestClose"/>.
+/// Virtual window backend for headless runs. Only explicit client resize requests produce events.
 /// </summary>
 public sealed class DummyPlatformBackend : IPlatformBackend
 {
@@ -48,6 +46,7 @@ public sealed class DummyPlatformBackend : IPlatformBackend
     {
         ArgumentNullException.ThrowIfNull(eventSink);
         ObjectDisposedException.ThrowIf(_disposed, this);
+        _window?.PumpEvents(eventSink);
     }
 
     public void Dispose()

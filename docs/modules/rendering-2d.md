@@ -12,16 +12,16 @@ using Salix.Rendering;
 
 private Renderer2D? _renderer;
 
-public void OnLoad(SalixContext context)
+protected override void OnLoad()
 {
-    _renderer = new Renderer2D(context.RenderingDevice);
+    _renderer = new Renderer2D(RenderingDevice);
 }
 
-public void OnRender(SalixContext context, in FrameTime frameTime)
+protected override void OnRender(in FrameTime frameTime)
 {
-    int width = context.Window.ClientWidth;
-    int height = context.Window.ClientHeight;
-    if (width <= 0 || height <= 0 || _renderer is null)
+    int width = Window.ClientWidth;
+    int height = Window.ClientHeight;
+    if (_renderer is null)
     {
         return;
     }
@@ -32,7 +32,7 @@ public void OnRender(SalixContext context, in FrameTime frameTime)
     canvas.Sprite(texture, new Vector2(24, 32), new Vector2(128, 64), Vector4.One);
 }
 
-public void OnUnload(SalixContext context) => _renderer?.Dispose();
+protected override void OnUnload() => _renderer?.Dispose();
 ```
 
 屏幕 Pass 接受清除色或 `RenderPassOptions.Load`。例如先通过低层 `RenderingDevice` 绘制 3D 场景，再开启 `Load` Pass 叠加 2D HUD（参考 `samples/Salix.Sample.CraftGame`）。`Load` 仅保留当前帧颜色，不保留深度或模板，也不保证跨 `Present` 保留后备缓冲内容。

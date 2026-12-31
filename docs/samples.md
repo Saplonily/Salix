@@ -21,7 +21,7 @@
 dotnet run --project samples\Salix.Sample.HelloQuad
 ```
 
-`OnLoad` 上传一张 8×8 sRGB 棋盘格纹理并创建 `Renderer2D`；`OnRender` 使用 `ViewportLayout.Fit` 将 1280×720 设计空间等比居中，在 `Canvas2D` 上绘制旋转四边形（负高度翻转纹理）。按 `Esc` 退出。
+`OnLoad` 上传一张 8×8 sRGB 棋盘格纹理并创建 `Renderer2D`；`OnRender` 使用 `ViewportLayout.Fit` 将 1280×720 设计空间等比居中，在 `Canvas2D` 上绘制旋转四边形（负高度翻转纹理）。按 `F11` 请求切换窗口化与无边框全屏（需要平台支持），`V` 在垂直同步和 120 FPS 软件限帧之间切换，`Esc` 退出。
 
 ## Gameplay · Motion Lab
 
@@ -94,7 +94,7 @@ dotnet run --project samples\Salix.Sample.2048
 方向键或 `WASD` 滑动，`R` 重开，标题和结算面板支持鼠标点击或 `Enter` / `Space` 确认，`Esc` 退出。传入 `-- --font-license` 可输出内嵌字体许可证。
 
 - `Board` 为纯规则模块，不依赖窗口、输入或图形接口。
-- `PuzzleGame` 直接实现 `IGameApplication`，不依赖 `Salix.EC`。
+- `PuzzleGame` 直接继承 `Game`，不依赖 `Salix.EC`。
 - `GameView` 采用即时模式绘制 UI，绘制与点击命中共用同一组矩形；坐标通过 `ViewportLayout.Fit` 的 `TryToLogical` / `ToLogical` 换算。
 - 字体通过 `variants` 烘焙六个字号，在默认 720×960 窗口下按 1:1 像素绘制。
 - 开启了 `SalixEmbedAssets`，运行时通过 `EmbeddedResourceBlobSource` 读取嵌入资源。
@@ -122,7 +122,7 @@ dotnet run --project samples\Salix.Sample.CraftGame
 
 1. 在 `samples/` 下创建项目，引用 `Salix.Desktop` 和所需模块。
 2. 在 `Program.cs` 中通过 `SalixDesktop.CreateBuilder()` 配置窗口和循环并调用 `application.Run(...)`。
-3. 实现 `IGameApplication` 或继承 `ECGame`，在 `OnLoad` 中创建资源并在 `OnUnload` 中逆序释放。
+3. 继承 `Game`，在 `OnLoad` 中创建资源并在 `OnUnload` 中逆序释放；使用 `ECGame` 时重写 `LoadScene` 与 `UnloadContent`。
 4. 如需构建期资源，添加 `Assets/assets.salix.json` 并在项目文件中导入 `Salix.AssetPipeline.targets`。
 5. 将项目加入 `Salix.slnx`。
-6. 如需支持限帧退出，可读取 `SALIX_SAMPLE_FRAMES` 并在指定帧数后调用 `context.Exit()`。
+6. 如需支持限帧退出，可读取 `SALIX_SAMPLE_FRAMES` 并在指定帧的 `OnRender` 中调用 `Exit()`。

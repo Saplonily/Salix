@@ -90,7 +90,7 @@ internal sealed class FlightScene : Scene
         _controls.Update(input);
         if (_controls.Exit.Pressed || (_frameLimit > 0 && _renderedFrames >= _frameLimit))
         {
-            Game.Context.Exit();
+            Game.Exit();
             return;
         }
 
@@ -119,9 +119,8 @@ internal sealed class FlightScene : Scene
 
     protected override void OnRender(in FrameTime frameTime)
     {
-        SalixContext context = Game.Context;
-        int width = context.Window.ClientWidth;
-        int height = context.Window.ClientHeight;
+        int width = Game.Window.ClientWidth;
+        int height = Game.Window.ClientHeight;
 
         if (width <= 0 || height <= 0)
         {
@@ -143,20 +142,18 @@ internal sealed class FlightScene : Scene
         if (_screenshotRequested || (_screenshotFrame > 0 && _renderedFrames == _screenshotFrame))
         {
             _screenshotRequested = false;
-            SaveScreenshot(context);
+            SaveScreenshot(width, height);
 
             if (_screenshotFrame > 0)
             {
-                context.Exit();
+                Game.Exit();
             }
         }
     }
 
-    private void SaveScreenshot(SalixContext context)
+    private void SaveScreenshot(int width, int height)
     {
-        int width = context.Window.ClientWidth;
-        int height = context.Window.ClientHeight;
-        byte[] pixels = context.RenderingDevice.CaptureBackbuffer(width, height);
+        byte[] pixels = Game.RenderingDevice.CaptureBackbuffer(width, height);
 
         string path = _screenshotPath ?? $"flappy-{DateTime.Now:yyyyMMdd-HHmmss}.png";
         ScreenshotWriter.WritePng(path, width, height, pixels);

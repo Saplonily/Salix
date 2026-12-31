@@ -8,10 +8,12 @@ namespace Salix.Platform.Dummy;
 internal sealed class DummyPlatformWindow : IPlatformWindow
 {
     private bool _disposed;
+    private bool _resized;
 
     public DummyPlatformWindow(in WindowOptions options)
     {
         Title = options.Title;
+        Mode = options.Mode;
         ClientWidth = options.Width;
         ClientHeight = options.Height;
     }
@@ -32,7 +34,20 @@ internal sealed class DummyPlatformWindow : IPlatformWindow
 
     public bool IsClosing { get; private set; }
 
-    public string Title { get; private set; }
+    public string Title
+    {
+        get;
+        set
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            ArgumentNullException.ThrowIfNull(value);
+            field = value;
+        }
+    }
+
+    public WindowMode Mode { get; private set; }
+
+    public bool CanChangeMode => true;
 
     public bool IsShown { get; private set; }
 
@@ -41,10 +56,12 @@ internal sealed class DummyPlatformWindow : IPlatformWindow
     /// <summary>Marks the window as closing, as if the user had asked to close it.</summary>
     public void RequestClose() => IsClosing = true;
 
-    public void SetTitle(string title)
+    public bool TrySetMode(WindowMode mode)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        Title = title;
+        if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
+        Mode = mode;
+        return true;
     }
 
     public void SetCursorCaptured(bool captured)
@@ -56,8 +73,20 @@ internal sealed class DummyPlatformWindow : IPlatformWindow
     public void Resize(int width, int height)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+        if (Mode != WindowMode.Windowed || (width == ClientWidth && height == ClientHeight)) return;
+
         ClientWidth = width;
         ClientHeight = height;
+        _resized = true;
+    }
+
+    internal void PumpEvents(IPlatformEventSink eventSink)
+    {
+        if (!_resized) return;
+        _resized = false;
+        eventSink.OnWindowResized(ClientWidth, ClientHeight);
     }
 
     public void Show()

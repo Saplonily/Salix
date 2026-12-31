@@ -19,7 +19,7 @@ Each platform project references only `Salix`. Graphics projects must not refere
 
 The event sink covers window resize, focus, minimize, close, key down/up, UTF-32 text input, absolute mouse motion, relative mouse motion, mouse buttons, and wheel input. Keep OS-specific key/button/message values inside the concrete backend. Preserve repeat information at the translation boundary even though core input edges are based on the held-state transition.
 
-`IPlatformWindow` exposes physical client dimensions, DPI scale, focus/minimized/closing state, native handle, cursor capture, title, resize, show, and feature lookup. A cursor-capture request is ignored while unfocused; losing focus ends capture and core input clears held state. Window operations and event pumping are host-thread operations unless the native API explicitly requires a narrower rule.
+`IPlatformWindow` exposes physical client dimensions, DPI scale, focus/minimized/closing state, native handle, cursor capture, title, resize, show, and feature lookup. Window mode is a standard capability: `CanChangeMode` reports support, `TrySetMode` requests a change, and `Mode` reports the observed result. Preserve windowed placement across borderless fullscreen and use normal resize events for client dimensions. A cursor-capture request is ignored while unfocused; losing focus ends capture and core input clears held state. Window operations and event pumping are host-thread operations unless the native API explicitly requires a narrower rule.
 
 ## Resize and shutdown rules
 

@@ -12,20 +12,20 @@ The `Salix` assembly contains the application host, backend interfaces, portable
 Important entry points are:
 
 - `SalixApplicationBuilder` configures `WindowOptions`, `GraphicsOptions`, and `LoopOptions`, then builds an application with the two configured backend instances.
-- `SalixApplication` owns one run session, the platform backend, window, graphics backend, `RenderingDevice`, `Input`, and the main loop.
-- `IGameApplication` receives `OnLoad`, `OnFixedUpdate`, `OnUpdate`, `OnRender`, `OnResize`, and `OnUnload` callbacks.
-- `SalixContext` exposes the host-owned `IPlatformWindow`, `RenderingDevice`, and `Input` to the game.
+- `SalixApplication` owns one run session, the platform backend, window, graphics backend, `RenderingDevice`, input and single-frame execution.
+- `Game` provides optional protected callbacks: `OnLoad`, `OnFixedUpdate`, `OnUpdate`, `OnRender`, `OnResize`, `OnSuspend`, `OnResume` and `OnUnload`. Its `Context` is bound from load through unload.
+- `SalixContext` exposes the host-owned window, device, input, suspension state, fixed rate and requested frame pacing. `Build()` snapshots the builder options. A running tick samples the four mutable pacing settings before pumping events; presentation and desktop pacing must use the same snapshot.
 - `SalixDesktop.CreateBuilder()` in `src/Salix.Desktop/SalixDesktop.cs` configures desktop backends outside the core.
 
 ## Lifecycle and teardown
 
 The successful order is platform initialization, window creation, graphics initialization, context creation, `OnLoad`, optional `window.Show`, frame processing, `OnUnload`, graphics disposal, window disposal, and platform disposal. `OnUnload` runs when initialization reached a usable context, including after a game callback failure. Teardown must be idempotent, and an exception from the main loop must remain the propagated exception if unload also fails.
 
-`SalixApplication.Run` is synchronous and accepts a non-null `IGameApplication`. A run session owns the game thread; do not introduce concurrent callback execution or a second application-owned presentation loop. `Dispose` is safe to call repeatedly after a run.
+`SalixApplication.Start(Game)` loads once. Drive `Tick(double deltaSeconds)`, `Suspend`, `Resume` and `Dispose` serially on the starting thread, outside callbacks. Suspension clears both input windows and preserves the fixed-step remainder. Reset the driver's time baseline on resume. Exit during a frame finishes that frame and returns false from `Tick`; the driver still disposes the session. `Dispose` is idempotent. The synchronous `Run` extension in `src/Salix.Desktop/SalixDesktop.Run.cs` supplies the desktop clock and pacing.
 
 ## Frame loop semantics
 
-Each iteration begins with `Input.BeginFrame`, pumps non-blocking platform events, exits for a close request or `SalixContext.ExitRequested`, applies the last valid pending resize, computes a monotonic `Stopwatch` delta, and clamps it to `LoopOptions.MaximumDeltaTime`. Minimized windows and `UnfocusedThrottleMode.PauseLoop` sleep and skip simulation/rendering for that iteration.
+A running tick resets frame transients, pumps non-blocking platform events, checks for exit, applies the last valid pending resize, and clamps the supplied delta to `LoopOptions.MaximumDeltaTime`. `IsWindowPaused` skips simulation and rendering but keeps pumping events. Only the desktop driver sleeps or spins. Explicit suspension skips the entire tick, including the pump.
 
 `FixedUpdateRate` defaults to zero. When positive, the accumulator runs up to `MaximumFixedStepsPerFrame` calls to `OnFixedUpdate`. Each fixed callback receives the fixed delta and the simulation total after the preceding step. Remaining excess accumulator is reduced when the cap is reached to avoid an unbounded catch-up spiral. `OnUpdate` and `OnRender` receive the real frame delta; `FrameTime.InterpolationAlpha` is meaningful for render interpolation. When fixed updates are disabled, total time advances by the real delta.
 

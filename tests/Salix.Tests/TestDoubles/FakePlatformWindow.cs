@@ -40,16 +40,20 @@ internal sealed class FakePlatformWindow : IPlatformWindow
 
     public bool IsDisposed { get; private set; }
 
-    public List<string> Titles { get; } = [];
+    public string Title { get; set; } = string.Empty;
+
+    public WindowMode Mode { get; private set; }
+
+    public bool CanChangeMode => true;
 
     public List<(int Width, int Height)> ResizeRequests { get; } = [];
 
     public NativeWindowHandle NativeHandle => new(NativePlatformKind.Win32, 0x1234, 0x5678);
 
-    public void SetTitle(string title)
+    public bool TrySetMode(WindowMode mode)
     {
-        Titles.Add(title);
-        _journal.Record("window.SetTitle");
+        Mode = mode;
+        return true;
     }
 
     public void Resize(int width, int height) => ResizeRequests.Add((width, height));

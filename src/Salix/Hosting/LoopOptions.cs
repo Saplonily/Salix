@@ -3,7 +3,7 @@ namespace Salix;
 /// <summary>Frame loop options.</summary>
 public sealed class LoopOptions
 {
-    /// <summary>Fixed logic update rate in Hz. The default of 0 disables <see cref="IGameApplication.OnFixedUpdate"/>.</summary>
+    /// <summary>Fixed logic update rate in Hz. The default of 0 disables fixed updates.</summary>
     public double FixedUpdateRate { get; set; }
 
     /// <summary>Maximum number of fixed steps per frame, which prevents a spiral of death.</summary>
@@ -18,5 +18,7 @@ public sealed class LoopOptions
     public UnfocusedThrottleMode UnfocusedMode { get; set; } = UnfocusedThrottleMode.None;
 
     public double UnfocusedFrameRate { get; set; } = 15.0;
+
+    internal LoopOptions Copy() => (LoopOptions)MemberwiseClone();
 }
 

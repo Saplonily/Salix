@@ -4,13 +4,13 @@
 
 | 路径 | 职责 |
 | --- | --- |
-| `Hosting/SalixApplication.cs` | 启停流程、主循环、`IPlatformEventSink` 实现、逆序释放 |
+| `Hosting/SalixApplication.cs` | 单次会话、单帧执行、暂停恢复、`IPlatformEventSink` 实现、逆序释放 |
 | `Hosting/SalixApplicationBuilder.cs` | 流式配置与后端实例校验 |
 | `Hosting/SalixContext.cs` | 聚合 `Window`、`RenderingDevice`、`Input`、`FrameInput`、`FixedInput`、`DiscardPendingFixedInput()`、`ExitRequested`、`Exit()` |
 | `Hosting/WindowOptions.cs`、`GraphicsOptions.cs`、`LoopOptions.cs` | 配置类型 |
 | `Hosting/FrameTime.cs` | 时间信息 |
-| `Hosting/IGameApplication.cs` | 六个生命周期回调 |
-| `Hosting/TimerResolution.cs` | Windows `timeBeginPeriod(1)` 租约 |
+| `Hosting/Game.cs` | 宿主绑定的运行上下文与可选生命周期回调 |
+| `src/Salix.Desktop/SalixDesktop.Run.cs`、`TimerResolution.cs` | 桌面阻塞驱动、软件限帧和 Windows 计时器租约 |
 | `Backends/` | `IPlatformBackend`、`IPlatformEventSink`、`IPlatformWindow`、`IOpenGLPlatformContext`、`IGraphicsBackend` |
 | `Graphics/IRenderingDeviceBackend.cs`、`RenderingDevice.cs` | 设备 SPI 与无状态门面 |
 | `Graphics/ResourceId.cs`、`GraphicsResource.cs` 及各资源/描述文件 | 句柄、枚举、强类型包装类 |
@@ -20,31 +20,35 @@
 
 ## 帧循环
 
-`SalixApplication.RunMainLoop` 执行流程：
+`SalixApplication.Start(game)` 绑定游戏线程，初始化后端，在 `OnLoad` 前绑定 `SalixContext`。固定步长、累积时间、模拟时间和已呈现帧数保存在会话中。`Tick`、`Suspend`、`Resume` 与 `Dispose` 在同一线程串行调用，不允许从回调重入。`Game` 只暴露受保护的虚回调，宿主通过内部非虚入口调用它们，卸载时在 `finally` 中解除绑定。
+
+`Tick(deltaSeconds)` 接收驱动方提供的有限非负步长，执行顺序如下：
 
 ```text
-fixedDeltaTime = FixedUpdateRate > 0 ? 1 / FixedUpdateRate : 0
-accumulator = 0; totalTime = 0; frameCount = 0
-lastTicks = Stopwatch.GetTimestamp()
-
-loop:
-  1. frameInput.ResetTransientState()      // 仅清空帧窗口瞬时状态
-  2. platform.PumpEvents(this)             // 非阻塞
-  3. window.IsClosing || context.ExitRequested -> 退出
-  4. 存在挂起 resize -> graphics.ResizeBackbuffer(w, h) -> app.OnResize(context, w, h)
-  5. deltaTime = clamp((now - lastTicks) / Frequency, 0, MaximumDeltaTime)
-  6. 最小化，或失焦且 UnfocusedMode == PauseLoop -> 清空固定窗口瞬时输入，Sleep(16)，continue
-  7. FixedUpdate：accumulator += deltaTime；每满一个 fixedDeltaTime 调用一次 OnFixedUpdate
-     （最多 MaximumFixedStepsPerFrame 次），每次返回后清固定窗口瞬时输入并推进 totalTime；
-     触顶后 accumulator %= fixedDeltaTime 丢弃多余累积
-     （FixedUpdateRate == 0 时改为 totalTime += deltaTime）
-  8. interpolationAlpha = fixedDeltaTime > 0 ? accumulator / fixedDeltaTime : 0
-  9. OnUpdate(context, new FrameTime(deltaTime, totalTime, alpha, frameCount))
- 10. 客户区宽高 > 0 -> OnRender(...) -> graphics.Present(VerticalSync) -> frameCount++
- 11. 若 VerticalSync == Off 且有效限帧 > 0 -> WaitUntil(lastTicks + Frequency / limit)
+ 1. 已请求退出 → false；会话暂停 → true
+ 2. frameInput.ResetTransientState() → platform.PumpEvents(this)
+ 3. 窗口关闭或游戏请求退出 → false
+ 4. 最后一次有效缩放 → graphics.ResizeBackbuffer(w, h) → game.OnResize(w, h)
+ 5. IsWindowPaused → 清空固定窗口瞬时输入并跳过本帧更新与绘制
+ 6. deltaTime = min(deltaSeconds, MaximumDeltaTime)
+ 7. 启用固定步：accumulator += deltaTime；每满一步调用 OnFixedUpdate，
+    每次返回后清固定窗口瞬时输入并推进 totalTime；达到 MaximumFixedStepsPerFrame
+    后用 accumulator %= fixedDeltaTime 丢弃多余整步。否则 totalTime += deltaTime
+ 8. alpha = fixedDeltaTime > 0 ? accumulator / fixedDeltaTime : 0
+ 9. game.OnUpdate(time)
+10. 客户区宽高均为正 → game.OnRender(time) → graphics.Present(VerticalSync) → frameCount++
+11. 返回 !ExitRequested
 ```
 
-`WaitUntil` 采用混合精度：剩余时间大于 `2 ms` 时调用 `Thread.Sleep((int)(remaining - 1.5))`，最后 `2 ms` 使用 `Thread.SpinWait(1)`。跳过渲染时 `frameCount` 不递增。
+`Suspend` 清空两个输入窗口的按住状态和瞬时输入并调用 `OnSuspend`。`Resume` 调用 `OnResume`，不重置固定步余量；驱动器负责排除后台时间。最小化或失焦触发的 `PauseLoop` 只暂停更新和绘制，仍需继续泵送事件。
+
+`Salix.Desktop` 的 `Run` 扩展方法调用 `Start`，用 `Stopwatch` 测量相邻帧起点的间隔并调用 `Tick`，结束时释放会话。窗口暂停时休眠 `16 ms`；否则按 `FrameRateLimit` 限帧，仅关闭垂直同步时生效。`WaitUntil` 在剩余时间大于 `2 ms` 时调用 `Thread.Sleep((int)(remaining - 1.5))`，最后 `2 ms` 使用 `Thread.SpinWait(1)`。计时和等待均不进入核心库。
+
+## 运行时配置与控制
+
+`Build` 复制三个选项对象。`Hosting/FramePacing.cs` 集中校验初始与运行时的目标帧率、失焦帧率、垂直同步与失焦行为。`SalixContext` 保存游戏请求值；每个运行帧在事件泵之前按值复制到会话，失焦暂停判断、`Present` 和驱动器读取的 `FrameRateLimit` 使用同一帧配置。模拟步长、累积时间与固定输入窗口不随显示策略重置。
+
+`SalixApplication.RequestExit()` 在帧间通过游戏的 `Exit()` 提交退出请求，暂停时同样有效，不直接销毁资源。游戏从 `Context.IsSuspended` 读取会话暂停状态，窗口最小化或失焦不修改该状态。
 
 ## 双输入窗口
 

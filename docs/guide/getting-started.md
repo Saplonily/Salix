@@ -56,53 +56,33 @@ internal static class Program
 
 `SalixDesktop.CreateBuilder()` 在 Windows 上默认选择 Win32 + DirectX 11，在 Linux 上选择 X11 + OpenGL 3.3。可通过环境变量 `SALIX_GRAPHICS=OpenGL33` 切换图形后端，或通过 `SALIX_HEADLESS=1` 启用无窗口模式。显式传入自定义后端的方法见 [平台与后端](../modules/backends.md)。
 
-## 实现 `IGameApplication`
+## 编写 `Game`
 
-`SalixApplication` 管理窗口、图形设备、输入与主循环；应用通过实现 `IGameApplication` 的六个回调参与生命周期。
+继承 `Game`，只重写需要的回调。宿主负责管理窗口、图形设备和输入，游戏从 `OnLoad` 开始就能直接使用这些属性。下面的游戏每帧清屏，按 `Esc` 退出。
 
 ```csharp
 using Salix;
 
-internal sealed class MyGame : IGameApplication
+internal sealed class MyGame : Game
 {
-    public void OnLoad(SalixContext context)
+    protected override void OnUpdate(in FrameTime frameTime)
     {
-    }
-
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime)
-    {
-    }
-
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
-    {
-        if (context.FrameInput.IsKeyPressed(KeyCode.Escape))
+        if (FrameInput.IsKeyPressed(KeyCode.Escape))
         {
-            context.Exit();
+            Exit();
         }
     }
 
-    public void OnRender(SalixContext context, in FrameTime frameTime)
+    protected override void OnRender(in FrameTime frameTime)
     {
-        int width = context.Window.ClientWidth;
-        int height = context.Window.ClientHeight;
-        if (width <= 0 || height <= 0)
-        {
-            return;
-        }
+        int width = Window.ClientWidth;
+        int height = Window.ClientHeight;
 
-        RenderingDevice device = context.RenderingDevice;
+        RenderingDevice device = RenderingDevice;
         long drawList = device.DrawListBeginForScreen(0, new ClearColor(0.05f, 0.07f, 0.09f, 1.0f));
         device.DrawListSetViewport(drawList, 0, 0, width, height);
         // 在此处记录绘制命令
         device.DrawListEnd();
-    }
-
-    public void OnResize(SalixContext context, int width, int height)
-    {
-    }
-
-    public void OnUnload(SalixContext context)
-    {
     }
 }
 ```
@@ -110,7 +90,7 @@ internal sealed class MyGame : IGameApplication
 几点基本约定：
 
 - 宿主在 `OnRender` 返回后执行 `Present`，应用不自行呈现。
-- 窗口刚创建或最小化时客户区宽高可能为 `0`，`OnRender` 应提前返回。
+- 宿主仅在客户区宽高均为正时调用 `OnRender`。
 - 即使 `OnLoad` 中途抛出异常，`OnUnload` 仍会被调用，资源字段建议使用可空类型并配合 `?.Dispose()`。
 
 ## 第一个 2D 画面
@@ -122,32 +102,28 @@ using System.Numerics;
 using Salix;
 using Salix.Rendering;
 
-internal sealed class MyGame : IGameApplication
+internal sealed class MyGame : Game
 {
     private Renderer2D? _renderer;
 
-    public void OnLoad(SalixContext context)
+    protected override void OnLoad()
     {
-        _renderer = new Renderer2D(context.RenderingDevice);
+        _renderer = new Renderer2D(RenderingDevice);
     }
 
-    public void OnFixedUpdate(SalixContext context, in FrameTime frameTime)
+    protected override void OnUpdate(in FrameTime frameTime)
     {
-    }
-
-    public void OnUpdate(SalixContext context, in FrameTime frameTime)
-    {
-        if (context.FrameInput.IsKeyPressed(KeyCode.Escape))
+        if (FrameInput.IsKeyPressed(KeyCode.Escape))
         {
-            context.Exit();
+            Exit();
         }
     }
 
-    public void OnRender(SalixContext context, in FrameTime frameTime)
+    protected override void OnRender(in FrameTime frameTime)
     {
-        int width = context.Window.ClientWidth;
-        int height = context.Window.ClientHeight;
-        if (width <= 0 || height <= 0 || _renderer is null)
+        int width = Window.ClientWidth;
+        int height = Window.ClientHeight;
+        if (_renderer is null)
         {
             return;
         }
@@ -158,11 +134,7 @@ internal sealed class MyGame : IGameApplication
         canvas.Rectangle(new Vector2(80, 80), new Vector2(120, 80), new Vector4(0.2f, 0.8f, 1, 1));
     }
 
-    public void OnResize(SalixContext context, int width, int height)
-    {
-    }
-
-    public void OnUnload(SalixContext context)
+    protected override void OnUnload()
     {
         _renderer?.Dispose();
     }

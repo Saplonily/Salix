@@ -322,18 +322,16 @@ public sealed class InputTests
         void Observe(string stage, Input input)
             => observations.Add((stage, input.IsKeyDown(KeyCode.Space), input.IsKeyPressed(KeyCode.Space)));
 
-        harness.Game.FixedUpdateAction = _ => Observe("FixedUpdate", harness.Game.Context!.Input);
+        harness.Game.FixedUpdateAction = _ => Observe("FixedUpdate", harness.Game.Input);
         harness.Game.UpdateAction = (context, _) => Observe("Update", context.Input);
         harness.Game.RenderAction = (context, _) => Observe("Render", context.Input);
 
-        harness.Run(2, (sink, frame) =>
+        harness.Tick(2, 0.04, (sink, frame) =>
         {
             if (frame == 0)
             {
                 sink.OnKeyEvent(KeyCode.Space, true, false);
             }
-
-            Thread.Sleep(40);
         });
 
         CollectionAssert.AreEqual(

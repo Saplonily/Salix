@@ -4,15 +4,50 @@ namespace Salix;
 public sealed class SalixContext
 {
     private readonly Input? _fixedInput;
+    private FramePacing _pacing;
 
-    internal SalixContext(IPlatformWindow window, RenderingDevice renderingDevice, Input input, Input? fixedInput)
+    internal SalixContext(IPlatformWindow window, RenderingDevice renderingDevice, Input input, Input? fixedInput,
+        double fixedUpdateRate, FramePacing pacing)
     {
         Window = window;
         RenderingDevice = renderingDevice;
         Input = input;
         FrameInput = new InputContext(input);
         _fixedInput = fixedInput;
+        FixedUpdateRate = fixedUpdateRate;
+        _pacing = pacing;
     }
+
+    internal FramePacing RequestedPacing => _pacing;
+
+    /// <summary>Requested software limit in FPS. Zero disables it. Changes take effect at the next frame boundary.</summary>
+    public double TargetFrameRate
+    {
+        get => _pacing.TargetFrameRate;
+        set => _pacing.TargetFrameRate = value;
+    }
+
+    /// <summary>Requested presentation mode from the next frame onward. VSync suppresses software pacing.</summary>
+    public VerticalSyncMode VerticalSync
+    {
+        get => _pacing.VerticalSync;
+        set => _pacing.VerticalSync = value;
+    }
+
+    public UnfocusedThrottleMode UnfocusedMode
+    {
+        get => _pacing.UnfocusedMode;
+        set => _pacing.UnfocusedMode = value;
+    }
+
+    public double UnfocusedFrameRate
+    {
+        get => _pacing.UnfocusedFrameRate;
+        set => _pacing.UnfocusedFrameRate = value;
+    }
+
+    /// <summary>Simulation rate in Hz for this session, or zero if fixed updates are disabled.</summary>
+    public double FixedUpdateRate { get; }
 
     public IPlatformWindow Window { get; }
 
@@ -30,8 +65,10 @@ public sealed class SalixContext
     /// <summary>Clears transient fixed-step input, preserving held controls, pointer position and the entire frame input.</summary>
     public void DiscardPendingFixedInput() => _fixedInput?.ResetTransientState();
 
+    public bool IsSuspended { get; internal set; }
+
     public bool ExitRequested { get; private set; }
 
-    /// <summary>Requests an exit at the start of the next main-loop iteration.</summary>
+    /// <summary>Requests an exit without interrupting the current frame.</summary>
     public void Exit() => ExitRequested = true;
 }

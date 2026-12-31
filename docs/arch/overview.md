@@ -19,7 +19,7 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | 层 | 程序集 | 边界约束 |
 | --- | --- | --- |
 | 核心 | `Salix` | 宿主、输入、平台/图形 SPI、`RenderingDevice` 门面；零文件 IO、零解码、零反射序列化 |
-| 桌面入口 | `Salix.Desktop` | 静态引用核心与内置后端，按 OS 分支选择默认实现以支持裁剪与 AOT |
+| 桌面入口 | `Salix.Desktop` | 阻塞帧驱动、计时与限帧；静态引用核心与内置后端，按 OS 分支选择默认实现以支持裁剪与 AOT |
 | 平台 | `Salix.Platform.Win32`、`Linux`、`Dummy` | 单向引用 `Salix` |
 | 图形 | `Salix.Graphics.OpenGL33`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
 | 资源 | `Salix.Resource`、`Salix.Resource.Basics` | `Salix.Resource` 仅额外引用 `Salix`（共享 `DataFormat` 等纯数据）；基础源与解码器位于 `Basics` |
@@ -35,13 +35,13 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 
 ## 启动、运行与销毁
 
-`SalixApplicationBuilder.Build()` → `SalixApplication.Run(IGameApplication)`：
+`SalixApplicationBuilder.Build()` → `Start(Game)` → `Tick(deltaSeconds)` → `Dispose()`。桌面项目可用 `Salix.Desktop` 提供的 `Run` 扩展方法驱动整个会话。
 
 1. **装配**：`SalixDesktop.CreateBuilder()` 按环境变量与 OS 选择实例，或在 `SalixApplicationBuilder.Create()` 上显式调用 `UsePlatform` / `UseGraphics`。`Build()` 校验两个后端均已设置后将所有权移交宿主。
 2. **初始化**：`IPlatformBackend.Initialize()` → `CreateWindow` → `IGraphicsBackend.Initialize` 返回 `RenderingDevice` → 构造 `SalixContext`。
-3. **加载**：执行 `OnLoad(context)` → `StartVisible` 为真时显示窗口 → Windows 上调用 `timeBeginPeriod(1)` 提升计时器精度。
-4. **主循环**：见 [核心库 `Salix`](core.md#帧循环)。
-5. **销毁**：`OnUnload` → `IGraphicsBackend.Dispose()` → `IPlatformWindow.Dispose()` → `IPlatformBackend.Dispose()`。主循环抛出的原始异常在资源释放完毕后重抛，不会被 `OnUnload` 中的异常覆盖。
+3. **加载**：绑定 `Game.Context` → 执行 `OnLoad()` → `StartVisible` 为真时显示窗口。
+4. **运行**：驱动器传入帧间隔，核心负责单帧执行与呈现。暂停与恢复不重新加载游戏，见 [核心库 `Salix`](core.md#帧循环)。
+5. **销毁**：`OnUnload` → 解除上下文绑定 → `IGraphicsBackend.Dispose()` → `IPlatformWindow.Dispose()` → `IPlatformBackend.Dispose()`。各阶段依次尝试，不覆盖首个异常。
 
 ## 桌面后端选择
 
