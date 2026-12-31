@@ -28,10 +28,7 @@ internal sealed unsafe class Shader2DReflection
         }
         try
         {
-            if (!vertex.IsEmpty)
-            {
-                new Shader2DReflection(context, vertex).ValidateInterface(vertex: true);
-            }
+            new Shader2DReflection(context, vertex).ValidateInterface(vertex: true);
             Shader2DReflection shader = new(context, fragment);
             shader.ValidateInterface(vertex: false);
             Shader2DLayout layout = new();

@@ -32,9 +32,7 @@ public sealed class GraphicsResourceTests
         FakeRenderingDeviceBackend backend = new();
         RenderingDevice device = new(backend);
 
-        using Shader vertexShader = new(device, ShaderStage.Vertex, "void main(){}"u8);
-        using Shader fragmentShader = new(device, ShaderStage.Fragment, "void main(){}"u8);
-        using ShaderProgram program = new(device, vertexShader, fragmentShader);
+        using ShaderProgram program = new(device, ShaderCode.FromSpirv([1, 2, 3, 4]), ShaderCode.FromSpirv([5, 6, 7, 8]));
         using Texture2D texture = new(device, TextureFormat.ColorAttachment(2, 2));
         using VertexBuffer vertexBuffer = new(device, 96);
         using IndexBuffer indexBuffer = new(device, 12);
@@ -48,8 +46,6 @@ public sealed class GraphicsResourceTests
 
         GraphicsResource[] resources =
         [
-            vertexShader,
-            fragmentShader,
             program,
             texture,
             vertexBuffer,

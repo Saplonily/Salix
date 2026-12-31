@@ -17,6 +17,8 @@ internal static class SR
 
     internal static string BlobEscapesRoot(string path) => Format(nameof(BlobEscapesRoot), path);
 
+    internal static string ShaderProgramInvalid => Get(nameof(ShaderProgramInvalid));
+
     internal static string EmptyImageData => Get(nameof(EmptyImageData));
 
     internal static string ImageDecodeFailed(string reason) => Format(nameof(ImageDecodeFailed), reason);

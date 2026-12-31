@@ -102,18 +102,8 @@ internal sealed class DummyRenderingDeviceBackend : IRenderingDeviceBackend, IDi
     public ResourceId SamplerCreate(in SamplerState state)
         => _resources.Add(new DummySamplerResource());
 
-    public ResourceId ShaderCreateFromSpirv(ShaderStage stage, ReadOnlySpan<byte> spirv, string entryPoint)
-        => _resources.Add(new DummyShaderResource { Stage = stage });
-
-    public ResourceId ShaderProgramCreate(ResourceId vertexShader, ResourceId fragmentShader)
-    {
-        if (Get<DummyShaderResource>(vertexShader).Stage != ShaderStage.Vertex ||
-            Get<DummyShaderResource>(fragmentShader).Stage != ShaderStage.Fragment)
-        {
-            throw new SalixBackendException(SR.ShaderStageMismatch);
-        }
-        return _resources.Add(new DummyShaderProgramResource());
-    }
+    public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
+        => _resources.Add(new DummyShaderProgramResource());
 
     public ResourceId UniformSetCreate(ReadOnlySpan<BackendUniform> uniforms, ResourceId shaderProgram, uint setIndex)
     {

@@ -20,5 +20,5 @@
 
 - `BitmapFont.Layout` 在 `Measure`、即时 `Text`、`TextPen` 与 `TextLayout` 间共享标量推进规则（缺字回退 `?`、字偶距、CR/LF/CRLF）。
 - `TextureAtlasExtensions` 将图集条目转换为借用式 `TextureRegion`，嵌套 `Subregion` 直接合成绝对源矩形。
-- `UseRendering2D` 组合 `UseGraphics`、`UseSpriteSets`、`UseBitmapFonts` 与 `UseShaders2D`。`Shader2DLoader` 读取 `.shader2d` 参数布局并链接程序（省略顶点阶段时使用内嵌精灵顶点着色器）。
+- `UseRendering2D` 组合 `UseGraphics`、`UseSpriteSets`、`UseBitmapFonts` 与 `UseShaders2D`。`Shader2DLoader` 读取 `.shader2d` 参数布局，再将其中的完整程序交给 `ShaderProgramLoader`。`Renderer2D` 的内置精灵程序也使用这条加载路径。
 - 颜色约定：公开 tint 与清除色为直通线性 RGBA，写入顶点或清除前乘以有效 Alpha；纹理与字体覆盖率在加载期预乘。

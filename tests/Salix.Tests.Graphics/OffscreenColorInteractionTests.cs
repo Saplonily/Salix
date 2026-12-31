@@ -19,10 +19,8 @@ public sealed class OffscreenColorInteractionTests
         using Texture2D linear = OffscreenDraw.Attachment(device, Width, Height);
         using Texture2D srgb = OffscreenDraw.Attachment(device, Width, Height, DataFormat.R8G8B8A8Srgb);
         using Framebuffer framebuffer = new(device, [linear, srgb]);
-        using Shader vertex = new(device, ShaderStage.Vertex,
-            SpirvCompiler.Compile(VertexSource.Hlsl, ShaderStage.Vertex));
-        using Shader fragment = new(device, ShaderStage.Fragment,
-            SpirvCompiler.Compile(BlendFragment.Hlsl, ShaderStage.Fragment));
+        ShaderCode vertex = SpirvCompiler.Vertex(VertexSource.Hlsl);
+        ShaderCode fragment = SpirvCompiler.Fragment(BlendFragment.Hlsl);
         using ShaderProgram program = new(device, vertex, fragment);
         VertexFormat vertexFormat = new(new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32B32Float, 0, 12));
         ReadOnlySpan<byte> vertexData = MemoryMarshal.AsBytes(OversizedTriangle);

@@ -23,8 +23,6 @@ internal static class SR
 
     internal static string DrawListAlreadyActive => Get(nameof(DrawListAlreadyActive));
 
-    internal static string ShaderStageMismatch => Get(nameof(ShaderStageMismatch));
-
     internal static string DrawListNotRecording(object drawListId)
         => Format(nameof(DrawListNotRecording), drawListId);
 

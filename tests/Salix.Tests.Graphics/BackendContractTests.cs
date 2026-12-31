@@ -124,12 +124,13 @@ public sealed class BackendContractTests
         using BackendSession session = BackendSession.Start(backendName, Width, Height);
         RenderingDevice device = session.Device;
 
-        using Shader vertex = new(device, ShaderStage.Vertex, SpirvCompiler.Compile(VertexHlsl, ShaderStage.Vertex));
-        using Shader fragment = new(device, ShaderStage.Fragment, SpirvCompiler.Compile(FragmentHlsl, ShaderStage.Fragment));
-
         Assert.ThrowsExactly<SalixBackendException>(() =>
         {
-            using ShaderProgram program = new(device, fragment, vertex);
+            using ShaderProgram program = new(device, SpirvCompiler.Fragment(FragmentHlsl), SpirvCompiler.Fragment(FragmentHlsl));
+        });
+        Assert.ThrowsExactly<SalixBackendException>(() =>
+        {
+            using ShaderProgram program = new(device, SpirvCompiler.Vertex(VertexHlsl), SpirvCompiler.Vertex(VertexHlsl));
         });
     }
 
@@ -140,8 +141,8 @@ public sealed class BackendContractTests
         using BackendSession session = BackendSession.Start(backendName, Width, Height);
         RenderingDevice device = session.Device;
 
-        using Shader vertex = new(device, ShaderStage.Vertex, SpirvCompiler.Compile(VertexHlsl, ShaderStage.Vertex));
-        using Shader fragment = new(device, ShaderStage.Fragment, SpirvCompiler.Compile(FragmentHlsl, ShaderStage.Fragment));
+        ShaderCode vertex = SpirvCompiler.Vertex(VertexHlsl);
+        ShaderCode fragment = SpirvCompiler.Fragment(FragmentHlsl);
         using ShaderProgram program = new(device, vertex, fragment);
         using UniformSet set = new(device, [], program, setIndex: 0);
 

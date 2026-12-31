@@ -11,7 +11,7 @@ public static class GraphicsContentExtensions
         PngImageDecoder decoder = new();
         return config.AddLoader(source, new Texture2DLoader(device, decoder).Load)
             .AddLoader(source.AtlasParts(), new TextureAtlasLoader(device, decoder).Load)
-            .AddLoader(source.ShaderStages(), new ShaderProgramLoader(device).Load);
+            .AddLoader(source.MapKeys(static (string key) => key + ".shader"), new ShaderProgramLoader(device).Load);
     }
 
     /// <summary>Uses the image path as the atlas key and a matching .txt file for its regions.</summary>
@@ -20,15 +20,6 @@ public static class GraphicsContentExtensions
         {
             AtlasPart.Image => part.Key,
             AtlasPart.Regions => Path.ChangeExtension(part.Key, ".txt"),
-            _ => throw new ArgumentOutOfRangeException(nameof(part))
-        });
-
-    /// <summary>Maps a program name to its _vs.spv and _ps.spv stages.</summary>
-    public static IBlobSource<(string Key, ShaderStage Stage)> ShaderStages(this IBlobSource<string> source)
-        => source.MapKeys(static ((string Key, ShaderStage Stage) part) => part.Stage switch
-        {
-            ShaderStage.Vertex => part.Key + "_vs.spv",
-            ShaderStage.Fragment => part.Key + "_ps.spv",
             _ => throw new ArgumentOutOfRangeException(nameof(part))
         });
 }

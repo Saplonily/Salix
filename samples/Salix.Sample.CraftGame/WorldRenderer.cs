@@ -32,7 +32,7 @@ internal sealed class WorldRenderer : IDisposable
     public WorldRenderer(RenderingDevice device, Texture2D tiles)
     {
         _device = device;
-        _program = new ShaderProgramLoader(device).Load("world", Shaders.ShaderStages());
+        _program = new ShaderProgramLoader(device).Load("world.shader", Shaders);
         try
         {
             _vertexFormat = new VertexFormat(

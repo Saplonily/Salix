@@ -17,7 +17,7 @@
   <data name="AudioLoadModeUnknown" xml:space="preserve"><value>Unknown audioClip loadMode '{0}'. Use decoded, compressed or streaming.</value></data>
   <data name="BuildCacheInvalid" xml:space="preserve"><value>Invalid cache '{0}'.</value></data>
   <data name="BuildJobFailed" xml:space="preserve"><value>Building '{0}': {1}</value></data>
-  <data name="DxcCompilationFailed" xml:space="preserve"><value>dxc failed for '{0}': {1}</value></data>
+  <data name="DxcCompilationFailed" xml:space="preserve"><value>dxc failed for '{0}' ({1}, entry '{2}'): {3}</value></data>
   <data name="DxcStartFailed" xml:space="preserve"><value>Failed to start dxc.</value></data>
   <data name="FontAtlasBudgetExceeded" xml:space="preserve"><value>Font bitmaps exceed the atlas budget at {0}; reduce the size or select fewer glyphs.</value></data>
   <data name="FontCharacterFileInvalid" xml:space="preserve"><value>Expected a UTF-8 character file, got '{0}'.</value></data>
@@ -69,7 +69,6 @@
   <data name="Shader2DTexturesInvalid" xml:space="preserve"><value>Use matching Texture2D and SamplerState pairs: t0/s0 for the sprite and consecutive t1/s1 through t15/s15 for extra textures.</value></data>
   <data name="Shader2DUnsupportedResource" xml:space="preserve"><value>{0} shader does not support resources of type {1} in shader2D.</value></data>
   <data name="Shader2DVertexPosition" xml:space="preserve"><value>The sprite vertex shader must output SV_Position and cannot use other built-ins.</value></data>
-  <data name="ShaderStageUnknown" xml:space="preserve"><value>Unknown shader stage '{0}'. Use Vertex or Fragment.</value></data>
   <data name="SpriteRegionInvalidOrDuplicate" xml:space="preserve"><value>Invalid or duplicate region '{0}'.</value></data>
   <data name="UnicodeRangeCountExceeded" xml:space="preserve"><value>Select at most {0} Unicode scalars per atlas.</value></data>
   <data name="UnicodeRangeExpected" xml:space="preserve"><value>Expected a Unicode range.</value></data>

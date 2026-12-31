@@ -34,8 +34,7 @@ GPU 资源通过构造函数创建，首参数统一为 `device`：
 | `VertexArray` | `new VertexArray(device, vertexCount, vertexFormat, buffers, offsets)` | 组合顶点格式与缓冲 |
 | `IndexArray` | `new IndexArray(device, indexBuffer, offsetInBytes, indexCount)` | 指向 `IndexBuffer` 的子区间 |
 | `Sampler` | `new Sampler(device, state)` | 采样器状态 |
-| `Shader` | `new Shader(device, stage, spirv, entryPoint)` | 接收 SPIR-V 字节码 |
-| `ShaderProgram` | `new ShaderProgram(device, vertexShader, fragmentShader)` | 链接后可释放两个 `Shader` |
+| `ShaderProgram` | `new ShaderProgram(device, vertex, fragment)` | 按顺序传入顶点与片元两份 `ShaderCode` |
 | `UniformSet` | `new UniformSet(device, uniforms, program, setIndex)` | 绑定 Uniform 缓冲、纹理与采样器 |
 | `Framebuffer` | `new Framebuffer(device, textures, formatOverride)` | 离屏帧缓冲 |
 | `RenderPipeline` | `new RenderPipeline(device, program, outputFormat, vertexFormat, primitive, ...)` | 固化管线状态 |
@@ -74,7 +73,15 @@ new VertexAttribute(Location: 0, SemanticName: "POSITION", SemanticIndex: 0,
 - `Frequency = VertexFrequency.Instance` 的属性取自 `vertexBuffers[1]` 并按实例步进。
 - 无顶点输入的程序化绘制可传入 `new VertexFormat()`。
 
-两个后端接收同一份 SPIR-V 字节码（构建期由 `dxc -fvk-use-gl-layout` 编译自 HLSL，保持 `std140` 布局），运行时分别转译为 HLSL 和 GLSL 330。
+从[资源管线](resources.md#支持的资源类型)加载程序时使用 `content.Load<ShaderProgram>("world")`。已有 SPIR-V 字节码时，可以直接创建程序，两个阶段的入口名分别指定，默认均为 `main`：
+
+```csharp
+ShaderCode vertex = ShaderCode.FromSpirv(vertexBytes, "Vertex");
+ShaderCode fragment = ShaderCode.FromSpirv(fragmentBytes, "Pixel");
+using ShaderProgram program = new(device, vertex, fragment);
+```
+
+`ShaderCode` 借用调用方的字节，不需要释放。构造 `ShaderProgram` 返回后即可复用或释放输入内存。DirectX 11 和 OpenGL 3.3 接收相同的 SPIR-V，分别转译为 HLSL 和 GLSL 330。
 
 `UniformSet` 绑定约定：
 

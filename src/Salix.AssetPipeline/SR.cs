@@ -19,7 +19,8 @@ internal static class SR
     internal static string AudioLoadModeUnknown(string mode) => Format(nameof(AudioLoadModeUnknown), mode);
     internal static string BuildCacheInvalid(string path) => Format(nameof(BuildCacheInvalid), path);
     internal static string BuildJobFailed(string id, string message) => Format(nameof(BuildJobFailed), id, message);
-    internal static string DxcCompilationFailed(string source, string output) => Format(nameof(DxcCompilationFailed), source, output);
+    internal static string DxcCompilationFailed(string source, string profile, string entryPoint, string output)
+        => Format(nameof(DxcCompilationFailed), source, profile, entryPoint, output);
     internal static string DxcStartFailed => Format(nameof(DxcStartFailed));
     internal static string FontAtlasBudgetExceeded(string glyph) => Format(nameof(FontAtlasBudgetExceeded), glyph);
     internal static string FontCharacterFileInvalid(string path) => Format(nameof(FontCharacterFileInvalid), path);
@@ -71,7 +72,6 @@ internal static class SR
     internal static string Shader2DTexturesInvalid => Format(nameof(Shader2DTexturesInvalid));
     internal static string Shader2DUnsupportedResource(string stage, string type) => Format(nameof(Shader2DUnsupportedResource), stage, type);
     internal static string Shader2DVertexPosition => Format(nameof(Shader2DVertexPosition));
-    internal static string ShaderStageUnknown(string stage) => Format(nameof(ShaderStageUnknown), stage);
     internal static string SpriteRegionInvalidOrDuplicate(string name) => Format(nameof(SpriteRegionInvalidOrDuplicate), name);
     internal static string UnicodeRangeCountExceeded(int maximum) => Format(nameof(UnicodeRangeCountExceeded), maximum);
     internal static string UnicodeRangeExpected => Format(nameof(UnicodeRangeExpected));

@@ -42,9 +42,6 @@
   <data name="SpirvEntryPointNotFound" xml:space="preserve">
     <value>The SPIR-V module has no entry point named '{0}' for the {1} stage.</value>
   </data>
-  <data name="ShaderStageMismatch" xml:space="preserve">
-    <value>Shader {0} was created for stage {1}, but the shader program slot expects {2}.</value>
-  </data>
   <data name="UniformSetIndexMismatch" xml:space="preserve">
     <value>The uniform set was created with set index {0} but is bound to set index {1}.</value>
   </data>

@@ -1,11 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Silk.NET.Core.Native;
-using Silk.NET.Direct3D.Compilers;
 using Silk.NET.Direct3D11;
-using Silk.NET.Maths;
-using DxgiFormat = Silk.NET.DXGI.Format;
-using DxgiSampleDesc = Silk.NET.DXGI.SampleDesc;
+using ExecutionModel = Silk.NET.SPIRV.ExecutionModel;
 
 namespace Salix.Graphics.DirectX11;
 
@@ -33,29 +30,31 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
         return _resources.Add(new DirectX11SamplerResource { Sampler = sampler });
     }
 
-    public ResourceId ShaderCreateFromSpirv(ShaderStage stage, ReadOnlySpan<byte> spirv, string entryPoint)
+    public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
     {
-        // Vertex shaders are compiled lazily at pipeline creation, when the vertex format (and therefore the
-        // semantic remap) is known. Fragment shaders have no vertex inputs, so they compile immediately.
-        if (stage == ShaderStage.Vertex)
+        // Validate both stages now. Pipelines with vertex attributes need a semantic remap later.
+        byte[] vertexBytecode = CompileSpirvToBytecode(ExecutionModel.Vertex, vertex.Code, vertex.EntryPoint, []);
+        byte[] pixelBytecode = CompileSpirvToBytecode(ExecutionModel.Fragment, fragment.Code, fragment.EntryPoint, []);
+        DirectX11ShaderProgramResource program = new()
         {
-            return _resources.Add(new DirectX11ShaderResource
-            {
-                Stage = stage,
-                Spirv = spirv.ToArray(),
-                EntryPoint = entryPoint
-            });
+            VertexShaderBytecode = vertexBytecode,
+            VertexSpirv = vertex.Code.ToArray(),
+            VertexEntryPoint = vertex.EntryPoint
+        };
+        ComPtr<ID3D11PixelShader> pixelShader = default;
+        fixed (byte* pointer = pixelBytecode)
+        {
+            SilkMarshal.ThrowHResult(_device->CreatePixelShader(pointer, (nuint)pixelBytecode.Length, null, pixelShader.GetAddressOf()));
         }
-
-        byte[] bytecode = CompileSpirvToBytecode(stage, spirv, entryPoint, []);
-        return CreateShader(stage, bytecode, spirv.ToArray(), entryPoint);
+        program.PixelShader = pixelShader;
+        return _resources.Add(program);
     }
 
-    private byte[] CompileSpirvToBytecode(ShaderStage stage, ReadOnlySpan<byte> spirv, string entryPoint, ReadOnlySpan<VertexAttribute> vertexAttributes)
+    private byte[] CompileSpirvToBytecode(ExecutionModel stage, ReadOnlySpan<byte> spirv, string entryPoint, ReadOnlySpan<VertexAttribute> vertexAttributes)
     {
         string source = SpirvTranspiler.TranspileToHlsl(spirv, stage, entryPoint, vertexAttributes);
         byte[] sourceBytes = Encoding.UTF8.GetBytes(source);
-        string profile = stage == ShaderStage.Vertex ? "vs_5_0" : "ps_5_0";
+        string profile = stage == ExecutionModel.Vertex ? "vs_5_0" : "ps_5_0";
 
         ComPtr<ID3D10Blob> shaderBlob = default;
         ComPtr<ID3D10Blob> errorBlob = default;
@@ -87,7 +86,7 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
             shaderBlob.Dispose();
             errorBlob.Dispose();
 
-            throw new SalixBackendException(stage == ShaderStage.Vertex
+            throw new SalixBackendException(stage == ExecutionModel.Vertex
                 ? SR.VertexShaderCompilationFailed(log)
                 : SR.PixelShaderCompilationFailed(log));
         }
@@ -100,104 +99,12 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
         return bytecode;
     }
 
-    public ResourceId ShaderProgramCreate(ResourceId vertexShader, ResourceId fragmentShader)
-    {
-        DirectX11ShaderResource vertex = Get<DirectX11ShaderResource>(vertexShader);
-        DirectX11ShaderResource fragment = Get<DirectX11ShaderResource>(fragmentShader);
-
-        if (vertex.Stage != ShaderStage.Vertex)
-        {
-            throw new SalixBackendException(SR.ShaderStageMismatch(vertexShader, vertex.Stage, ShaderStage.Vertex));
-        }
-
-        if (fragment.Stage != ShaderStage.Fragment)
-        {
-            throw new SalixBackendException(SR.ShaderStageMismatch(fragmentShader, fragment.Stage, ShaderStage.Fragment));
-        }
-
-        ComPtr<ID3D11VertexShader> programVertexShader = default;
-        ComPtr<ID3D11PixelShader> programPixelShader = default;
-
-        byte[] vertexBytecode = vertex.Bytecode;
-        if (vertexBytecode.Length == 0 && vertex.Spirv.Length > 0)
-        {
-            // Placeholder compile without a semantic remap; pipelines recompile with the real vertex format.
-            vertexBytecode = CompileSpirvToBytecode(ShaderStage.Vertex, vertex.Spirv, vertex.EntryPoint, []);
-        }
-
-        fixed (byte* bytecodePointer = vertexBytecode)
-        {
-            SilkMarshal.ThrowHResult(_device->CreateVertexShader(
-                bytecodePointer,
-                (nuint)vertexBytecode.Length,
-                null,
-                programVertexShader.GetAddressOf()));
-        }
-
-        fixed (byte* fragmentBytecode = fragment.Bytecode)
-        {
-            SilkMarshal.ThrowHResult(_device->CreatePixelShader(
-                fragmentBytecode,
-                (nuint)fragment.Bytecode.Length,
-                null,
-                programPixelShader.GetAddressOf()));
-        }
-
-        // The program owns its own shader objects: callers may release the Shader resources right after linking,
-        // and a bound pipeline must keep working after that.
-        return _resources.Add(new DirectX11ShaderProgramResource
-        {
-            VertexShader = programVertexShader,
-            PixelShader = programPixelShader,
-            VertexShaderBytecode = vertexBytecode,
-            VertexSpirv = vertex.Spirv,
-            VertexEntryPoint = vertex.EntryPoint
-        });
-    }
-
     public ResourceId UniformSetCreate(ReadOnlySpan<BackendUniform> uniforms, ResourceId shaderProgram, uint setIndex)
     {
         Get<DirectX11ShaderProgramResource>(shaderProgram);
 
         return _resources.Add(new DirectX11UniformSetResource { Uniforms = uniforms.ToArray(), SetIndex = setIndex });
     }
-
-    private ResourceId CreateShader(ShaderStage stage, byte[] bytecode, byte[] spirv, string entryPoint)
-    {
-        ComPtr<ID3D11VertexShader> vertexShader = default;
-        ComPtr<ID3D11PixelShader> pixelShader = default;
-
-        fixed (byte* pointer = bytecode)
-        {
-            if (stage == ShaderStage.Vertex)
-            {
-                SilkMarshal.ThrowHResult(_device->CreateVertexShader(
-                    pointer,
-                    (nuint)bytecode.Length,
-                    null,
-                    vertexShader.GetAddressOf()));
-            }
-            else
-            {
-                SilkMarshal.ThrowHResult(_device->CreatePixelShader(
-                    pointer,
-                    (nuint)bytecode.Length,
-                    null,
-                    pixelShader.GetAddressOf()));
-            }
-        }
-
-        return _resources.Add(new DirectX11ShaderResource
-        {
-            Stage = stage,
-            Bytecode = bytecode,
-            Spirv = spirv,
-            EntryPoint = entryPoint,
-            VertexShader = vertexShader,
-            PixelShader = pixelShader
-        });
-    }
-
 
     private ComPtr<ID3D11InputLayout> CreateInputLayout(ReadOnlySpan<VertexAttribute> attributes, byte[] bytecode)
     {

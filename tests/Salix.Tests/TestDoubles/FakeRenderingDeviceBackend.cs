@@ -46,9 +46,7 @@ internal sealed class FakeRenderingDeviceBackend : IRenderingDeviceBackend
 
     public SamplerState? LastSampler { get; private set; }
 
-    public (ShaderStage Stage, byte[] Code, string EntryPoint)? LastShaderSpirv { get; private set; }
-
-    public (ResourceId Vertex, ResourceId Fragment)? LastShaderProgram { get; private set; }
+    public (byte[] Vertex, string VertexEntry, byte[] Fragment, string FragmentEntry)? LastShaderProgram { get; private set; }
 
     public (BackendUniform[] Uniforms, ResourceId ShaderProgram, uint SetIndex)? LastUniformSet { get; private set; }
 
@@ -135,15 +133,9 @@ internal sealed class FakeRenderingDeviceBackend : IRenderingDeviceBackend
         return NextResourceId();
     }
 
-    public ResourceId ShaderCreateFromSpirv(ShaderStage stage, ReadOnlySpan<byte> spirv, string entryPoint)
+    public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
     {
-        LastShaderSpirv = (stage, spirv.ToArray(), entryPoint);
-        return NextResourceId();
-    }
-
-    public ResourceId ShaderProgramCreate(ResourceId vertexShader, ResourceId fragmentShader)
-    {
-        LastShaderProgram = (vertexShader, fragmentShader);
+        LastShaderProgram = (vertex.Code.ToArray(), vertex.EntryPoint, fragment.Code.ToArray(), fragment.EntryPoint);
         return NextResourceId();
     }
 

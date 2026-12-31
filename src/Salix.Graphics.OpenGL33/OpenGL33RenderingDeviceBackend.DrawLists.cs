@@ -398,43 +398,27 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
     {
         if (!_srgbResolveProgram.IsValid)
         {
-            ResourceId vertex = CompileShader(ShaderStage.Vertex, PostProcessVertexShaderSource("""
+            _srgbResolveProgram = CreateProgram("""
                 #version 330 core
                 void main()
                 {
                     vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
                     gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
                 }
-                """));
-            try
-            {
-                ResourceId fragment = CompileShader(ShaderStage.Fragment, """
-                    #version 330 core
-                    uniform sampler2DMS sourceSamples;
-                    uniform int sampleCount;
-                    layout(location = 0) out vec4 color;
-                    void main()
-                    {
-                        ivec2 pixel = ivec2(gl_FragCoord.xy);
-                        vec4 sum = vec4(0.0);
-                        for (int i = 0; i < sampleCount; ++i)
-                            sum += texelFetch(sourceSamples, pixel, i);
-                        color = sum / float(sampleCount);
-                    }
-                    """);
-                try
+                """, """
+                #version 330 core
+                uniform sampler2DMS sourceSamples;
+                uniform int sampleCount;
+                layout(location = 0) out vec4 color;
+                void main()
                 {
-                    _srgbResolveProgram = ShaderProgramCreate(vertex, fragment);
+                    ivec2 pixel = ivec2(gl_FragCoord.xy);
+                    vec4 sum = vec4(0.0);
+                    for (int i = 0; i < sampleCount; ++i)
+                        sum += texelFetch(sourceSamples, pixel, i);
+                    color = sum / float(sampleCount);
                 }
-                finally
-                {
-                    FreeResource(fragment);
-                }
-            }
-            finally
-            {
-                FreeResource(vertex);
-            }
+                """, []);
 
             OpenGLShaderProgramResource program = Get<OpenGLShaderProgramResource>(_srgbResolveProgram);
             _srgbResolveSampleCountLocation = _gl.GetUniformLocation(program.Handle, "sampleCount");

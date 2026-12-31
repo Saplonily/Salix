@@ -12,13 +12,13 @@ internal static class SpirvCompiler
 {
     private static readonly ConcurrentDictionary<string, byte[]> Cache = new();
 
-    public static byte[] Compile(string hlsl, ShaderStage stage)
-    {
-        string key = stage + ":" + hlsl;
-        return Cache.GetOrAdd(key, _ => CompileUncached(hlsl, stage));
-    }
+    public static ShaderCode Vertex(string hlsl) => Compile(hlsl, "vs_6_0");
+    public static ShaderCode Fragment(string hlsl) => Compile(hlsl, "ps_6_0");
 
-    private static byte[] CompileUncached(string hlsl, ShaderStage stage)
+    private static ShaderCode Compile(string hlsl, string profile)
+        => ShaderCode.FromSpirv(Cache.GetOrAdd(profile + ":" + hlsl, _ => CompileUncached(hlsl, profile)));
+
+    private static byte[] CompileUncached(string hlsl, string profile)
     {
         string directory = Directory.CreateTempSubdirectory("salix-shader-").FullName;
         try
@@ -27,7 +27,6 @@ internal static class SpirvCompiler
             string outputPath = Path.Combine(directory, "shader.spv");
             File.WriteAllText(sourcePath, hlsl, Encoding.UTF8);
 
-            string profile = stage == ShaderStage.Vertex ? "vs_6_0" : "ps_6_0";
             var startInfo = new ProcessStartInfo("dxc")
             {
                 RedirectStandardOutput = true,
@@ -53,7 +52,7 @@ internal static class SpirvCompiler
 
             if (process.ExitCode != 0)
             {
-                throw new InvalidOperationException($"dxc failed for a {stage} test shader: {(stderr + stdout).Trim()}");
+                throw new InvalidOperationException($"dxc failed for a {profile} test shader: {(stderr + stdout).Trim()}");
             }
 
             return File.ReadAllBytes(outputPath);

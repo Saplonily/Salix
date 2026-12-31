@@ -59,7 +59,7 @@ var icons = source.MapKeys((int id) => $"icons/{id}.png");
 - **精灵集合**：`SpriteSet` 一次性加载集合的全部纹理，支持 `aliases` 别名（与原名共享实例）。
 - **纹理集**：`TextureAtlas` 读取 `<name>.png` 与同名 `.txt`（首行 `# salix-atlas v1`，每行 `<name> <x> <y> <w> <h>`），释放时同步释放纹理。
 - **位图字体**：`BitmapFontLoader` 读取 `<name>.png` 与 `<name>.font`，按 `R8G8B8A8Unorm` 预乘，上传后四个通道均为覆盖率。
-- **着色器**：`ShaderLoader` / `ShaderProgramLoader` 读取 SPIR-V 字节码（`.spv`）。`UseGraphics` 将键 `"sprite"` 映射到 `sprite_vs.spv` 与 `sprite_ps.spv`。`Shader2D` 从 `<name>.shader2d` 加载，参数布局在构建期已反射完成。
+- **着色器**：`UseGraphics` 将 `content.Load<ShaderProgram>("world")` 映射到 `world.shader`，文件包含顶点与片元代码及各自的入口名。直接调用 `ShaderProgramLoader.Load` 时传入完整的 Blob 键，也可用 `LoadFromBytes` 读取内存中的程序包。`Shader2D` 从 `<name>.shader2d` 加载完整程序和材质参数布局。
 
 单一资源类型的独立缓存可使用 `ResourceCache<TKey, TResource>`。
 
@@ -152,9 +152,8 @@ dotnet $tool build MyGame\Assets\assets.salix.json --profile development --outpu
 | `spriteSet` | PNG 匹配规则，可选 `aliases` | `K.sprites` + `K/原名.png`（`none`）或 `K.png`（`atlas`） |
 | `textureAtlas` | PNG 匹配规则，或 `regions` 显式映射 | `K.png` + `K.txt` |
 | `bitmapFont` | `source` 或多来源 `sources`、`pixelSize`、字符集合 | `K.png` + `K.font` |
-| `shader` | HLSL `source`、`stage`（`Vertex` / `Fragment`）、`entryPoint` | `K.spv` |
-| `shaderProgram` | `vertex` 与 `fragment`（可使用同一文件，各自指定入口） | `K_vs.spv` + `K_ps.spv` |
-| `shader2D` | 必填 `fragment`，可选 `vertex`（省略时使用内置精灵顶点着色器） | `K.shader2d`（含字节码与片元参数布局） |
+| `shaderProgram` | `vertex` 与 `fragment` 各指定 HLSL `source` 和可选的 `entryPoint`（默认 `main`，可共用源文件） | `K.shader` |
+| `shader2D` | 必填 `fragment`，可选 `vertex`（省略时在构建期加入内置精灵顶点着色器） | `K.shader2d`（完整程序与片元参数布局） |
 
 补充约束：
 

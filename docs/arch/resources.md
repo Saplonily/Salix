@@ -13,7 +13,9 @@
 
 ## `Salix.AssetPipeline` 与 MSBuild 集成
 
-`AssetProject` 解析 v1 JSON 清单，检测 `imports` 循环引用并按规范化路径去重；`AssetFiles` 使用 `Microsoft.Extensions.FileSystemGlobbing` 展开文件选择器。`AssetCompiler` 负责规划加工，`ShaderCompiler` 调用 `dxc` 编译 HLSL（`shader2D` 通过 SPIRV-Cross 反射片元 `b0` 与纹理/采样器绑定，打包为 `.shader2d`）。
+`AssetProject` 解析 v1 JSON 清单，检测 `imports` 循环引用并按规范化路径去重；`AssetFiles` 使用 `Microsoft.Extensions.FileSystemGlobbing` 展开文件选择器。`AssetCompiler` 负责规划加工。
+
+`ShaderProgramBuilder` 按程序跟踪两个阶段的源文件、入口和 `#include` 依赖，使用 `ShaderCompiler` 调用 `dxc` 编译 HLSL。`.shader`（`SSP1`）按顶点、片元顺序保存入口名和 SPIR-V。`shader2D` 未指定顶点阶段时使用管线自带的 `SpriteVertex.hlsl`；`.shader2d`（`S2D2`）在完整程序包前保存 SPIRV-Cross 反射出的材质参数布局和额外纹理名称。
 
 `AssetBuild` 在写入前检查产物路径冲突，按加工参数、工具程序集标识、源文件及 DXC 报告的依赖计算指纹。全部暂存成功后才写入交付目录；清理陈旧产物时仅删除先前记录且内容未被外部修改的文件。
 

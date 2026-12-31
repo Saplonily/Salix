@@ -307,7 +307,7 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
     {
         _context->IASetInputLayout(pipeline.InputLayout.Handle);
         _context->IASetPrimitiveTopology(pipeline.PrimitiveTopology);
-        _context->VSSetShader(pipeline.VertexShader, null, 0);
+        _context->VSSetShader(pipeline.VertexShader.Handle, null, 0);
         _context->PSSetShader(pipeline.PixelShader, null, 0);
         _context->RSSetState(pipeline.RasterizerState.Handle);
         _context->OMSetDepthStencilState(pipeline.DepthStencilState.Handle, drawList.StencilReference);

@@ -17,8 +17,8 @@ internal sealed class OffscreenDraw : IDisposable
         _device = device;
         _vertexFormat = new(new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32B32Float, 0, 12));
         ShaderSource fragment = fragmentSource ?? FragmentWhite;
-        using Shader vertex = new(device, ShaderStage.Vertex, SpirvCompiler.Compile(VertexSource.Hlsl, ShaderStage.Vertex));
-        using Shader pixel = new(device, ShaderStage.Fragment, SpirvCompiler.Compile(fragment.Hlsl, ShaderStage.Fragment));
+        ShaderCode vertex = SpirvCompiler.Vertex(VertexSource.Hlsl);
+        ShaderCode pixel = SpirvCompiler.Fragment(fragment.Hlsl);
         _program = Own(new ShaderProgram(device, vertex, pixel));
     }
 

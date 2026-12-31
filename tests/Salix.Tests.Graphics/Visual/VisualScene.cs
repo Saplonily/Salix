@@ -37,8 +37,8 @@ internal abstract class VisualScene : IDisposable
 
     protected ShaderProgram Program(RenderingDevice device, ShaderSource vertex, ShaderSource pixel)
     {
-        using Shader vertexShader = new(device, ShaderStage.Vertex, SpirvCompiler.Compile(vertex.Hlsl, ShaderStage.Vertex));
-        using Shader pixelShader = new(device, ShaderStage.Fragment, SpirvCompiler.Compile(pixel.Hlsl, ShaderStage.Fragment));
+        ShaderCode vertexShader = SpirvCompiler.Vertex(vertex.Hlsl);
+        ShaderCode pixelShader = SpirvCompiler.Fragment(pixel.Hlsl);
         return Track(new ShaderProgram(device, vertexShader, pixelShader));
     }
 

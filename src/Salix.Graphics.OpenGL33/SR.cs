@@ -33,9 +33,6 @@ internal static class SR
 
     internal static string TargetYSignUniformMissing => Get(nameof(TargetYSignUniformMissing));
 
-    internal static string ShaderStageMismatch(object shader, ShaderStage expected, ShaderStage actual)
-        => Format(nameof(ShaderStageMismatch), shader, expected, actual);
-
     internal static string ProgramLinkFailed(string log)
         => Format(nameof(ProgramLinkFailed), log);
 

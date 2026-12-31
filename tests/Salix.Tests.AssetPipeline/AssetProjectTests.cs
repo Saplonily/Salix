@@ -371,6 +371,31 @@ public sealed class AssetProjectTests
     }
 
     [TestMethod]
+    public void ShaderProgramPublishesBothEntryPointsTogetherAndKeepsTheLastGoodPairOnFailure()
+    {
+        File.WriteAllText(Project, """
+            { "version": 1, "resources": [
+              { "type": "shaderProgram", "key": "scene",
+                "vertex": { "source": "scene.hlsl", "entryPoint": "Vertex" },
+                "fragment": { "source": "scene.hlsl", "entryPoint": "Pixel" } }
+            ] }
+            """);
+        string source = Path.Combine(Assets, "scene.hlsl");
+        const string vertex = "float4 Vertex(float4 p : POSITION) : SV_Position { return p; }";
+        File.WriteAllText(source, vertex + "\nfloat4 Pixel() : SV_Target { return 1; }");
+        Run(true);
+        string path = Path.Combine(Content, "scene.shader");
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(Content));
+        byte[] package = File.ReadAllBytes(path);
+        using BinaryReader reader = new(new MemoryStream(package));
+        ReadProgram(reader, "Vertex", "Pixel");
+
+        File.WriteAllText(source, vertex);
+        StringAssert.Contains(Run(false), "Pixel");
+        CollectionAssert.AreEqual(package, File.ReadAllBytes(path));
+    }
+
+    [TestMethod]
     public void Shader2DBundlesReflectedOffsetsAndTextureNamesInSlotOrderWithoutThePrimary()
     {
         File.WriteAllText(Project, """
@@ -394,7 +419,7 @@ public sealed class AssetProjectTests
             """);
         Run(true);
         using BinaryReader reader = new(File.OpenRead(Path.Combine(Content, "effects", "mix.shader2d")));
-        CollectionAssert.AreEqual("S2D1"u8.ToArray(), reader.ReadBytes(4));
+        CollectionAssert.AreEqual("S2D2"u8.ToArray(), reader.ReadBytes(4));
         Assert.AreEqual(64, reader.ReadInt32());
         Assert.AreEqual(5, reader.ReadInt32());
         Assert.AreEqual(("weight", "float", 0), ReadField());
@@ -405,10 +430,7 @@ public sealed class AssetProjectTests
         Assert.AreEqual(2, reader.ReadInt32());
         Assert.AreEqual("Mask", reader.ReadString());
         Assert.AreEqual("Light", reader.ReadString());
-        Assert.AreEqual(string.Empty, reader.ReadString());
-        Assert.AreEqual(0, reader.ReadInt32());
-        ReadStage(reader, "main");
-        Assert.AreEqual(reader.BaseStream.Length, reader.BaseStream.Position);
+        ReadProgram(reader, "main", "main");
 
         (string, string, int) ReadField() => (reader.ReadString(), reader.ReadString(), reader.ReadInt32());
     }
@@ -465,20 +487,26 @@ public sealed class AssetProjectTests
         (byte[] Vertex, byte[] Fragment) ReadStages()
         {
             using BinaryReader reader = new(File.OpenRead(output));
-            CollectionAssert.AreEqual("S2D1"u8.ToArray(), reader.ReadBytes(4));
+            CollectionAssert.AreEqual("S2D2"u8.ToArray(), reader.ReadBytes(4));
             Assert.AreEqual(0, reader.ReadInt32());
             Assert.AreEqual(0, reader.ReadInt32());
             Assert.AreEqual(1, reader.ReadInt32());
             Assert.AreEqual("Mask", reader.ReadString());
-            var stages = (ReadStage(reader, "Vertex"), ReadStage(reader, "Pixel"));
-            Assert.AreEqual(reader.BaseStream.Length, reader.BaseStream.Position);
-            return stages;
+            return ReadProgram(reader, "Vertex", "Pixel");
         }
+    }
+
+    private static (byte[] Vertex, byte[] Fragment) ReadProgram(BinaryReader reader, string vertex, string fragment)
+    {
+        CollectionAssert.AreEqual("SSP1"u8.ToArray(), reader.ReadBytes(4));
+        var stages = (ReadStage(reader, vertex), ReadStage(reader, fragment));
+        Assert.AreEqual(reader.BaseStream.Length, reader.BaseStream.Position);
+        return stages;
     }
 
     private static byte[] ReadStage(BinaryReader reader, string entry)
     {
-        Assert.AreEqual(entry, reader.ReadString());
+        Assert.AreEqual(entry, Encoding.UTF8.GetString(reader.ReadBytes(reader.ReadInt32())));
         int length = reader.ReadInt32();
         byte[] bytes = reader.ReadBytes(length);
         Assert.HasCount(length, bytes);
@@ -507,6 +535,8 @@ public sealed class AssetProjectTests
     [DataRow("""{"type":"audioClip","key":"x","source":"in"}""", "Unsupported audio file extension")]
     [DataRow("""{"type":"audioClip","perFile":{"root":".","include":"*.json","key":"{path}"}}""", "Unsupported audio file extension")]
     [DataRow("""{"type":"audioClip","loadMode":"lazy","perFile":{"root":"missing","include":"*.wav","key":"{path}"}}""", "loadMode")]
+    [DataRow("""{"type":"shader","key":"x","stage":"Vertex","source":"in"}""", "Unknown resource type")]
+    [DataRow("""{"type":"shaderProgram","key":"x","fragment":{"source":"in"}}""", "vertex")]
     [DataRow("""{"type":"shader2D","key":"x"}""", "fragment")]
     [DataRow("""{"type":"shader2D","variants":{"x":{"vertex":{"source":"in"}}}}""", "fragment")]
     [DataRow("""{"type":"shader2D","key":"x","fragment":{"source":"in","stage":"Fragment"}}""", "Unexpected property")]

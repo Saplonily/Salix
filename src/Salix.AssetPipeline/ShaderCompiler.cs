@@ -4,25 +4,22 @@ namespace Salix.AssetPipeline;
 
 internal static class ShaderCompiler
 {
-    internal static void Compile(string source, string stage, string entryPoint, string output, bool shader2D = false)
-        => Run(source, stage, entryPoint, shader2D, ["-Fo", output]);
+    internal static byte[] Compile(string source, string profile, string entryPoint, string output, bool shader2D)
+    {
+        Run(source, profile, entryPoint, shader2D, ["-Fo", output]);
+        return File.ReadAllBytes(output);
+    }
 
-    internal static string[] Includes(string source, string stage, string entryPoint, bool shader2D = false)
+    internal static string[] Includes(string source, string profile, string entryPoint, bool shader2D)
     {
         // DXC's SPIR-V backend supports -M but not simultaneous -MD output. Continuations preserve spaces in paths.
-        string dependencies = Run(source, stage, entryPoint, shader2D, ["-M"]);
+        string dependencies = Run(source, profile, entryPoint, shader2D, ["-M"]);
         return dependencies.ReplaceLineEndings("\n").Split("\\\n", StringSplitOptions.TrimEntries)
             .Skip(1).Select(Path.GetFullPath).Distinct(AssetFiles.PathComparer).ToArray();
     }
 
-    private static string Run(string source, string stage, string entryPoint, bool shader2D, string[] options)
+    private static string Run(string source, string profile, string entryPoint, bool shader2D, string[] options)
     {
-        string profile = stage switch
-        {
-            "Vertex" => "vs_6_0",
-            "Fragment" => "ps_6_0",
-            _ => throw new InvalidDataException(SR.ShaderStageUnknown(stage))
-        };
         ProcessStartInfo startInfo = new("dxc")
         {
             RedirectStandardOutput = true,
@@ -50,7 +47,7 @@ internal static class ShaderCompiler
         string stderr = errors.GetAwaiter().GetResult();
         if (process.ExitCode != 0)
         {
-            throw new InvalidDataException(SR.DxcCompilationFailed(source, (stderr + stdout).Trim()));
+            throw new InvalidDataException(SR.DxcCompilationFailed(source, profile, entryPoint, (stderr + stdout).Trim()));
         }
         return stdout;
     }

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Silk.NET.OpenGL;
+using ExecutionModel = Silk.NET.SPIRV.ExecutionModel;
 
 namespace Salix.Graphics.OpenGL33;
 
@@ -11,31 +12,35 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
         return _resources.Add(new OpenGLSamplerResource { Handle = handle, State = state });
     }
 
-    public ResourceId ShaderCreateFromSpirv(ShaderStage stage, ReadOnlySpan<byte> spirv, string entryPoint)
+    public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
     {
-        string source = SpirvTranspiler.TranspileToGlsl(spirv, stage, entryPoint, out var samplers);
-        return CompileShader(stage, stage == ShaderStage.Vertex ? PostProcessVertexShaderSource(source) : source, samplers);
+        string vs = SpirvTranspiler.TranspileToGlsl(vertex.Code, ExecutionModel.Vertex, vertex.EntryPoint, out var vertexSamplers);
+        string ps = SpirvTranspiler.TranspileToGlsl(fragment.Code, ExecutionModel.Fragment, fragment.EntryPoint, out var fragmentSamplers);
+        return CreateProgram(vs, ps, vertexSamplers.Union(fragmentSamplers));
     }
 
-    private ResourceId CompileShader(ShaderStage stage, string source, (string Name, int TextureSlot, int SamplerSlot)[]? samplers = null)
+    private uint CompileAndAttach(uint program, ShaderType type, string source)
     {
-        ShaderType type = stage == ShaderStage.Vertex ? ShaderType.VertexShader : ShaderType.FragmentShader;
-        uint handle = _gl.CreateShader(type);
-
-        _gl.ShaderSource(handle, source);
-        _gl.CompileShader(handle);
-
-        if (_gl.GetShader(handle, ShaderParameterName.CompileStatus) == 0)
+        uint shader = _gl.CreateShader(type);
+        try
         {
-            string log = _gl.GetShaderInfoLog(handle);
-            _gl.DeleteShader(handle);
-
-            throw new SalixBackendException(stage == ShaderStage.Vertex
-                ? SR.VertexShaderCompilationFailed(log)
-                : SR.FragmentShaderCompilationFailed(log));
+            _gl.ShaderSource(shader, source);
+            _gl.CompileShader(shader);
+            if (_gl.GetShader(shader, ShaderParameterName.CompileStatus) == 0)
+            {
+                string log = _gl.GetShaderInfoLog(shader);
+                throw new SalixBackendException(type == ShaderType.VertexShader
+                    ? SR.VertexShaderCompilationFailed(log)
+                    : SR.FragmentShaderCompilationFailed(log));
+            }
+            _gl.AttachShader(program, shader);
+            return shader;
         }
-
-        return _resources.Add(new OpenGLShaderResource { Handle = handle, Stage = stage, Samplers = samplers ?? [] });
+        finally
+        {
+            // GL defers deletion of an attached shader until detach or program deletion.
+            _gl.DeleteShader(shader);
+        }
     }
 
     // Salix fixes two clip-space conventions that GL 3.3 cannot express natively:
@@ -69,61 +74,47 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
             """);
     }
 
-    public ResourceId ShaderProgramCreate(ResourceId vertexShader, ResourceId fragmentShader)
+    private ResourceId CreateProgram(string vertexSource, string fragmentSource,
+        IEnumerable<(string Name, int TextureSlot, int SamplerSlot)> samplers)
     {
-        OpenGLShaderResource vertex = Get<OpenGLShaderResource>(vertexShader);
-        OpenGLShaderResource fragment = Get<OpenGLShaderResource>(fragmentShader);
-
-        if (vertex.Stage != ShaderStage.Vertex)
-        {
-            throw new SalixBackendException(SR.ShaderStageMismatch(vertexShader, ShaderStage.Vertex, vertex.Stage));
-        }
-
-        if (fragment.Stage != ShaderStage.Fragment)
-        {
-            throw new SalixBackendException(SR.ShaderStageMismatch(fragmentShader, ShaderStage.Fragment, fragment.Stage));
-        }
-
         uint handle = _gl.CreateProgram();
-        _gl.AttachShader(handle, vertex.Handle);
-        _gl.AttachShader(handle, fragment.Handle);
-        _gl.LinkProgram(handle);
-
-        if (_gl.GetProgram(handle, ProgramPropertyARB.LinkStatus) == 0)
+        try
         {
-            string log = _gl.GetProgramInfoLog(handle);
+            uint vertex = CompileAndAttach(handle, ShaderType.VertexShader, PostProcessVertexShaderSource(vertexSource));
+            uint fragment = CompileAndAttach(handle, ShaderType.FragmentShader, fragmentSource);
+            _gl.LinkProgram(handle);
+            if (_gl.GetProgram(handle, ProgramPropertyARB.LinkStatus) == 0)
+            {
+                throw new SalixBackendException(SR.ProgramLinkFailed(_gl.GetProgramInfoLog(handle)));
+            }
+            _gl.DetachShader(handle, vertex);
+            _gl.DetachShader(handle, fragment);
+
+            int targetYSignLocation = _gl.GetUniformLocation(handle, TargetYSign);
+            if (targetYSignLocation < 0)
+            {
+                throw new SalixBackendException(SR.TargetYSignUniformMissing);
+            }
+            int blockCount = _gl.GetProgram(handle, ProgramPropertyARB.ActiveUniformBlocks);
+            for (uint blockIndex = 0; blockIndex < (uint)blockCount; blockIndex++)
+            {
+                _gl.UniformBlockBinding(handle, blockIndex, blockIndex);
+            }
+
+            return _resources.Add(new OpenGLShaderProgramResource
+            {
+                Handle = handle,
+                Samplers = samplers.Select(pair => (Location: _gl.GetUniformLocation(handle, pair.Name), pair.TextureSlot, pair.SamplerSlot))
+                    .Where(pair => pair.Location >= 0).ToArray(),
+                UniformBlockCount = blockCount,
+                TargetYSignLocation = targetYSignLocation
+            });
+        }
+        catch
+        {
             _gl.DeleteProgram(handle);
-            throw new SalixBackendException(SR.ProgramLinkFailed(log));
+            throw;
         }
-
-        int targetYSignLocation = _gl.GetUniformLocation(handle, TargetYSign);
-        if (targetYSignLocation < 0)
-        {
-            _gl.DeleteProgram(handle);
-            throw new SalixBackendException(SR.TargetYSignUniformMissing);
-        }
-
-        var samplers = vertex.Samplers.Union(fragment.Samplers)
-            .Select(pair => (Location: _gl.GetUniformLocation(handle, pair.Name), pair.TextureSlot, pair.SamplerSlot))
-            .Where(pair => pair.Location >= 0).ToArray();
-        int blockCount = _gl.GetProgram(handle, ProgramPropertyARB.ActiveUniformBlocks);
-
-        for (uint blockIndex = 0; blockIndex < (uint)blockCount; blockIndex++)
-        {
-            _gl.UniformBlockBinding(handle, blockIndex, blockIndex);
-        }
-
-        // The linked executable no longer needs the shader objects; their resources can be linked again.
-        _gl.DetachShader(handle, vertex.Handle);
-        _gl.DetachShader(handle, fragment.Handle);
-
-        return _resources.Add(new OpenGLShaderProgramResource
-        {
-            Handle = handle,
-            Samplers = samplers,
-            UniformBlockCount = blockCount,
-            TargetYSignLocation = targetYSignLocation
-        });
     }
 
     public ResourceId UniformSetCreate(ReadOnlySpan<BackendUniform> uniforms, ResourceId shaderProgram, uint setIndex)

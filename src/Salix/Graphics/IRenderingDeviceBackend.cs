@@ -33,9 +33,8 @@ public interface IRenderingDeviceBackend
     // --- Samplers, shaders, and uniform sets ---
     ResourceId SamplerCreate(in SamplerState state);
 
-    ResourceId ShaderCreateFromSpirv(ShaderStage stage, ReadOnlySpan<byte> spirv, string entryPoint);
-
-    ResourceId ShaderProgramCreate(ResourceId vertexShader, ResourceId fragmentShader);
+    /// <summary>Creates a program. Backends must copy any code needed after this call returns.</summary>
+    ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment);
 
     ResourceId UniformSetCreate(ReadOnlySpan<BackendUniform> uniforms, ResourceId shaderProgram, uint setIndex);
 

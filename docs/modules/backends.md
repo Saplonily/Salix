@@ -51,7 +51,7 @@ using SalixApplication application = SalixApplicationBuilder.Create()
 | 转译目标 | HLSL（`vs_5_0` / `ps_5_0`） | GLSL 330 |
 | Uniform 缓冲 | `b0/b1...`，顶点与像素阶段共用；不校验漏绑 | 块绑定点 `0/1...`，`std140` 布局；漏绑抛出 `UniformBlockCountMismatch` |
 | 纹理与采样器 | `tN`、`sM` 独立槽位，顶点与像素共用 | 按活动的 `tN/sM` 组合分配纹理单元 |
-| `Shader` 释放 | 链接时复制字节码，链接后可释放 `Shader` | 链接成功后分离对象，链接后可释放 `Shader` |
+| 程序创建 | 保留顶点代码副本，用于匹配管线的顶点布局 | 编译并链接两个阶段，释放临时着色器对象 |
 | `DepthClampEnabled` | 映射为关闭深度裁剪（D3D11 无原生夹紧） | 原生深度夹紧 |
 | `VerticalSyncMode.Off` | 使用间隔 `0`；支持撕裂且非独占全屏时同时使用 `AllowTearing` | 请求交换间隔 `0` |
 | `VerticalSyncMode.Adaptive` | 窗口模式且支持撕裂时使用 `AllowTearing`，否则退回 `On` | 支持 `swap_control_tear` 时使用负间隔，否则退回 `On` |

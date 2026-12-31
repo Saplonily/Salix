@@ -36,9 +36,6 @@
   <data name="TargetYSignUniformMissing" xml:space="preserve">
     <value>The linked shader program does not expose the internal target Y-sign uniform; the vertex shader post-processing was not applied.</value>
   </data>
-  <data name="ShaderStageMismatch" xml:space="preserve">
-    <value>Shader {0} must have stage {1} but has stage {2}.</value>
-  </data>
   <data name="ProgramLinkFailed" xml:space="preserve">
     <value>Shader program linking failed: {0}</value>
   </data>

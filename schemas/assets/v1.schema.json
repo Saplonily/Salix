@@ -204,7 +204,6 @@
         { "$ref": "#/definitions/spriteSetResource" },
         { "$ref": "#/definitions/textureAtlasResource" },
         { "$ref": "#/definitions/bitmapFontResource" },
-        { "$ref": "#/definitions/shaderResource" },
         { "$ref": "#/definitions/shaderProgramResource" },
         { "$ref": "#/definitions/shader2DResource" }
       ],
@@ -240,18 +239,13 @@
           "body": { "type": "audioClip", "key": "sounds/click", "source": "Sounds/click.wav", "loadMode": "decoded" }
         },
         {
-          "label": "Shader — Compile one stage",
-          "description": "Compile one HLSL Vertex or Fragment shader stage.",
-          "body": { "type": "shader", "key": "world_vs", "source": "Shaders/world_vs.hlsl", "stage": "Vertex", "entryPoint": "main" }
-        },
-        {
           "label": "Shader2D — Compile a sprite shader",
           "description": "Bundle a fragment shader and its material parameters with an optional custom vertex shader.",
           "body": { "type": "shader2D", "key": "effects/tint", "fragment": { "source": "Shaders/tint.hlsl" } }
         },
         {
           "label": "Shader program — Compile vertex and fragment stages",
-          "description": "Compile vertex and fragment stages into one shader program's outputs.",
+          "description": "Bundle vertex and fragment stages into a single .shader file.",
           "body": {
             "type": "shaderProgram",
             "key": "world",
@@ -509,51 +503,6 @@
         }
       ]
     },
-    "shaderResource": {
-      "title": "Shader resource",
-      "description": "Compile one HLSL shader stage to SPIR-V.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["type"],
-      "properties": {
-        "type": { "const": "shader", "description": "Compile one Vertex or Fragment shader stage." },
-        "key": { "$ref": "#/definitions/key", "description": "Logical key for this shader." },
-        "source": { "$ref": "#/definitions/sourcePath" },
-        "stage": { "enum": ["Vertex", "Fragment"], "description": "Shader stage." },
-        "entryPoint": { "$ref": "#/definitions/entry", "description": "Entry point function; defaults to main." },
-        "variants": {
-          "description": "Declare multiple resources by logical key. Each variant inherits common fields and can override fields supported by its type.",
-          "type": "object",
-          "minProperties": 1,
-          "propertyNames": { "$ref": "#/definitions/key" },
-          "additionalProperties": {
-            "description": "Overrides for this logical-key variant; unspecified fields inherit the common resource settings.",
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "source": { "$ref": "#/definitions/sourcePath" },
-              "stage": { "enum": ["Vertex", "Fragment"], "description": "Shader stage." },
-              "entryPoint": { "$ref": "#/definitions/entry" }
-            }
-          }
-        },
-        "perFile": { "$ref": "#/definitions/perFile" }
-      },
-      "oneOf": [{ "required": ["key"] }, { "required": ["variants"] }, { "required": ["perFile"] }],
-      "allOf": [
-        { "if": { "required": ["key"] }, "then": { "required": ["source", "stage"] } },
-        {
-          "if": { "required": ["variants"] },
-          "then": {
-            "allOf": [
-              { "if": { "not": { "required": ["source"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["source"] } } } } },
-              { "if": { "not": { "required": ["stage"] } }, "then": { "properties": { "variants": { "additionalProperties": { "required": ["stage"] } } } } }
-            ]
-          }
-        },
-        { "if": { "required": ["perFile"] }, "then": { "required": ["stage"], "not": { "required": ["source"] } } }
-      ]
-    },
     "shaderVariants": {
       "description": "Each logical key inherits the common shader stages and can override either stage.",
       "type": "object",
@@ -590,13 +539,13 @@
     },
     "shaderProgramResource": {
       "title": "Shader program resource",
-      "description": "Compile vertex and fragment stages to two SPIR-V files associated with one program key.",
+      "description": "Compile both stages and their entry points into one .shader file.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
         "type": { "const": "shaderProgram", "description": "Compile both vertex and fragment shader stages." },
-        "key": { "$ref": "#/definitions/key", "description": "Logical key for the shader program; outputs append _vs and _ps." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical program key without the .shader extension." },
         "vertex": { "$ref": "#/definitions/stage" },
         "fragment": { "$ref": "#/definitions/stage" },
         "variants": { "$ref": "#/definitions/shaderVariants" }

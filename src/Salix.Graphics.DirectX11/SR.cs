@@ -41,9 +41,6 @@ internal static class SR
     internal static string SpirvEntryPointNotFound(string entryPoint, object stage)
         => Format(nameof(SpirvEntryPointNotFound), entryPoint, stage);
 
-    internal static string ShaderStageMismatch(object shader, object expectedStage, object actualStage)
-        => Format(nameof(ShaderStageMismatch), shader, expectedStage, actualStage);
-
     internal static string UniformSetIndexMismatch(object declaredSetIndex, object boundSetIndex)
         => Format(nameof(UniformSetIndexMismatch), declaredSetIndex, boundSetIndex);
 

@@ -187,32 +187,35 @@ public sealed class RenderingDeviceTests
     }
 
     [TestMethod]
-    public void Shader_CreateFromSpirvForwardsStageCodeAndEntryPoint()
+    public void ShaderProgram_ForwardsBothStagesAndTheirEntryPoints()
     {
         (RenderingDevice device, FakeRenderingDeviceBackend backend) = CreateDevice();
-        byte[] spirv = [1, 2, 3, 4];
+        byte[] vertex = [1, 2, 3, 4];
+        byte[] fragment = [4, 3, 2, 1];
+        using ShaderProgram program = new(device, ShaderCode.FromSpirv(vertex, "VS"), ShaderCode.FromSpirv(fragment, "PS"));
 
-        using Shader shader = new(device, ShaderStage.Fragment, spirv, entryPoint: "ps_main");
-
-        Assert.AreEqual(ShaderStage.Fragment, shader.Stage);
-
-        (ShaderStage Stage, byte[] Code, string EntryPoint) created = backend.LastShaderSpirv!.Value;
-        Assert.AreEqual(ShaderStage.Fragment, created.Stage);
-        Assert.AreEqual("ps_main", created.EntryPoint);
-        CollectionAssert.AreEqual(spirv, created.Code);
+        var created = backend.LastShaderProgram!.Value;
+        Assert.AreEqual("VS", created.VertexEntry);
+        Assert.AreEqual("PS", created.FragmentEntry);
+        CollectionAssert.AreEqual(vertex, created.Vertex);
+        CollectionAssert.AreEqual(fragment, created.Fragment);
     }
 
     [TestMethod]
-    public void ShaderProgram_AndUniformSet_ForwardLinkedStagesAndBindings()
+    public void ShaderProgram_RejectsMissingCodeBeforeCallingTheBackend()
     {
         (RenderingDevice device, FakeRenderingDeviceBackend backend) = CreateDevice();
-        using Shader vertexShader = new(device, ShaderStage.Vertex, "void main(){}"u8);
-        ResourceId vertex = backend.LastCreated;
-        using Shader fragmentShader = new(device, ShaderStage.Fragment, "void main(){}"u8);
-        ResourceId fragment = backend.LastCreated;
-        using ShaderProgram program = new(device, vertexShader, fragmentShader);
+        Assert.ThrowsExactly<ArgumentException>(() => new ShaderProgram(device, default, ShaderCode.FromSpirv([1, 2, 3, 4])));
+        Assert.ThrowsExactly<ArgumentException>(() => new ShaderProgram(device, ShaderCode.FromSpirv([1, 2, 3, 4]), default));
+        Assert.IsNull(backend.LastShaderProgram);
+    }
+
+    [TestMethod]
+    public void UniformSet_ForwardsProgramAndBindings()
+    {
+        (RenderingDevice device, FakeRenderingDeviceBackend backend) = CreateDevice();
+        using ShaderProgram program = CreateProgram(device);
         ResourceId linked = backend.LastCreated;
-        Assert.AreEqual((vertex, fragment), backend.LastShaderProgram!.Value);
 
         using UniformBuffer buffer = new(device, 32);
         ResourceId uniformBuffer = backend.LastCreated;
@@ -442,9 +445,5 @@ public sealed class RenderingDeviceTests
     }
 
     private static ShaderProgram CreateProgram(RenderingDevice device)
-    {
-        using Shader vertexShader = new(device, ShaderStage.Vertex, "void main(){}"u8);
-        using Shader fragmentShader = new(device, ShaderStage.Fragment, "void main(){}"u8);
-        return new ShaderProgram(device, vertexShader, fragmentShader);
-    }
+        => new(device, ShaderCode.FromSpirv([1, 2, 3, 4]), ShaderCode.FromSpirv([5, 6, 7, 8]));
 }

@@ -13,7 +13,7 @@ internal static unsafe class SpirvTranspiler
 {
     private static readonly Cross Cross = Cross.GetApi();
 
-    public static string TranspileToGlsl(ReadOnlySpan<byte> spirv, ShaderStage stage, string entryPoint,
+    public static string TranspileToGlsl(ReadOnlySpan<byte> spirv, ExecutionModel stage, string entryPoint,
         out (string Name, int TextureSlot, int SamplerSlot)[] samplers)
     {
         if (spirv.Length % 4 != 0)
@@ -40,13 +40,12 @@ internal static unsafe class SpirvTranspiler
                 result = Cross.ContextCreateCompiler(context, Backend.Glsl, ir, CaptureMode.Copy, &compiler);
                 ThrowIfFailed(context, result);
 
-                ExecutionModel expectedModel = stage == ShaderStage.Vertex ? ExecutionModel.Vertex : ExecutionModel.Fragment;
-                if (!HasEntryPoint(compiler, entryPoint, expectedModel))
+                if (!HasEntryPoint(compiler, entryPoint, stage))
                 {
                     throw new SalixBackendException(SR.SpirvEntryPointNotFound(entryPoint, stage));
                 }
 
-                result = Cross.CompilerSetEntryPoint(compiler, entryPoint, expectedModel);
+                result = Cross.CompilerSetEntryPoint(compiler, entryPoint, stage);
                 ThrowIfFailed(context, result);
 
                 CompilerOptions* options = null;

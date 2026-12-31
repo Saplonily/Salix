@@ -23,6 +23,7 @@ internal static class SR
     internal static string InvalidTargetFrameRate => Get(nameof(InvalidTargetFrameRate));
     internal static string InvalidUnfocusedFrameRate => Get(nameof(InvalidUnfocusedFrameRate));
     internal static string ResourceDeviceMismatch => Get(nameof(ResourceDeviceMismatch));
+    internal static string ShaderCodeEmpty => Get(nameof(ShaderCodeEmpty));
     internal static string FramebufferAttachmentRequired => Get(nameof(FramebufferAttachmentRequired));
     internal static string IndependentBlendUnsupported => Get(nameof(IndependentBlendUnsupported));
     internal static string IndexOffsetInvalid => Get(nameof(IndexOffsetInvalid));

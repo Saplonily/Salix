@@ -24,9 +24,6 @@
   <data name="DrawListAlreadyActive" xml:space="preserve">
     <value>End the active draw list before starting another one.</value>
   </data>
-  <data name="ShaderStageMismatch" xml:space="preserve">
-    <value>The shader program requires a vertex stage followed by a fragment stage.</value>
-  </data>
   <data name="DrawListNotRecording" xml:space="preserve">
     <value>DrawList {0} is not in a recording state.</value>
   </data>

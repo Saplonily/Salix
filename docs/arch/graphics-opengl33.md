@@ -30,8 +30,8 @@ OpenGL 4.3 或 `ARB_internalformat_query2` 可按纹理目标和内部格式查�
 - `TextureCreate`：初始数据仅上传 level `0`，默认 `LINEAR` + `CLAMP_TO_EDGE`；`cube` 按面、`2DArray` 按 layer 更新。
 - `VertexArrayCreate`：`Vertex` 属性取自 `vertexBuffers[0]`，`Instance` 取自 `vertexBuffers[1]` 并设置 `VertexAttribDivisor(location, 1)`。索引缓冲不在 VAO 中保存，绘制时绑定 `ELEMENT_ARRAY_BUFFER`。
 - `IndexArrayCreate` / `UniformSetCreate` / `RenderPipelineCreate`：不创建原生 GL 对象，仅保存元数据与引用。
-- `ShaderCreateFromSpirv`：转译时启用 `GlslSeparateShaderObjects` 保留 varying location；顶点着色器追加深度重映射与 Y 翻转包装。
-- `ShaderProgramCreate`：链接成功后采集采样器 location、将第 `i` 个 uniform 块绑定至绑定点 `i`，并分离两个着色器对象（调用方可在链接后立即释放 `Shader`）。
+- `ShaderProgramCreate` 同时接收顶点与片元代码，转译时启用 `GlslSeparateShaderObjects` 保留 varying location；顶点着色器追加深度重映射与 Y 翻转包装。
+- `CreateProgram` 编译并链接 GLSL，临时着色器对象不进入资源表。链接后合并两个阶段的采样器映射、查询 location，并将第 `i` 个 uniform 块绑定至绑定点 `i`。
 
 ## DrawList 与 Uniform 映射
 

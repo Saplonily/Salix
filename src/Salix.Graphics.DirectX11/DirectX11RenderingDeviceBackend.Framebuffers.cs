@@ -6,6 +6,7 @@ using Silk.NET.Direct3D11;
 using Silk.NET.Maths;
 using DxgiFormat = Silk.NET.DXGI.Format;
 using DxgiSampleDesc = Silk.NET.DXGI.SampleDesc;
+using ExecutionModel = Silk.NET.SPIRV.ExecutionModel;
 
 namespace Salix.Graphics.DirectX11;
 
@@ -338,31 +339,6 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
             throw new SalixBackendException(SR.PipelineStencilRequiresStencilAttachment);
         }
 
-        ReadOnlySpan<VertexAttribute> attributes = vertexFormat.Attributes;
-        byte[] vertexBytecode = program.VertexShaderBytecode;
-        ComPtr<ID3D11VertexShader> pipelineVertexShader = default;
-        ID3D11VertexShader* pipelineVertexShaderHandle = program.VertexShader.Handle;
-        if (program.VertexSpirv.Length > 0)
-        {
-            // The vertex shader was stored as SPIR-V; compile it now that the vertex format supplies the semantics.
-            vertexBytecode = CompileSpirvToBytecode(ShaderStage.Vertex, program.VertexSpirv, program.VertexEntryPoint, attributes);
-
-            fixed (byte* bytecodePointer = vertexBytecode)
-            {
-                SilkMarshal.ThrowHResult(_device->CreateVertexShader(
-                    bytecodePointer,
-                    (nuint)vertexBytecode.Length,
-                    null,
-                    pipelineVertexShader.GetAddressOf()));
-            }
-
-            pipelineVertexShaderHandle = pipelineVertexShader.Handle;
-        }
-
-        ComPtr<ID3D11InputLayout> inputLayout = attributes.Length > 0
-            ? CreateInputLayout(attributes, vertexBytecode)
-            : default;
-
         RasterizerDesc rasterizerDescription = new()
         {
             FillMode = rasterizationState.Wireframe ? FillMode.Wireframe : FillMode.Solid,
@@ -413,28 +389,47 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
             };
         }
 
-        ComPtr<ID3D11RasterizerState> rasterizerState = default;
-        SilkMarshal.ThrowHResult(_device->CreateRasterizerState(&rasterizerDescription, rasterizerState.GetAddressOf()));
-
-        ComPtr<ID3D11DepthStencilState> depthStencilStateObject = default;
-        SilkMarshal.ThrowHResult(_device->CreateDepthStencilState(&depthStencilDescription, depthStencilStateObject.GetAddressOf()));
-
-        ComPtr<ID3D11BlendState> blendState = default;
-        SilkMarshal.ThrowHResult(_device->CreateBlendState(&blendDescription, blendState.GetAddressOf()));
-
-        return _resources.Add(new DirectX11RenderPipelineResource
+        ReadOnlySpan<VertexAttribute> attributes = vertexFormat.Attributes;
+        byte[] vertexBytecode = attributes.IsEmpty ? program.VertexShaderBytecode
+            : CompileSpirvToBytecode(ExecutionModel.Vertex, program.VertexSpirv, program.VertexEntryPoint, attributes);
+        DirectX11RenderPipelineResource pipeline = new()
         {
             Program = shaderProgram,
             FramebufferFormat = framebufferFormat,
-            InputLayout = inputLayout,
-            VertexShaderObject = pipelineVertexShader,
-            VertexShader = pipelineVertexShaderHandle,
             PixelShader = program.PixelShader.Handle,
-            RasterizerState = rasterizerState,
-            DepthStencilState = depthStencilStateObject,
-            BlendState = blendState,
             PrimitiveTopology = DirectX11Conversions.ToPrimitiveTopology(primitive)
-        });
+        };
+        try
+        {
+            if (!attributes.IsEmpty)
+            {
+                pipeline.InputLayout = CreateInputLayout(attributes, vertexBytecode);
+            }
+            ComPtr<ID3D11VertexShader> vertexShader = default;
+            fixed (byte* pointer = vertexBytecode)
+            {
+                SilkMarshal.ThrowHResult(_device->CreateVertexShader(pointer, (nuint)vertexBytecode.Length, null, vertexShader.GetAddressOf()));
+            }
+            pipeline.VertexShader = vertexShader;
+
+            ComPtr<ID3D11RasterizerState> rasterizerState = default;
+            SilkMarshal.ThrowHResult(_device->CreateRasterizerState(&rasterizerDescription, rasterizerState.GetAddressOf()));
+            pipeline.RasterizerState = rasterizerState;
+
+            ComPtr<ID3D11DepthStencilState> depthStencilStateObject = default;
+            SilkMarshal.ThrowHResult(_device->CreateDepthStencilState(&depthStencilDescription, depthStencilStateObject.GetAddressOf()));
+            pipeline.DepthStencilState = depthStencilStateObject;
+
+            ComPtr<ID3D11BlendState> blendState = default;
+            SilkMarshal.ThrowHResult(_device->CreateBlendState(&blendDescription, blendState.GetAddressOf()));
+            pipeline.BlendState = blendState;
+            return _resources.Add(pipeline);
+        }
+        catch
+        {
+            pipeline.Destroy();
+            throw;
+        }
     }
 
     public void FreeResource(ResourceId resourceId) => _resources.Remove(resourceId).Destroy();

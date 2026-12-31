@@ -4,16 +4,14 @@ using Salix.Resource;
 
 namespace Salix.Rendering;
 
-/// <summary>Loads a compiled shader2D package, supplying the sprite vertex stage when omitted.</summary>
+/// <summary>Loads a sprite program and its material layout from a .shader2d package.</summary>
 public sealed class Shader2DLoader
 {
-    internal static readonly EmbeddedResourceBlobSource BuiltIns = new(typeof(Shader2DLoader).Assembly, "Content/");
-    private readonly RenderingDevice _device;
+    private readonly ShaderProgramLoader _programs;
 
     public Shader2DLoader(RenderingDevice device)
     {
-        ArgumentNullException.ThrowIfNull(device);
-        _device = device;
+        _programs = new ShaderProgramLoader(device);
     }
 
     public Shader2D Load<TKey>(TKey key, IBlobSource<TKey> source)
@@ -21,7 +19,7 @@ public sealed class Shader2DLoader
         ArgumentNullException.ThrowIfNull(source);
         byte[] package = source.ReadAllBytes(key);
         using BinaryReader reader = new(new MemoryStream(package, writable: false));
-        if (!reader.ReadBytes(4).AsSpan().SequenceEqual("S2D1"u8))
+        if (!reader.ReadBytes(4).AsSpan().SequenceEqual("S2D2"u8))
         {
             throw new InvalidDataException(SR.ShaderPackageInvalid);
         }
@@ -64,14 +62,8 @@ public sealed class Shader2DLoader
         string[] textures = new string[textureCount];
         for (int i = 0; i < textures.Length; i++) textures[i] = ReadName();
 
-        var vertex = ReadStage(optional: true);
-        var fragment = ReadStage(optional: false);
-        if (reader.BaseStream.Position != package.Length) throw new InvalidDataException(SR.ShaderPackageInvalid);
-        using Shader vs = vertex.Code.IsEmpty
-            ? new ShaderLoader(_device, ShaderStage.Vertex).Load("sprite_vs.spv", BuiltIns)
-            : new Shader(_device, ShaderStage.Vertex, vertex.Code.Span, vertex.Entry);
-        using Shader ps = new(_device, ShaderStage.Fragment, fragment.Code.Span, fragment.Entry);
-        return new Shader2D(new ShaderProgram(_device, vs, ps), size, fields, textures);
+        ShaderProgram program = _programs.LoadFromBytes(package.AsSpan((int)reader.BaseStream.Position));
+        return new Shader2D(program, size, fields, textures);
 
         static (int, Func<MaterialParameters, int, object>) Number<T>() where T : unmanaged
             => (Unsafe.SizeOf<T>(), MaterialParameters.BindNumber<T>);
@@ -81,20 +73,6 @@ public sealed class Shader2DLoader
             string name = reader.ReadString();
             if (string.IsNullOrWhiteSpace(name) || !names.Add(name)) throw new InvalidDataException(SR.ShaderPackageInvalid);
             return name;
-        }
-
-        (string Entry, ReadOnlyMemory<byte> Code) ReadStage(bool optional)
-        {
-            string entry = reader.ReadString();
-            int length = reader.ReadInt32();
-            int start = (int)reader.BaseStream.Position;
-            if (optional && length == 0 && entry.Length == 0) return (entry, default);
-            if (entry.Length == 0 || length <= 0 || length % 4 != 0 || length > package.Length - start)
-            {
-                throw new InvalidDataException(SR.ShaderPackageInvalid);
-            }
-            reader.BaseStream.Position += length;
-            return (entry, package.AsMemory(start, length));
         }
     }
 }

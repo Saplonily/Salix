@@ -17,7 +17,7 @@ internal sealed class SkyRenderer : IDisposable
     public SkyRenderer(RenderingDevice device)
     {
         _device = device;
-        _program = new ShaderProgramLoader(device).Load("sky", Shaders.ShaderStages());
+        _program = new ShaderProgramLoader(device).Load("sky.shader", Shaders);
         try
         {
             int size = SkyTexture.FaceSize;

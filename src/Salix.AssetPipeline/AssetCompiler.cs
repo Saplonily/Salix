@@ -12,7 +12,6 @@ internal static class AssetCompiler
         "spriteSet" => ["source", "aliases"],
         "textureAtlas" => ["source", "regions"],
         "bitmapFont" => ["source", "sources", "pixelSize", "ranges", "characters", "characterFiles", "kerning"],
-        "shader" => ["source", "stage", "entryPoint"],
         "shaderProgram" or "shader2D" => ["vertex", "fragment"],
         _ => throw new InvalidDataException(SR.ResourceTypeUnknown(type))
     };
@@ -26,13 +25,12 @@ internal static class AssetCompiler
                 PlanImages(build, directory, key, config, type == "spriteSet" ? packing : null);
                 break;
             case "shader2D":
-                Shader2DBuilder.Plan(build, key, config.ContainsKey("vertex") ? ReadStage("vertex") : null, ReadStage("fragment"));
-                break;
             case "shaderProgram":
-                var vertex = ReadStage("vertex");
-                var fragment = ReadStage("fragment");
-                PlanShader(build, key + "_vs", vertex.Source, "Vertex", vertex.Entry);
-                PlanShader(build, key + "_ps", fragment.Source, "Fragment", fragment.Entry);
+                bool shader2D = type == "shader2D";
+                var vertex = shader2D && !config.ContainsKey("vertex")
+                    ? (Path.Combine(AppContext.BaseDirectory, "Includes", "Salix", "SpriteVertex.hlsl"), "main")
+                    : ReadStage("vertex");
+                ShaderProgramBuilder.Plan(build, key, vertex, ReadStage("fragment"), shader2D);
                 break;
             case "bitmapFont" when config.ContainsKey("sources"):
                 if (config.ContainsKey("source") || config["sources"] is not JsonArray sources || sources.Count == 0)
@@ -65,14 +63,6 @@ internal static class AssetCompiler
             case "bitmapFont":
                 var planFont = PlanFont(build, directory, config);
                 return (key, path) => planFont(key, [new FontSource(path)]);
-            case "shader":
-                string stage = config.Text("stage");
-                string entry = config.Text("entryPoint", "main");
-                if (stage is not ("Vertex" or "Fragment"))
-                {
-                    throw new InvalidDataException(SR.ShaderStageUnknown(stage));
-                }
-                return (key, path) => PlanShader(build, key, path, stage, entry);
             case "texture2D":
                 return (key, path) => build.Copy(key + ".png", path);
             case "raw":
@@ -241,14 +231,6 @@ internal static class AssetCompiler
                 writer.WriteLine(alias);
             }
         });
-    }
-
-    private static void PlanShader(AssetBuild build, string key, string source, string stage, string entry)
-    {
-        string output = key + ".spv";
-        build.Add([output], [source], $"{stage}:{entry}",
-            destination => ShaderCompiler.Compile(source, stage, entry, Path.Combine(destination, Path.GetFileName(output))),
-            () => ShaderCompiler.Includes(source, stage, entry));
     }
 
     internal static AtlasEntry DecodeSprite(string name, string path)

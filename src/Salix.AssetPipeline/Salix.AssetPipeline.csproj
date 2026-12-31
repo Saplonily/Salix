@@ -5,7 +5,7 @@
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
   <ItemGroup>
-    <None Update="Includes\Salix\Sprite.hlsli" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Includes\Salix\Sprite.hlsli;Includes\Salix\SpriteVertex.hlsl" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="10.0.1" />
     <PackageReference Include="Silk.NET.SPIRV.Cross" Version="2.23.0" />
     <PackageReference Include="StbImageWriteSharp" Version="1.16.7" />

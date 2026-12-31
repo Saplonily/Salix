@@ -42,6 +42,9 @@
   <data name="InvalidUnfocusedFrameRate" xml:space="preserve">
     <value>The unfocused frame rate must be finite and positive.</value>
   </data>
+  <data name="ShaderCodeEmpty" xml:space="preserve">
+    <value>Shader code cannot be empty.</value>
+  </data>
   <data name="ResourceDeviceMismatch" xml:space="preserve">
     <value>The resource must belong to the same rendering device.</value>
   </data>

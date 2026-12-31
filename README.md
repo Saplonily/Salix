@@ -18,8 +18,8 @@
 
 ## 依赖
 
-图形侧的绑定库依赖 `Silk.NET` 系列，Shader 设计上使用 `HLSL` 编写，并通过 `spirv-cross` 编译到 `spir-v`，
-并在运行时动态再次编译到对应图形后端的 Shader Lanaguage。  
+图形绑定使用 `Silk.NET`。构建时，资源管线调用 `dxc` 将 HLSL 编译为 SPIR-V，并将顶点和片元阶段打包成一个程序。运行时，桌面图形后端通过 SPIRV-Cross 转译到各自的着色器语言。
+
 音频库则依赖 `miniaudio` 本机库。
 
 ## 构建与运行

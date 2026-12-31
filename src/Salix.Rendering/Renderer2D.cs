@@ -8,7 +8,7 @@ namespace Salix.Rendering;
 public sealed class Renderer2D : IDisposable
 {
     private const int QuadCapacity = 2048;
-    private readonly ShaderProgram _program;
+    private readonly Shader2D _spriteShader;
     private readonly IndexBuffer _indexBuffer;
     private readonly IndexArray _indexArray;
     private readonly VertexBuffer _vertexBuffer;
@@ -31,7 +31,8 @@ public sealed class Renderer2D : IDisposable
     {
         ArgumentNullException.ThrowIfNull(device);
         Device = device;
-        _program = new ShaderProgramLoader(device).Load("sprite", Shader2DLoader.BuiltIns.ShaderStages());
+        EmbeddedResourceBlobSource builtIns = new(typeof(Renderer2D).Assembly, "Content/");
+        _spriteShader = new Shader2DLoader(device).Load("sprite.shader2d", builtIns);
         try
         {
             _vertexBuffer = new VertexBuffer(device, (uint)(_vertices.Length * VertexPositionTextureColor.Stride), isDynamic: true);
@@ -46,7 +47,7 @@ public sealed class Renderer2D : IDisposable
             _indexBuffer?.Dispose();
             _vertexArray?.Dispose();
             _vertexBuffer?.Dispose();
-            _program.Dispose();
+            _spriteShader.Dispose();
             throw;
         }
     }
@@ -115,7 +116,7 @@ public sealed class Renderer2D : IDisposable
         Material2D material = _material;
         _material = Material2D.Default;
         ObjectDisposedException.ThrowIf(texture.IsDisposed, texture);
-        ShaderProgram program = material.Shader?.Program ?? _program;
+        ShaderProgram program = (material.Shader ?? _spriteShader).Program;
         ObjectDisposedException.ThrowIf(program.IsDisposed, program);
         ReadOnlyMemory<Texture2D> extras = Snapshots.Textures(_snapshot, material.ExtraSamplers.Length);
         foreach (Texture2D extra in extras.Span) ObjectDisposedException.ThrowIf(extra.IsDisposed, extra);
@@ -270,6 +271,6 @@ public sealed class Renderer2D : IDisposable
         _indexBuffer.Dispose();
         _vertexArray.Dispose();
         _vertexBuffer.Dispose();
-        _program.Dispose();
+        _spriteShader.Dispose();
     }
 }
