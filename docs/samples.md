@@ -1,12 +1,13 @@
 # 示例导览
 
-仓库提供九个可执行示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。
+仓库提供十个可执行示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。
 
 | 示例 | 主要演示 | 资源方式 |
 | --- | --- | --- |
 | [Salix.Sample.HelloQuad](../samples/Salix.Sample.HelloQuad/RotatingQuadApplication.cs) | 纹理创建、等比视口、旋转四边形 | 程序内生成 8×8 棋盘格 |
 | [Salix.Sample.Gameplay](../samples/Salix.Sample.Gameplay/MotionLab.cs) | 时间轴、缓动曲线对比、节拍与可逆滑动面板 | 纯色图形与位图字体，复制到 `Content/` |
 | [Salix.Sample.Hosting](../samples/Salix.Sample.Hosting/HostingShowcase.cs) | 外部驱动、运行时帧率/VSync、暂停恢复、窗口控制 | 几何图形与位图字体，字体复制到 `Content/` |
+| [Salix.Sample.PhysicsBench](../samples/Salix.Sample.PhysicsBench/PhysicsShowcase.cs) | 大量独立物体的固定步长模拟、批量绘制与性能 HUD | 几何图形与位图字体，字体复制到 `Content/` |
 | [Salix.Sample.FlappyBird](../samples/Salix.Sample.FlappyBird/FlappyBirdGame.cs) | `Salix.EC` / `Salix.EC.2D`、固定步长、HUD 通道、`F12` 截图 | 图集和位图字体，复制到 `Content/` |
 | [Salix.Sample.Skytrail](../samples/Salix.Sample.Skytrail/Trail.cs) | 平台跳跃、碰撞扫掠、语义输入、多 Pass Glow/Bloom 后处理 | 图集、字体、2D 着色器，复制到 `Content/` |
 | [Salix.Sample.Text](../samples/Salix.Sample.Text/TextApplication.cs) | 逐字动画、打字机、裁剪填充、分色画笔、排版辅助线 | 位图字体，复制到 `Content/` |
@@ -49,6 +50,16 @@ dotnet run --project samples\Salix.Sample.Hosting
 | `R` | 在窗口化时循环请求三个客户区尺寸 |
 | `P` | 由宿主暂停 1.5 秒后恢复同一会话 |
 | `Esc` | 请求退出当前会话 |
+
+## Physics Bench
+
+```powershell
+dotnet run -c Release --project samples\Salix.Sample.PhysicsBench -- --bodies 100000
+```
+
+默认运行 10,000 个物体，以 120 Hz 固定步长模拟重力和边界反弹。物体之间不碰撞；这是线性更新与批量绘制的压力演示，不是刚体求解器基准。左右方向键在 1,000 / 5,000 / 10,000 / 25,000 / 50,000 / 100,000 个物体间切换，同样可用 `--bodies` 指定启动档位。`R` 按固定种子重置，`Space` 暂停模拟，`D` 关闭或恢复物体绘制，`V` 切换 VSync，`Esc` 退出。默认关闭 VSync 与软件限帧。
+
+HUD 约每半秒刷新：FPS 和帧间隔按实际经过时间计算（包含呈现等待）；模拟显示每个物理步的平均 CPU 耗时与实际步数每秒；绘制显示每帧 CPU 绘制和提交耗时，不包含 `Present`，也不是 GPU 执行时间。比较后端时使用相同窗口尺寸、物体档位和同步设置。
 
 ## Flappy Bird
 
