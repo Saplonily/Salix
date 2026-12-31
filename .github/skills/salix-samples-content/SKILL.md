@@ -10,6 +10,7 @@ See `docs\samples.md` for entry points, controls, and asset modes.
 ## Sample map
 
 - `Salix.Sample.HelloQuad`: minimal `Canvas2D` rotating checkerboard (procedural texture, `ViewportLayout.Fit`), `F11` window mode and `V` frame pacing controls.
+- `Salix.Sample.Hosting`: external `Start`/`Tick` driving, runtime frame pacing, suspension/resumption, and window controls.
 - `Salix.Sample.FlappyBird`: lightweight EC, 60 Hz scene-owned fixed updates, world/HUD draw channels, sprite set, bitmap font, and `F12` PNG screenshots. Collision stays game-specific.
 - `Salix.Sample.Skytrail`: entity-first platforming (1920×1080 world, 640×360 camera), 120 Hz fixed step, `Salix.Actions` controls, `Box2` sweeps against `SolidCollider` with `SafePosition`, `Raycast` ground shadow, `Overlap` triggers/`GoalArea`, and multi-pass offscreen Glow/Bloom compositing (`GlowMaterial`).
 - `Salix.Sample.Text`: `TextLayout` per-glyph animation, typewriter, `Clipped` fill, `TextPen` multi-color kerning, and layout guide overlay (`G`).

@@ -1,11 +1,12 @@
 # 示例导览
 
-仓库提供八个可执行示例，涵盖从最小 2D 渲染到 3D 场景叠加 HUD 的完整流程。
+仓库提供九个可执行示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。
 
 | 示例 | 主要演示 | 资源方式 |
 | --- | --- | --- |
 | [Salix.Sample.HelloQuad](../samples/Salix.Sample.HelloQuad/RotatingQuadApplication.cs) | 纹理创建、等比视口、旋转四边形 | 程序内生成 8×8 棋盘格 |
 | [Salix.Sample.Gameplay](../samples/Salix.Sample.Gameplay/MotionLab.cs) | 时间轴、缓动曲线对比、节拍与可逆滑动面板 | 纯色图形与位图字体，复制到 `Content/` |
+| [Salix.Sample.Hosting](../samples/Salix.Sample.Hosting/HostingShowcase.cs) | 外部驱动、运行时帧率/VSync、暂停恢复、窗口控制 | 几何图形与位图字体，字体复制到 `Content/` |
 | [Salix.Sample.FlappyBird](../samples/Salix.Sample.FlappyBird/FlappyBirdGame.cs) | `Salix.EC` / `Salix.EC.2D`、固定步长、HUD 通道、`F12` 截图 | 图集和位图字体，复制到 `Content/` |
 | [Salix.Sample.Skytrail](../samples/Salix.Sample.Skytrail/Trail.cs) | 平台跳跃、碰撞扫掠、语义输入、多 Pass Glow/Bloom 后处理 | 图集、字体、2D 着色器，复制到 `Content/` |
 | [Salix.Sample.Text](../samples/Salix.Sample.Text/TextApplication.cs) | 逐字动画、打字机、裁剪填充、分色画笔、排版辅助线 | 位图字体，复制到 `Content/` |
@@ -30,6 +31,24 @@ dotnet run --project samples\Salix.Sample.Gameplay
 ```
 
 `P` 暂停或恢复上方三条曲线共用的往返时间轴。下方左侧用 `Interval` 推进节拍，`Tween` 控制亮条高度。`Space` 或鼠标左键切换右侧滑动面板，滑动中再次操作可让 `Tween<Vector2>` 从当前位置沿原曲线折返。展开后由 `Countdown` 计时 3 秒自动收回。`Esc` 退出。详见[计时与缓动](modules/gameplay.md)。
+
+## Hosting Lab
+
+```powershell
+dotnet run --project samples\Salix.Sample.Hosting
+```
+
+该示例不使用 `application.Run`，而是由 `Program` 驱动 `Start`、`Tick`、`Suspend`、`Resume` 和 `Dispose`。游戏通过 `Context` 修改运行时策略，画面内的面板显示快捷键、目标帧率、VSync、失焦策略、窗口模式和实际客户区尺寸。右侧的动画和两条进度条分别展示游戏时间与两种更新节奏。VSync 开启时，软件帧率上限仍可调整，但暂不生效。
+
+| 操作 | 作用 |
+| --- | --- |
+| `V` | 切换 VSync |
+| `T` | 循环切换 30 / 60 / 120 FPS 和关闭软件限帧 |
+| `U` | 切换失焦策略：不处理 / 限帧 / 暂停循环 |
+| `F11` | 在平台支持时请求切换窗口化与无边框全屏 |
+| `R` | 在窗口化时循环请求三个客户区尺寸 |
+| `P` | 由宿主暂停 1.5 秒后恢复同一会话 |
+| `Esc` | 请求退出当前会话 |
 
 ## Flappy Bird
 

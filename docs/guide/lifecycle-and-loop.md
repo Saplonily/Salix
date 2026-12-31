@@ -49,7 +49,7 @@ for (int frame = 0; frame < 600; frame++)
 }
 ```
 
-`Start` 只加载一次，不执行首帧。`Tick(deltaSeconds)` 接收有限、非负的秒数，`0` 也可以处理事件、执行普通更新和绘制。`Tick` 不做软件限帧；驱动方可参考 `FrameRateLimit`（`0` 表示不限帧）。图形后端的垂直同步仍可能使 `Present` 等待。
+`Start` 只加载一次，不执行首帧。`Tick(deltaSeconds)` 接收有限、非负的秒数，`0` 也可以处理事件、执行普通更新和绘制。`Tick` 不做软件限帧；手动驱动的桌面程序可以复用 `DesktopFramePacer`，在每次 `Tick` 后传入该帧开始时的 `Stopwatch.GetTimestamp()` 和 `FrameRateLimit`，会话结束时释放它。`FrameRateLimit` 为 `0` 时不等待；这是软件上限，不保证 GPU、驱动或显示系统能达到指定速率。
 
 `Tick` 返回 `false` 或 `ExitRequested` 为真时停止调度，由驱动方调用 `Dispose`。宿主可以在 `Start` 后的帧间调用 `app.RequestExit()`，即使会话暂停也不需要先恢复。它和游戏的 `Exit()` 共享同一退出请求，重复调用不会卸载游戏。会话操作须在调用 `Start` 的线程上串行执行，不可从游戏回调中重入。启动或运行期间的回调异常会结束会话，宿主尝试完成清理后重抛原始异常。`Dispose` 可重复调用。
 

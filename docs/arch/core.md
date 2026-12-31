@@ -10,7 +10,7 @@
 | `Hosting/WindowOptions.cs`、`GraphicsOptions.cs`、`LoopOptions.cs` | 配置类型 |
 | `Hosting/FrameTime.cs` | 时间信息 |
 | `Hosting/Game.cs` | 宿主绑定的运行上下文与可选生命周期回调 |
-| `src/Salix.Desktop/SalixDesktop.Run.cs`、`TimerResolution.cs` | 桌面阻塞驱动、软件限帧和 Windows 计时器租约 |
+| `src/Salix.Desktop/SalixDesktop.Run.cs`、`DesktopFramePacer.cs`、`TimerResolution.cs` | 桌面阻塞驱动、软件限帧和 Windows 计时器租约 |
 | `Backends/` | `IPlatformBackend`、`IPlatformEventSink`、`IPlatformWindow`、`IOpenGLPlatformContext`、`IGraphicsBackend` |
 | `Graphics/IRenderingDeviceBackend.cs`、`RenderingDevice.cs` | 设备 SPI 与无状态门面 |
 | `Graphics/ResourceId.cs`、`GraphicsResource.cs` 及各资源/描述文件 | 句柄、枚举、强类型包装类 |
@@ -42,7 +42,7 @@
 
 `Suspend` 清空两个输入窗口的按住状态和瞬时输入并调用 `OnSuspend`。`Resume` 调用 `OnResume`，不重置固定步余量；驱动器负责排除后台时间。最小化或失焦触发的 `PauseLoop` 只暂停更新和绘制，仍需继续泵送事件。
 
-`Salix.Desktop` 的 `Run` 扩展方法调用 `Start`，用 `Stopwatch` 测量相邻帧起点的间隔并调用 `Tick`，结束时释放会话。窗口暂停时休眠 `16 ms`；否则按 `FrameRateLimit` 限帧，仅关闭垂直同步时生效。`WaitUntil` 在剩余时间大于 `2 ms` 时调用 `Thread.Sleep((int)(remaining - 1.5))`，最后 `2 ms` 使用 `Thread.SpinWait(1)`。计时和等待均不进入核心库。
+`Salix.Desktop` 的 `Run` 扩展方法调用 `Start`，用 `Stopwatch` 测量相邻帧起点的间隔并调用 `Tick`，结束时释放会话。窗口暂停时休眠 `16 ms`；否则通过 `DesktopFramePacer` 按 `FrameRateLimit` 等待。该类复用 Windows 高精度计时器租约，按帧起点计算截止时间，将睡眠与短时自旋结合。计时和等待均不进入核心库。
 
 ## 运行时配置与控制
 

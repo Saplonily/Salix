@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "imports": ["../../Shared/Fonts/assets.salix.json"],
+  "resources": [
+    {
+      "type": "bitmapFont",
+      "key": "ui",
+      "source": "../../Shared/Fonts/SalixSampleSans.ttf",
+      "pixelSize": 48,
+      "ranges": ["U+0020-U+007E"],
+      "kerning": true
+    }
+  ]
+}

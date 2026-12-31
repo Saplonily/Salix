@@ -21,7 +21,7 @@
 - 后备缓冲 RTV 必须显式设置 `ViewDimension = Texture2D`，否则 `CreateRenderTargetView` 返回 `E_INVALIDARG`。
 - `ResizeBuffers` 必须沿用创建时的标志，缺失 `AllowTearing` 会被 DXGI 拒绝。
 
-`Present` 规则：`Off → (0, None)`、`On → (1, None)`、`Adaptive` 在支持撕裂且处于窗口模式时使用 `(0, AllowTearing)`，否则退回 `On`。
+`Present` 规则：`Off` 始终使用间隔 `0`，在支持撕裂且不处于独占全屏时加上 `AllowTearing`；`On` 使用 `(1, None)`；`Adaptive` 能使用 `AllowTearing` 时与 `Off` 相同，否则退回 `On`。
 
 ## 资源与着色器
 

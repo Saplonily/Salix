@@ -6,6 +6,7 @@
     <Project Path="samples/Salix.Sample.FlappyBird/Salix.Sample.FlappyBird.csproj" />
     <Project Path="samples/Salix.Sample.Gameplay/Salix.Sample.Gameplay.csproj" />
     <Project Path="samples/Salix.Sample.HelloQuad/Salix.Sample.HelloQuad.csproj" />
+    <Project Path="samples/Salix.Sample.Hosting/Salix.Sample.Hosting.csproj" />
     <Project Path="samples/Salix.Sample.Skytrail/Salix.Sample.Skytrail.csproj" />
     <Project Path="samples/Salix.Sample.Text/Salix.Sample.Text.csproj" />
   </Folder>

@@ -158,8 +158,9 @@ internal sealed unsafe class DirectX11SwapChain : IDisposable
     {
         int result = verticalSync switch
         {
+            VerticalSyncMode.Off or VerticalSyncMode.Adaptive when CanPresentWithTearing() =>
+                _swapChain.Get().Present(0, PresentAllowTearing),
             VerticalSyncMode.Off => _swapChain.Get().Present(0, 0),
-            VerticalSyncMode.Adaptive when CanPresentWithTearing() => _swapChain.Get().Present(0, PresentAllowTearing),
             _ => _swapChain.Get().Present(1, 0)
         };
 

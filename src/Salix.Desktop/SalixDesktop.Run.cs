@@ -10,7 +10,7 @@ public static partial class SalixDesktop
         ArgumentNullException.ThrowIfNull(application);
         application.Start(game);
         using (application)
-        using (TimerResolution.Acquire())
+        using (DesktopFramePacer pacer = new())
         {
             long lastTicks = Stopwatch.GetTimestamp();
             while (true)
@@ -29,34 +29,7 @@ public static partial class SalixDesktop
                     continue;
                 }
 
-                double limit = application.FrameRateLimit;
-                if (limit > 0.0)
-                {
-                    WaitUntil(now + (long)(Stopwatch.Frequency / limit));
-                }
-            }
-        }
-    }
-
-    /// <summary>Hybrid wait: a coarse sleep first, then spinning during the last two milliseconds, balancing accuracy and CPU usage.</summary>
-    private static void WaitUntil(long targetTicks)
-    {
-        while (true)
-        {
-            long nowTicks = Stopwatch.GetTimestamp();
-            if (nowTicks >= targetTicks)
-            {
-                return;
-            }
-
-            double remainingMilliseconds = (targetTicks - nowTicks) * 1000.0 / Stopwatch.Frequency;
-            if (remainingMilliseconds > 2.0)
-            {
-                Thread.Sleep((int)(remainingMilliseconds - 1.5));
-            }
-            else
-            {
-                Thread.SpinWait(1);
+                pacer.WaitForNextFrame(now, application.FrameRateLimit);
             }
         }
     }
