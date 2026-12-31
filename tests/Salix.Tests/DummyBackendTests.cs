@@ -260,6 +260,36 @@ public sealed class DummyBackendTests
     }
 
     [TestMethod]
+    public void GetTextureSupport_RestrictsOperationsToTheRequestedUsageAndSampleCount()
+    {
+        using DummyPlatformBackend platform = new();
+        using DummyGraphicsBackend graphics = new();
+        platform.Initialize();
+        using IPlatformWindow window = platform.CreateWindow(new WindowOptions());
+        RenderingDevice device = graphics.Initialize(window, new GraphicsOptions());
+
+        TextureFormat color = TextureFormat.ColorAttachment(8, 8);
+        TextureSupport sampled = device.GetTextureSupport(color with { Usage = TextureUsageBits.Sampling });
+        Assert.IsTrue(sampled.CanFilterLinearly);
+        Assert.IsFalse(sampled.CanBlend || sampled.CanReadColor || sampled.CanResolveColor);
+        TextureSupport attachment = device.GetTextureSupport(color with { Samples = 0 });
+        Assert.IsTrue(attachment.CanBlend && attachment.CanReadColor);
+        Assert.IsFalse(attachment.CanFilterLinearly || attachment.CanResolveColor);
+
+        TextureFormat msaa = color with { Samples = TextureSamples.Samples4 };
+        TextureSupport source = device.GetTextureSupport(msaa);
+        Assert.IsTrue(source.CanResolveColor);
+        Assert.IsFalse(source.CanReadColor || source.CanFilterLinearly);
+        Assert.IsFalse(device.GetTextureSupport(msaa with { Mipmaps = 2 }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(msaa with { Usage = color.Usage | TextureUsageBits.Sampling }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(msaa with { Format = DataFormat.Depth24Stencil8 }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(color with { Usage = TextureUsageBits.DepthStencilAttachment }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(color with { Samples = (TextureSamples)3 }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(color with { Format = (DataFormat)999 }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(color with { Width = device.Capabilities.MaximumTexture2DSize + 1 }).CanCreate);
+    }
+
+    [TestMethod]
     public void CaptureBackbuffer_ReturnsZeroFilledPixelsForTheRequestedSize()
     {
         using DummyPlatformBackend platform = new();

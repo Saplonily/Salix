@@ -17,6 +17,12 @@
 
 `Present` 仅在 `VerticalSync` 请求值变化时调用 `SetSwapInterval`（`Off → 0`、`On → 1`、`Adaptive → -1`，不支持 `swap_control_tear` 时由平台上下文退回 `1`），随后执行 `SwapBuffers`。
 
+## 设备能力
+
+`OpenGL33RenderingDeviceBackend.Capabilities.cs` 根据当前上下文版本、扩展和设备限制生成能力快照。颜色附件数取后端上限 8、`GL_MAX_COLOR_ATTACHMENTS` 和 `GL_MAX_DRAW_BUFFERS` 的最小值。共享混合状态不依赖逐附件混合函数；独立混合需要 OpenGL 4.0 或 `ARB_draw_buffers_blend`。
+
+OpenGL 4.3 或 `ARB_internalformat_query2` 可按纹理目标和内部格式查询渲染、过滤、混合及精确采样数列表。仅有 3.3 核心能力时，按保证支持的格式报告颜色附件能力，并通过多采样代理纹理检查实际采样数，不将驱动向上取整视为支持请求值。
+
 ## 资源与句柄表
 
 所有对象保存在 `ResourceTable<OpenGLResource>`（`RawValue = (generation << 32) | (slot + 1)`）：

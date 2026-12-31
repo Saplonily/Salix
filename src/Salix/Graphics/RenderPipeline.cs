@@ -17,6 +17,18 @@ public sealed class RenderPipeline : GraphicsResource
         ArgumentNullException.ThrowIfNull(framebufferFormat);
         ArgumentNullException.ThrowIfNull(vertexFormat);
         ArgumentNullException.ThrowIfNull(colorBlendState);
+        if (colorBlendState.Attachments.Length > 1 && !device.Capabilities.SupportsIndependentBlend)
+        {
+            PipelineColorBlendAttachment shared = colorBlendState.Attachments[0];
+            foreach (PipelineColorBlendAttachment other in colorBlendState.Attachments.AsSpan(1))
+            {
+                if ((shared.EnableBlend || other.EnableBlend) && other != shared)
+                {
+                    throw new SalixBackendException(SR.IndependentBlendUnsupported);
+                }
+            }
+            colorBlendState = new PipelineColorBlendState { Attachments = [shared] };
+        }
         Handle = device.Backend.RenderPipelineCreate(device.HandleOf(shaderProgram), framebufferFormat, vertexFormat,
             primitive, rasterizationState, multisampleState, depthStencilState, colorBlendState);
         Primitive = primitive;

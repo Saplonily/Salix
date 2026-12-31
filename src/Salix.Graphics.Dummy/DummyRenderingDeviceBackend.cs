@@ -27,6 +27,12 @@ internal sealed class DummyRenderingDeviceBackend : IRenderingDeviceBackend, IDi
 
     public string BackendName => "Dummy";
 
+    public GraphicsCapabilities Capabilities { get; } = new(
+        maximumTexture2DSize: 16384, maximumTexture3DSize: 2048, maximumTextureCubeSize: 16384,
+        maximumTextureArrayLayers: 2048, maximumColorAttachments: 8, maximumVertexAttributes: 16,
+        maximumUniformBufferSize: 65536, maximumFragmentTextureUnits: 16, maximumAnisotropy: 16,
+        supportsWireframe: true, supportsDepthClamp: true, supportsIndependentBlend: true, supportsClampToBorder: true);
+
     public FramebufferFormat ScreenFormat { get; }
 
     /// <summary>Updates the default framebuffer size baseline when the client area changes.</summary>
@@ -37,6 +43,23 @@ internal sealed class DummyRenderingDeviceBackend : IRenderingDeviceBackend, IDi
     }
 
     // --- Textures ---
+
+    public TextureSupport GetTextureSupport(in TextureFormat format)
+    {
+        if ((format.Usage & TextureUsageBits.Storage) != 0) return default;
+        if (format.Format is DataFormat.Depth24Stencil8 or DataFormat.Depth32Float
+            && format.Usage != TextureUsageBits.DepthStencilAttachment) return default;
+
+        bool color = (format.Usage & TextureUsageBits.ColorAttachment) != 0;
+        bool rgba8 = format.Format is DataFormat.R8G8B8A8Unorm or DataFormat.R8G8B8A8Srgb
+            or DataFormat.B8G8R8A8Unorm or DataFormat.B8G8R8A8Srgb;
+        bool multisampled = format.Samples > TextureSamples.Samples1;
+        return new TextureSupport(
+            canFilterLinearly: (format.Usage & TextureUsageBits.Sampling) != 0,
+            canBlend: color,
+            canReadColor: color && rgba8 && !multisampled,
+            canResolveColor: color && rgba8 && multisampled);
+    }
 
     public ResourceId TextureCreate(in TextureFormat format, ReadOnlySpan<byte> initialData)
         => _resources.Add(new DummyTextureResource { Format = format });

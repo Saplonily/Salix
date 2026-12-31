@@ -48,6 +48,9 @@
   <data name="FramebufferAttachmentRequired" xml:space="preserve">
     <value>A framebuffer format must specify at least one attachment.</value>
   </data>
+  <data name="IndependentBlendUnsupported" xml:space="preserve">
+    <value>This device requires all color attachments to share the same blend state.</value>
+  </data>
   <data name="IndexOffsetInvalid" xml:space="preserve">
     <value>The offset must be within the index buffer and aligned to an index element.</value>
   </data>

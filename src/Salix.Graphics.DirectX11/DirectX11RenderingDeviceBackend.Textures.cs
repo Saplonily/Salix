@@ -53,13 +53,7 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
         {
             ValidateMultisampledTexture(format, sampleCount, initialData);
 
-            uint qualityLevels = 0;
-            SilkMarshal.ThrowHResult(_device->CheckMultisampleQualityLevels(
-                dxgiFormat,
-                (uint)sampleCount,
-                &qualityLevels));
-
-            if (qualityLevels == 0)
+            if (!SupportsSampleCount(dxgiFormat, sampleCount))
             {
                 throw new SalixBackendException(SR.MultisampleCountUnsupported(format.Format, sampleCount));
             }

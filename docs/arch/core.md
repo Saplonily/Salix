@@ -71,6 +71,8 @@
 
 `RenderingDevice` 为无状态门面：资源构造函数直接调用 `IRenderingDeviceBackend`，绑定与组合阶段由设备校验归属并提取 `ResourceId`；`BoundUniform` 在进入 SPI 时转换为 `BackendUniform`。
 
+`IRenderingDeviceBackend.Capabilities` 提供设备初始化时确定的 `GraphicsCapabilities`，不持有原生资源。`RenderingDevice.GetTextureSupport` 先按设备上限检查描述的尺寸、形状、mip 链和附件用途，再由后端查询格式与采样数组合。不支持时返回 `default(TextureSupport)`，不尝试分配纹理或选择替代格式。Dummy 使用固定的虚拟设备能力，不探测宿主 GPU。
+
 `VertexFormat` 与 `FramebufferFormat` 在构造时复制数组，按内容判等并缓存哈希，与设备和尺寸无关。`DrawListDrawIndexed` 的 `firstIndex` 相对 `IndexArray` 起点按元素计数，后端校验区间后加上数组字节偏移。
 
 `GraphicsResource.Dispose()` 先将句柄置为无效，再调用后端释放，具备幂等性。

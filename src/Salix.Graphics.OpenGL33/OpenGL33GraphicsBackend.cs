@@ -35,7 +35,13 @@ public sealed class OpenGL33GraphicsBackend : IGraphicsBackend
         context.MakeCurrent();
 
         _context = context;
-        _gl = GL.GetApi(context.GetProcedureAddress);
+        _gl = GL.GetApi(name =>
+        {
+            nint address = context.GetProcedureAddress(name);
+            // A 3.3 driver exposing ARB_draw_buffers_blend may only export the suffixed entry points.
+            return address == 0 && name is "glBlendFuncSeparatei" or "glBlendEquationSeparatei"
+                ? context.GetProcedureAddress(name + "ARB") : address;
+        });
         _device = new OpenGL33RenderingDeviceBackend(_gl, options, window.ClientWidth, window.ClientHeight);
         _swapInterval = int.MinValue;
         ApplySwapInterval(options.VerticalSync);

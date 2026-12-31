@@ -23,6 +23,10 @@
 
 `Present` 规则：`Off` 始终使用间隔 `0`，在支持撕裂且不处于独占全屏时加上 `AllowTearing`；`On` 使用 `(1, None)`；`Adaptive` 能使用 `AllowTearing` 时与 `Off` 相同，否则退回 `On`。
 
+## 设备能力
+
+`DirectX11RenderingDeviceBackend.Capabilities.cs` 按实际设备的 Feature Level 确定纹理、数组、顶点属性等上限和独立混合支持。`CheckFormatSupport` 检查 DXGI 格式的维度、采样、附件、混合与 Resolve 能力，多采样查询与创建共用 `CheckMultisampleQualityLevels`。深度纹理不创建着色器资源视图，不报告采样支持。
+
 ## 资源与着色器
 
 使用 `ResourceTable<DirectX11Resource>` 管理句柄：

@@ -14,7 +14,12 @@ public sealed class RenderingDevice
     internal IRenderingDeviceBackend Backend { get; }
 
     public string BackendName => Backend.BackendName;
+    public GraphicsCapabilities Capabilities => Backend.Capabilities;
     public FramebufferFormat ScreenFormat => Backend.ScreenFormat;
+
+    /// <summary>Queries the exact texture description without creating a resource or selecting an alternative.</summary>
+    public TextureSupport GetTextureSupport(in TextureFormat format)
+        => format.IsValidFor(Capabilities) ? Backend.GetTextureSupport(format) : default;
 
     internal ResourceId HandleOf(GraphicsResource resource, [CallerArgumentExpression(nameof(resource))] string? name = null)
     {

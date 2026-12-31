@@ -13,9 +13,8 @@ namespace Salix.Graphics.OpenGL33;
 /// </summary>
 internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRenderingDeviceBackend, IDisposable
 {
-    private const int MaximumColorAttachments = 8;
-
     private readonly GL _gl;
+    private readonly bool _hasInternalFormatQuery2;
     private readonly ResourceTable<OpenGLResource> _resources = new();
     private readonly Dictionary<SamplerState, uint> _nonMipmapSamplers = [];
     private readonly List<OpenGLTextureResource> _textureSlots = [];
@@ -42,6 +41,9 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
     public OpenGL33RenderingDeviceBackend(GL gl, GraphicsOptions options, int screenWidth, int screenHeight)
     {
         _gl = gl;
+        int version = gl.GetInteger(GLEnum.MajorVersion) * 10 + gl.GetInteger(GLEnum.MinorVersion);
+        _hasInternalFormatQuery2 = version >= 43 || gl.IsExtensionPresent("GL_ARB_internalformat_query2");
+        Capabilities = GetCapabilities(version);
         _screenWidth = screenWidth;
         _screenHeight = screenHeight;
         ScreenFormat = new FramebufferFormat(
@@ -70,6 +72,8 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
     }
 
     public string BackendName => "OpenGL33";
+
+    public GraphicsCapabilities Capabilities { get; }
 
     public FramebufferFormat ScreenFormat { get; }
 

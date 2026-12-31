@@ -2,6 +2,25 @@
 
 3D 渲染、自定义顶点/索引格式、实例化绘制和离屏多采样可直接使用 `SalixContext.RenderingDevice`。常规 2D 精灵、图形与文字优先使用 [2D 绘制与字体](rendering-2d.md)。
 
+## 设备能力与纹理支持
+
+`device.Capabilities` 是当前设备的只读能力快照，包含 2D、3D、立方体纹理的最大边长、纹理数组层数、颜色附件数、顶点属性数、单个 Uniform 缓冲大小（字节）、片元阶段纹理单元数和最大各向异性（`1` 表示不可用）。`SupportsWireframe`、`SupportsDepthClamp`、`SupportsIndependentBlend` 和 `SupportsClampToBorder` 分别表示线框、深度夹紧、逐附件独立混合和边界色寻址。支持多颜色附件不代表支持独立混合；不支持独立混合时，所有颜色附件须使用相同的有效混合状态。
+
+`device.GetTextureSupport(in TextureFormat)` 查询具体的类型、尺寸、层数、mip 级数、格式、用途和采样数组合，不创建纹理，也不替换请求的格式或采样数。应使用与创建时相同的描述，例如同时作为颜色附件和采样输入的离屏纹理：
+
+```csharp
+TextureFormat format = TextureFormat.ColorAttachment(640, 360, DataFormat.R32G32B32A32Float) with
+{
+    Usage = TextureUsageBits.ColorAttachment | TextureUsageBits.Sampling
+};
+TextureSupport support = device.GetTextureSupport(format);
+bool supportsFilteredBlending = support.CanCreate && support.CanFilterLinearly && support.CanBlend;
+```
+
+- `CanCreate` 表示该描述受支持，不保证显存分配成功、初始像素数据有效或与其他附件组合后可用。无效或不支持的描述返回全为 `false` 的结果。
+- `CanFilterLinearly` 针对请求了 `Sampling` 的纹理；`CanBlend` 针对请求了 `ColorAttachment` 的纹理。可采样、可线性过滤、可渲染和可混合是不同的条件。
+- `CanReadColor` 表示可通过 `Framebuffer.ReadColor` 读取单采样颜色附件；`CanResolveColor` 表示可作为 `ResolveColorTo` 的多采样源，目标须是同尺寸、同格式的单采样颜色附件。多采样纹理只支持单级 mip 的 2D 附件用途，不能同时请求采样或更新。
+
 ## 资源包装类与所有权
 
 GPU 资源通过构造函数创建，首参数统一为 `device`：

@@ -80,10 +80,16 @@ public sealed class OffscreenColorInteractionTests
         using OffscreenDraw geometry = new(device, MrtBlendFragment);
         VertexArray triangle = geometry.Rectangle(-1, 1, -1, 1);
         PipelineColorBlendAttachment sourceOver = new(EnableBlend: true);
-        using RenderPipeline pipeline = new(device, geometry.Program, framebuffer.Format, geometry.VertexFormat,
+        RenderPipeline CreatePipeline() => new(device, geometry.Program, framebuffer.Format, geometry.VertexFormat,
             RenderPrimitive.Triangles, new PipelineRasterizationState(CullMode: PolygonCullMode.Disabled),
             new PipelineMultisampleState(), new PipelineDepthStencilState(EnableDepthTest: false, EnableDepthWrite: false),
             new PipelineColorBlendState { Attachments = [new PipelineColorBlendAttachment(), sourceOver] });
+        if (!device.Capabilities.SupportsIndependentBlend)
+        {
+            Assert.ThrowsExactly<SalixBackendException>(() => CreatePipeline());
+            return;
+        }
+        using RenderPipeline pipeline = CreatePipeline();
 
         long list = OffscreenDraw.Begin(device, framebuffer,
             [new ClearColor(1, 0, 0, 1), new ClearColor(0, 0, 1, 1)]);

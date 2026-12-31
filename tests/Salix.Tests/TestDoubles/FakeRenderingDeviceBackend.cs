@@ -11,6 +11,21 @@ internal sealed class FakeRenderingDeviceBackend : IRenderingDeviceBackend
 
     public string BackendName => "FakeRenderingDevice";
 
+    public FakeRenderingDeviceBackend(bool supportsIndependentBlend = true)
+    {
+        Capabilities = new GraphicsCapabilities(
+            maximumTexture2DSize: 4096, maximumTexture3DSize: 256, maximumTextureCubeSize: 2048,
+            maximumTextureArrayLayers: 128, maximumColorAttachments: 4, maximumVertexAttributes: 16,
+            maximumUniformBufferSize: 16384, maximumFragmentTextureUnits: 16, maximumAnisotropy: 1,
+            supportsWireframe: true, supportsDepthClamp: true, supportsIndependentBlend: supportsIndependentBlend, supportsClampToBorder: false);
+    }
+
+    public GraphicsCapabilities Capabilities { get; }
+
+    public Func<TextureFormat, TextureSupport> QueryTextureSupport { get; set; } = _ => default;
+
+    public TextureSupport GetTextureSupport(in TextureFormat format) => QueryTextureSupport(format);
+
     public (TextureFormat Format, byte[] Data)? LastTexture { get; private set; }
 
     public (ResourceId Texture, uint Layer, uint Mipmap, byte[] Data)? LastTextureUpdate { get; private set; }

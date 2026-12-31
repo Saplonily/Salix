@@ -596,26 +596,34 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
             _gl.Disable(EnableCap.StencilTest);
         }
 
+        bool shared = pipeline.Blends.Length == 1;
         for (uint attachment = 0; attachment < pipeline.Blends.Length; attachment++)
         {
             PipelineColorBlendAttachment blend = pipeline.Blends[attachment];
-            if (blend.EnableBlend)
+            if (!blend.EnableBlend)
             {
-                _gl.Enable(EnableCap.Blend, attachment);
-                _gl.BlendFuncSeparate(
-                    attachment,
-                    OpenGLConversions.ToBlendFactor(blend.SourceColorBlendFactor),
-                    OpenGLConversions.ToBlendFactor(blend.DestinationColorBlendFactor),
-                    OpenGLConversions.ToBlendFactor(blend.SourceAlphaBlendFactor),
-                    OpenGLConversions.ToBlendFactor(blend.DestinationAlphaBlendFactor));
-                _gl.BlendEquationSeparate(
-                    attachment,
-                    OpenGLConversions.ToBlendOperation(blend.ColorBlendOperation),
-                    OpenGLConversions.ToBlendOperation(blend.AlphaBlendOperation));
+                if (shared) _gl.Disable(EnableCap.Blend);
+                else _gl.Disable(EnableCap.Blend, attachment);
+                continue;
+            }
+
+            BlendingFactor sourceColor = OpenGLConversions.ToBlendFactor(blend.SourceColorBlendFactor);
+            BlendingFactor destinationColor = OpenGLConversions.ToBlendFactor(blend.DestinationColorBlendFactor);
+            BlendingFactor sourceAlpha = OpenGLConversions.ToBlendFactor(blend.SourceAlphaBlendFactor);
+            BlendingFactor destinationAlpha = OpenGLConversions.ToBlendFactor(blend.DestinationAlphaBlendFactor);
+            BlendEquationModeEXT colorOperation = OpenGLConversions.ToBlendOperation(blend.ColorBlendOperation);
+            BlendEquationModeEXT alphaOperation = OpenGLConversions.ToBlendOperation(blend.AlphaBlendOperation);
+            if (shared)
+            {
+                _gl.Enable(EnableCap.Blend);
+                _gl.BlendFuncSeparate(sourceColor, destinationColor, sourceAlpha, destinationAlpha);
+                _gl.BlendEquationSeparate(colorOperation, alphaOperation);
             }
             else
             {
-                _gl.Disable(EnableCap.Blend, attachment);
+                _gl.Enable(EnableCap.Blend, attachment);
+                _gl.BlendFuncSeparate(attachment, sourceColor, destinationColor, sourceAlpha, destinationAlpha);
+                _gl.BlendEquationSeparate(attachment, colorOperation, alphaOperation);
             }
         }
 

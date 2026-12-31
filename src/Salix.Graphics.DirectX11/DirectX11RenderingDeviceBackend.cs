@@ -48,6 +48,7 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
         _device = device;
         _context = context;
         _swapChain = swapChain;
+        Capabilities = GetCapabilities(device->GetFeatureLevel());
         _screenWidth = screenWidth;
         _screenHeight = screenHeight;
         ScreenFormat = new FramebufferFormat(
@@ -56,6 +57,8 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
     }
 
     public string BackendName => "DirectX11";
+
+    public GraphicsCapabilities Capabilities { get; }
 
     public FramebufferFormat ScreenFormat { get; }
 

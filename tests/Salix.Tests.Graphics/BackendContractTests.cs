@@ -14,6 +14,50 @@ public sealed class BackendContractTests
 
     [TestMethod]
     [DynamicData(nameof(BackendCases.All), typeof(BackendCases))]
+    public void GetTextureSupport_MatchesColorAndDepthOperations(string backendName)
+    {
+        using BackendSession session = BackendSession.Start(backendName, Width, Height);
+        RenderingDevice device = session.Device;
+        TextureFormat color = TextureFormat.ColorAttachment(Width, Height, DataFormat.R8G8B8A8Unorm);
+        TextureFormat sampledColor = color with { Usage = color.Usage | TextureUsageBits.Sampling };
+        TextureSupport destination = device.GetTextureSupport(sampledColor);
+        Assert.IsTrue(destination.CanCreate && destination.CanFilterLinearly && destination.CanBlend);
+        Assert.IsTrue(destination.CanReadColor);
+        Assert.IsFalse(destination.CanResolveColor);
+        Assert.IsFalse(device.GetTextureSupport(color with { Width = device.Capabilities.MaximumTexture2DSize + 1 }).CanCreate);
+
+        TextureFormat depth = TextureFormat.DepthStencil(Width, Height);
+        TextureSupport depthSupport = device.GetTextureSupport(depth);
+        Assert.IsTrue(depthSupport.CanCreate);
+        Assert.IsFalse(depthSupport.CanFilterLinearly || depthSupport.CanBlend || depthSupport.CanReadColor || depthSupport.CanResolveColor);
+        using Texture2D target = new(device, sampledColor);
+        using Texture2D depthTarget = new(device, depth);
+        using Framebuffer framebuffer = new(device, [target, depthTarget]);
+
+        Assert.IsFalse(device.GetTextureSupport(sampledColor with { Samples = TextureSamples.Samples4 }).CanCreate);
+        foreach (TextureSamples samples in new[] { TextureSamples.Samples2, TextureSamples.Samples4, TextureSamples.Samples8 })
+        {
+            TextureFormat msaa = color with { Samples = samples };
+            TextureSupport source = device.GetTextureSupport(msaa);
+            Assert.IsFalse(source.CanReadColor || source.CanFilterLinearly);
+            if (!source.CanCreate)
+            {
+                Assert.ThrowsExactly<SalixBackendException>(() => new Texture2D(device, msaa));
+                continue;
+            }
+
+            using Texture2D multisampled = new(device, msaa);
+            using Framebuffer sourceFramebuffer = new(device, [multisampled]);
+            Assert.IsTrue(source.CanResolveColor);
+            OffscreenDraw.Begin(device, sourceFramebuffer, [new ClearColor(1, 0, 0, 1)]);
+            device.DrawListEnd();
+            sourceFramebuffer.ResolveColorTo(framebuffer);
+            OffscreenDraw.Pixel(framebuffer.ReadColor(), Width, 0, 0, (255, 0, 0, 255));
+        }
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(BackendCases.All), typeof(BackendCases))]
     public void RepeatedDraws_AreDeterministic(string backendName)
     {
         // The same scene drawn twice into a freshly cleared back buffer must reproduce the frame exactly.

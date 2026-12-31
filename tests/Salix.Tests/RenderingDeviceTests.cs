@@ -4,6 +4,51 @@ namespace Salix.Tests;
 public sealed class RenderingDeviceTests
 {
     [TestMethod]
+    public void GetTextureSupport_RespectsShapeLimitsAndExactMipChainWithoutAllocatingTextures()
+    {
+        (RenderingDevice device, FakeRenderingDeviceBackend backend) = CreateDevice();
+        GraphicsCapabilities limits = device.Capabilities;
+        backend.QueryTextureSupport = format => new TextureSupport(
+            canFilterLinearly: format.Format == DataFormat.R8Unorm, canBlend: false, canReadColor: false, canResolveColor: false);
+
+        TextureFormat cube = new(DataFormat.R8Unorm, limits.MaximumTextureCubeSize, limits.MaximumTextureCubeSize,
+            Type: TextureType.TextureCube);
+        Assert.IsTrue(device.GetTextureSupport(cube).CanFilterLinearly);
+        Assert.IsFalse(device.GetTextureSupport(cube with { Width = cube.Width - 1 }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(cube with { Width = cube.Width + 1, Height = cube.Height + 1 }).CanCreate);
+
+        TextureFormat array = new(DataFormat.R8G8Unorm, 7, 2, ArrayLayers: limits.MaximumTextureArrayLayers,
+            Mipmaps: 3, Type: TextureType.Texture2DArray);
+        Assert.IsTrue(device.GetTextureSupport(array).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(array).CanFilterLinearly);
+        Assert.IsFalse(device.GetTextureSupport(array with { ArrayLayers = array.ArrayLayers + 1 }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(array with { Mipmaps = 4 }).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(array with { Usage = TextureUsageBits.ColorAttachment }).CanCreate);
+
+        TextureFormat volume = new(DataFormat.R8Unorm, 2, 2, Depth: 8, Mipmaps: 4, Type: TextureType.Texture3D);
+        Assert.IsTrue(device.GetTextureSupport(volume).CanCreate);
+        Assert.IsFalse(device.GetTextureSupport(volume with { Depth = limits.MaximumTexture3DSize + 1 }).CanCreate);
+        Assert.IsNull(backend.LastTexture);
+    }
+
+    [TestMethod]
+    public void RenderPipeline_WithoutIndependentBlendAcceptsSharedStatesAndRejectsDifferentOnes()
+    {
+        RenderingDevice device = new(new FakeRenderingDeviceBackend(supportsIndependentBlend: false));
+        using ShaderProgram program = CreateProgram(device);
+        AttachmentFormat color = new(DataFormat.R8G8B8A8Unorm);
+        FramebufferFormat target = new(color, color);
+        PipelineColorBlendAttachment blend = new(EnableBlend: true);
+        RenderPipeline Create(PipelineColorBlendAttachment second) => new(device, program, target,
+            VertexPositionTextureColor.Format, RenderPrimitive.Triangles, new(), new(), new(),
+            new PipelineColorBlendState { Attachments = [blend, second] });
+
+        using RenderPipeline shared = Create(blend);
+        Assert.ThrowsExactly<SalixBackendException>(() => Create(default));
+        Assert.ThrowsExactly<SalixBackendException>(() => Create(blend with { SourceAlphaBlendFactor = BlendFactor.Zero }));
+    }
+
+    [TestMethod]
     public void Texture2D_CreateForwardsRequestedFormatUsageAndPixels()
     {
         (RenderingDevice device, FakeRenderingDeviceBackend backend) = CreateDevice();

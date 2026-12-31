@@ -102,7 +102,7 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
             }
         }
 
-        if (colorTextures.Count > 8)
+        if (colorTextures.Count > Capabilities.MaximumColorAttachments)
         {
             throw new SalixBackendException(SR.FramebufferColorAttachmentLimitExceeded(colorTextures.Count));
         }

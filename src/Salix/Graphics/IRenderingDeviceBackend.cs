@@ -7,8 +7,12 @@ namespace Salix;
 public interface IRenderingDeviceBackend
 {
     string BackendName { get; }
+    GraphicsCapabilities Capabilities { get; }
 
     // --- Textures ---
+    /// <summary>Queries backend support after the device has checked the shape, limits and attachment usage.</summary>
+    TextureSupport GetTextureSupport(in TextureFormat format);
+
     ResourceId TextureCreate(in TextureFormat format, ReadOnlySpan<byte> initialData);
 
     void TextureUpdate(ResourceId texture, uint layer, uint mipmap, ReadOnlySpan<byte> data);

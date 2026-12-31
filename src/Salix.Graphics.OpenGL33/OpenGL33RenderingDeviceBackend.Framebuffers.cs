@@ -94,18 +94,9 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
             throw new SalixBackendException(SR.FramebufferDepthAttachmentLimit(depthCount));
         }
 
-        if (colorCount > MaximumColorAttachments)
+        if (colorCount > Capabilities.MaximumColorAttachments)
         {
-            throw new SalixBackendException(SR.FramebufferColorAttachmentLimit(colorCount, MaximumColorAttachments));
-        }
-
-        if (colorCount > 0)
-        {
-            int hardwareLimit = _gl.GetInteger(GetPName.MaxColorAttachments);
-            if (colorCount > hardwareLimit)
-            {
-                throw new SalixBackendException(SR.FramebufferColorAttachmentLimit(colorCount, hardwareLimit));
-            }
+            throw new SalixBackendException(SR.FramebufferColorAttachmentLimit(colorCount, Capabilities.MaximumColorAttachments));
         }
 
         FramebufferFormat format = GetFramebufferFormat(attachedTextures, formatOverride);
