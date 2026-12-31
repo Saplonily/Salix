@@ -4,6 +4,7 @@
     <Project Path="samples/Salix.Sample.Audio/Salix.Sample.Audio.csproj" />
     <Project Path="samples/Salix.Sample.CraftGame/Salix.Sample.CraftGame.csproj" />
     <Project Path="samples/Salix.Sample.FlappyBird/Salix.Sample.FlappyBird.csproj" />
+    <Project Path="samples/Salix.Sample.Gameplay/Salix.Sample.Gameplay.csproj" />
     <Project Path="samples/Salix.Sample.HelloQuad/Salix.Sample.HelloQuad.csproj" />
     <Project Path="samples/Salix.Sample.Skytrail/Salix.Sample.Skytrail.csproj" />
     <Project Path="samples/Salix.Sample.Text/Salix.Sample.Text.csproj" />
@@ -17,6 +18,7 @@
     <Project Path="src/Salix.Desktop/Salix.Desktop.csproj" />
     <Project Path="src/Salix.EC.2D/Salix.EC.2D.csproj" />
     <Project Path="src/Salix.EC/Salix.EC.csproj" />
+    <Project Path="src/Salix.Gameplay/Salix.Gameplay.csproj" />
     <Project Path="src/Salix.Graphics.DirectX11/Salix.Graphics.DirectX11.csproj" />
     <Project Path="src/Salix.Graphics.Dummy/Salix.Graphics.Dummy.csproj" />
     <Project Path="src/Salix.Graphics.OpenGL33/Salix.Graphics.OpenGL33.csproj" />

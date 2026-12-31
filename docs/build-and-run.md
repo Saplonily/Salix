@@ -29,6 +29,7 @@ Linux 下使用相同的 `dotnet` 命令，路径分隔符改为正斜杠。
 
 ```powershell
 dotnet run --project samples/Salix.Sample.HelloQuad
+dotnet run --project samples/Salix.Sample.Gameplay
 dotnet run --project samples/Salix.Sample.FlappyBird
 dotnet run --project samples/Salix.Sample.Skytrail
 dotnet run --project samples/Salix.Sample.Text

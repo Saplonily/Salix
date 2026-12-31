@@ -25,7 +25,7 @@
 </Project>
 ```
 
-可选模块按需添加：场景与实体组件使用 `Salix.EC` / `Salix.EC.2D`，语义输入使用 `Salix.Actions`，二维碰撞使用 `Salix.Collision2D`，音频使用 `Salix.Audio.MiniAudio` / `Salix.Audio.Dummy`。
+可选模块按需添加：场景与实体组件使用 `Salix.EC` / `Salix.EC.2D`，语义输入使用 `Salix.Actions`，[计时与缓动](../modules/gameplay.md)使用 `Salix.Gameplay`，二维碰撞使用 `Salix.Collision2D`，音频使用 `Salix.Audio.MiniAudio` / `Salix.Audio.Dummy`。
 
 ## 启动宿主
 

@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Salix\Salix.csproj" />
     <ProjectReference Include="..\..\src\Salix.Actions\Salix.Actions.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Gameplay\Salix.Gameplay.csproj" />
     <ProjectReference Include="..\..\src\Salix.Desktop\Salix.Desktop.csproj" />
     <ProjectReference Include="..\..\src\Salix.Graphics.Dummy\Salix.Graphics.Dummy.csproj" />
     <ProjectReference Include="..\..\src\Salix.Platform.Dummy\Salix.Platform.Dummy.csproj" />

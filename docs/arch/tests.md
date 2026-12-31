@@ -4,7 +4,7 @@
 
 | 项目 | 范围 | 环境 |
 | --- | --- | --- |
-| `tests/Salix.Tests` | 宿主循环与生命周期、输入双窗口、`Salix.Actions`、EC、二维碰撞、`RenderingDevice` 转发、句柄释放、桌面后端选择，以及 `Salix.Rendering` 在 fake 设备上的 CPU 行为 | 无 GPU |
+| `tests/Salix.Tests` | 宿主循环与生命周期、输入双窗口、`Salix.Actions`、`Salix.Gameplay` 计时与缓动、EC、二维碰撞、`RenderingDevice` 转发、句柄释放、桌面后端选择，以及 `Salix.Rendering` 在 fake 设备上的 CPU 行为 | 无 GPU |
 | `tests/Salix.Tests.Resources` | blob 源、穿越防护、Overlay / MapKeys、`ContentManager` / `ResourceCache`、PNG 解码、预乘 Alpha、图集 sidecar 解析、着色器加载 | 无 GPU |
 | `tests/Salix.Tests.AssetPipeline` | 资源项目导入、展开、图集排版、增量指纹、产物列表与失败路径 | 临时目录，无 GPU |
 | `tests/Salix.Tests.Audio` | `DummyAudioBackend` 逻辑测试与 `MiniAudioBackend.CreateOffline` 原生离线混音 | 无需声卡（原生用例需 Windows 或 Linux x64/arm64） |

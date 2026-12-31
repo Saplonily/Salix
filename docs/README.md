@@ -28,6 +28,7 @@ Salix 按职责拆分为多个可选程序集，应用只需引用用到的模�
 | --- | --- | --- |
 | [2D 绘制与字体](modules/rendering-2d.md) | `Salix.Rendering` | `Renderer2D`、`Canvas2D`、纯色图形、精灵、设计分辨率、离屏目标、位图字体、材质与后处理 |
 | [资源与素材构建](modules/resources.md) | `Salix.Resource`、`Salix.Resource.Basics`、`Salix.AssetPipeline` | `ContentManager`、blob 源、加载器、资源声明与 MSBuild 集成 |
+| [计时与缓动](modules/gameplay.md) | `Salix.Gameplay` | 倒计时、周期、时间轴、缓动曲线、值插值与定向播放 |
 | [场景与实体组件](modules/ec.md) | `Salix.EC`、`Salix.EC.2D` | `ECGame`、`Scene`、实体与组件、调度、查询、二维绘制通道 |
 | [二维碰撞](modules/collision-2d.md) | `Salix.Collision2D`、`Salix.EC.2D` | 几何图元、相交与重叠、穿透、扫掠、射线、`Collider2D` 与场景查询 |
 | [音频](modules/audio.md) | `Salix.Audio`、`Salix.Audio.MiniAudio`、`Salix.Audio.Dummy` | 片段加载策略、播放控制、`AudioCue`、混音总线、快照、并发上限 |

@@ -6,6 +6,7 @@
 应用 / 示例
   ├──> Salix.Desktop ──> Salix + Salix.Platform.* + Salix.Graphics.*
   ├──> Salix.Actions ──> Salix
+  ├──> Salix.Gameplay（纯 .NET，无 Salix 依赖）
   ├──> Salix.EC.2D ──> Salix.EC ──> Salix
   │                ├──> Salix.Rendering
   │                └──> Salix.Collision2D（纯 .NET，无 Salix 依赖）
@@ -24,6 +25,7 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | 资源 | `Salix.Resource`、`Salix.Resource.Basics` | `Salix.Resource` 仅额外引用 `Salix`（共享 `DataFormat` 等纯数据）；基础源与解码器位于 `Basics` |
 | 绘制 | `Salix.Rendering` | 可选 2D 层，单向引用 `Salix` 与 `Salix.Resource.Basics` |
 | 语义输入 | `Salix.Actions` | 仅引用 `Salix`，不依赖 EC |
+| [计时与缓动](../modules/gameplay.md) | `Salix.Gameplay` | 仅依赖 .NET，调用方持有状态并传入步长，不注册到宿主或 EC |
 | 音频 | `Salix.Audio`、`MiniAudio`、`Dummy` | 仅引用 `Salix.Resource`，独立于宿主生命周期 |
 | 碰撞 | `Salix.Collision2D` | 纯 .NET 几何库 |
 | 场景与 EC | `Salix.EC`、`Salix.EC.2D` | `Salix.EC` 仅引用 `Salix`；`2D` 桥接 Rendering 与 Collision2D |
