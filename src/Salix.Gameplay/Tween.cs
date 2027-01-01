@@ -26,6 +26,7 @@ public struct Tween
     public readonly bool IsReversed => _timeline.IsReversed;
 
     public void Start(bool reverse = false) => _timeline.Start(reverse);
+    public void Play(bool forward) => _timeline.Play(forward);
     public void PlayForward() => _timeline.PlayForward();
     public void PlayBackward() => _timeline.PlayBackward();
     public void Pause() => _timeline.Pause();

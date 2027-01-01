@@ -39,6 +39,7 @@ public struct Tween<T>
     }
 
     public void Start(bool reverse = false) => _tween.Start(reverse);
+    public void Play(bool forward) => _tween.Play(forward);
     public void PlayForward() => _tween.PlayForward();
     public void PlayBackward() => _tween.PlayBackward();
     public void Pause() => _tween.Pause();

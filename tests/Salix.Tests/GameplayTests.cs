@@ -111,6 +111,36 @@ public sealed class GameplayTests
     }
 
     [TestMethod]
+    public void BooleanPlaybackDirection_ResumesEachPlaybackTypeFromItsCurrentPosition()
+    {
+        Timeline timeline = new(1);
+        timeline.Start();
+        timeline.Update(0.4f);
+        timeline.Play(false);
+        timeline.Update(0.1f);
+        Assert.AreEqual(0.3f, timeline.Progress, 0.000001f);
+        Assert.IsTrue(timeline.IsReversed);
+
+        Tween tween = new(1);
+        tween.Start();
+        tween.Update(0.4f);
+        tween.Play(false);
+        tween.Update(0.1f);
+        Assert.AreEqual(0.3f, tween.Progress, 0.000001f);
+
+        Tween<float> value = new(0, 10, 1, float.Lerp);
+        value.Start();
+        value.Update(0.4f);
+        value.Play(false);
+        value.Update(0.1f);
+        Assert.AreEqual(0.3f, value.Progress, 0.000001f);
+        Assert.AreEqual(3f, value.Value, 0.00001f);
+        value.Play(true);
+        value.Update(0.1f);
+        Assert.AreEqual(0.4f, value.Progress, 0.000001f);
+    }
+
+    [TestMethod]
     public void PingPong_SeparatesReflectionFromPlaybackDirection()
     {
         Timeline timeline = new(2, PlaybackMode.PingPong);

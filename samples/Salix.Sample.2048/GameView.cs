@@ -40,10 +40,8 @@ internal sealed class GameView
 
     public void Update(float dt, bool held, bool hovered)
     {
-        if (held) _press.PlayForward();
-        else _press.PlayBackward();
-        if (hovered) _hover.PlayForward();
-        else _hover.PlayBackward();
+        _press.Play(held);
+        _hover.Play(hovered);
         _press.Update(dt);
         _hover.Update(dt);
         _turn.Update(dt);

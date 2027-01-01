@@ -51,7 +51,7 @@ void Update(float dt)
 | `PingPongLoop` | 0 → 1 → 0，持续往返 | 不完成 |
 
 - `Start()` 从整条路径的起点重新播放。`Start(reverse: true)` 从路径末尾重新倒放。往返路径的起点和末尾都采样为 0。
-- `PlayForward()` / `PlayBackward()` 从当前位置按指定方向播放，也可从暂停中恢复。重复指定同方向不会重启。有限路径已处于目标端点时不会重新播放。`IsReversed` 表示整条路径的播放方向，自动折返不改变它。
+- `PlayForward()` / `PlayBackward()` 从当前位置按指定方向播放，也可从暂停中恢复；`Play(forward)` 可用布尔值选择方向（`true` 正向，`false` 反向）。重复指定同方向不会重启。有限路径已处于目标端点时不会重新播放。`IsReversed` 表示整条路径的播放方向，自动折返不改变它。
 - `Pause()` 保持采样位置，`Resume()` 恢复原方向。`Stop()` 复位到起点。`Update` 仅在有限路径本次自然完成时返回 `true`，并保留终点采样值。
 
 ## 缓动与值插值
@@ -63,8 +63,7 @@ private Tween<float> _slide = Tween.FromTo(-320f, 0f, 0.4f, Ease.SineInOut);
 
 void Update(float dt, bool open)
 {
-    if (open) _slide.PlayForward();
-    else _slide.PlayBackward();
+    _slide.Play(open);
     _slide.Update(dt);
     X = _slide.Value;
 }

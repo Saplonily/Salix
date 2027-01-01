@@ -73,11 +73,11 @@ internal sealed class MotionLab : Game
             if (_hold.IsRunning || (_tray.IsRunning && !_tray.IsReversed))
             {
                 _hold.Stop();
-                _tray.PlayBackward();
+                _tray.Play(false);
             }
-            else _tray.PlayForward();
+            else _tray.Play(true);
         }
-        if (_hold.Update(dt)) _tray.PlayBackward();
+        if (_hold.Update(dt)) _tray.Play(false);
         if (_tray.Update(dt) && !_tray.IsReversed) _hold.Start();
     }
 

@@ -41,10 +41,13 @@ public struct Timeline
         _state = State.Running;
     }
 
-    public void PlayForward() => Play(false);
-    public void PlayBackward() => Play(true);
+    /// <summary>Plays from the current position; true moves forward and false moves backward.</summary>
+    public void Play(bool forward) => SetDirection(!forward);
 
-    private void Play(bool reverse)
+    public void PlayForward() => SetDirection(false);
+    public void PlayBackward() => SetDirection(true);
+
+    private void SetDirection(bool reverse)
     {
         RequireDuration();
         if (!Repeats && _phase == (reverse ? 0 : Length))
