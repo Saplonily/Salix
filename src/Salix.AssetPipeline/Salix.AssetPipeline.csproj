@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Runs on the build host, independently of the consuming application's deployment mode. -->
+    <IsRidAgnostic>true</IsRidAgnostic>
+    <ShouldBeValidatedAsExecutableReference>false</ShouldBeValidatedAsExecutableReference>
     <RootNamespace>Salix.AssetPipeline</RootNamespace>
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>

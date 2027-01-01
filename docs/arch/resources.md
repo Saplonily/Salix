@@ -21,7 +21,9 @@
 
 `AssetBuild` 在写入前检查产物路径冲突，按加工参数、工具程序集标识、源文件及 DXC 报告的依赖计算指纹。全部暂存成功后才写入交付目录；清理陈旧产物时仅删除先前记录且内容未被外部修改的文件。
 
-`Salix.AssetPipeline.targets` 通过仅用于构建的 `ProjectReference` 调用 CLI，在 `AssignTargetPaths` 之前将产物写入 `$(IntermediateOutputPath)SalixAssets/Content/`，并通过 `--output-list` 读取 `outputs.txt` 登记 `Content` 或 `EmbeddedResource`。导入 targets 的项目会禁用 Visual Studio 的快速最新检查，避免漏检外部文件、Glob 或 `#include` 变化。
+`Salix.AssetPipeline.targets` 通过仅用于构建的 `ProjectReference` 调用 CLI。工具在构建机上运行，不继承应用的 RID 或自包含部署设置，也不参与应用的可执行依赖一致性检查。应用的目标平台仍决定着色器变体。
+
+管线在 `AssignTargetPaths` 之前将产物写入 `$(IntermediateOutputPath)SalixAssets/Content/`，并通过 `--output-list` 读取 `outputs.txt` 登记 `Content` 或 `EmbeddedResource`。导入 targets 的项目会禁用 Visual Studio 的快速最新检查，避免漏检外部文件、Glob 或 `#include` 变化。
 
 ## 产物格式
 
