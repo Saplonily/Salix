@@ -13,7 +13,7 @@ internal sealed class TextShowcase
     private static readonly Vector4 Gold = new(1, 0.68f, 0.19f, 1);
     private static readonly Vector4 Muted = new(0.35f, 0.42f, 0.57f, 1);
     private static readonly Vector4 Rule = new(0.05f, 0.066f, 0.11f, 1);
-    private static readonly Material2D Smooth = Material2D.Default.WithSampler(SamplerState.LinearClamp);
+    private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
 
     private readonly BitmapFont _font;
     private readonly TextLayout _title;

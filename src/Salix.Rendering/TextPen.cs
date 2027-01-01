@@ -8,7 +8,7 @@ namespace Salix.Rendering;
 public ref struct TextPen
 {
     private readonly Canvas2D _canvas;
-    private readonly Material2D? _material;
+    private readonly CanvasMaterial? _material;
     private BitmapFont.Layout _layout;
 
     public readonly Vector2 Origin { get; }
@@ -20,7 +20,7 @@ public ref struct TextPen
     /// <summary>Bounds of the glyph rectangles relative to the pen origin.</summary>
     public readonly RectangleF InkBounds => _layout.InkBounds;
 
-    internal TextPen(Canvas2D canvas, BitmapFont font, Vector2 position, float scale, Material2D? material)
+    internal TextPen(Canvas2D canvas, BitmapFont font, Vector2 position, float scale, CanvasMaterial? material)
     {
         _canvas = canvas;
         _material = material;

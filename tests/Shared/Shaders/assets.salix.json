@@ -1,9 +1,9 @@
 {
   "version": 1,
   "resources": [
-    { "type": "shader2D", "key": "mix", "fragment": { "source": "mix.hlsl" } },
+    { "type": "canvasShader", "key": "mix", "fragment": { "source": "mix.hlsl" } },
     {
-      "type": "shader2D",
+      "type": "canvasShader",
       "key": "swizzle",
       "vertex": { "source": "swizzle.hlsl", "entryPoint": "Vertex" },
       "fragment": { "source": "swizzle.hlsl", "entryPoint": "Fragment" }

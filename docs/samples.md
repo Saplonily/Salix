@@ -9,7 +9,7 @@
 | [Salix.Sample.Hosting](../samples/Salix.Sample.Hosting/HostingShowcase.cs) | 外部驱动、运行时帧率/VSync、暂停恢复、窗口控制 | 几何图形与位图字体，字体复制到 `Content/` |
 | [Salix.Sample.PhysicsBench](../samples/Salix.Sample.PhysicsBench/PhysicsShowcase.cs) | 大量独立物体的固定步长模拟、批量绘制与性能 HUD | 几何图形与位图字体，字体复制到 `Content/` |
 | [Salix.Sample.FlappyBird](../samples/Salix.Sample.FlappyBird/FlappyBirdGame.cs) | `Salix.EC` / `Salix.EC.2D`、固定步长、HUD 通道、`F12` 截图 | 图集和位图字体，复制到 `Content/` |
-| [Salix.Sample.Skytrail](../samples/Salix.Sample.Skytrail/Trail.cs) | 平台跳跃、碰撞扫掠、语义输入、多 Pass Glow/Bloom 后处理 | 图集、字体、2D 着色器，复制到 `Content/` |
+| [Salix.Sample.Skytrail](../samples/Salix.Sample.Skytrail/Trail.cs) | 平台跳跃、碰撞扫掠、语义输入、多 Pass Glow/Bloom 后处理 | 图集、字体、Canvas 着色器，复制到 `Content/` |
 | [Salix.Sample.Text](../samples/Salix.Sample.Text/TextApplication.cs) | 逐字动画、打字机、裁剪填充、分色画笔、排版辅助线 | 位图字体，复制到 `Content/` |
 | [Salix.Sample.Audio](../samples/Salix.Sample.Audio/RainMix.cs) | 流式雨声循环、随机水滴、洗牌脚步、总线与混音快照 | 音频片段和字体，复制到 `Content/` |
 | [Salix.Sample.2048](../samples/Salix.Sample.2048/PuzzleGame.cs) | 不依赖 EC 的状态机、规则与表现分离、逻辑坐标命中 | 图集和多字号字体，嵌入程序集 |

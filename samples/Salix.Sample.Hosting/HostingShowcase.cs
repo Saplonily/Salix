@@ -10,7 +10,7 @@ internal sealed class HostingShowcase : Game
     internal const int Width = 960;
     internal const int Height = 540;
 
-    private static readonly Material2D Smooth = Material2D.Default.WithSampler(SamplerState.LinearClamp);
+    private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
     private static readonly Vector4 Panel = new(0.035f, 0.055f, 0.10f, 1.0f);
     private static readonly Vector4 Rule = new(0.12f, 0.17f, 0.27f, 1.0f);
     private static readonly Vector4 Muted = new(0.58f, 0.68f, 0.81f, 1.0f);

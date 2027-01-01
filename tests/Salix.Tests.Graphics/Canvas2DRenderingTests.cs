@@ -12,22 +12,23 @@ public sealed class Canvas2DRenderingTests
 {
     [TestMethod]
     [DynamicData(nameof(BackendCases.All), typeof(BackendCases))]
-    public void Shader2D_CapturesNumericAndTextureValuesBeforeDrawingAndRestoresTheDefaultProgram(string backend)
+    public void CanvasShader_CapturesNumericAndTextureValuesBeforeDrawingAndRestoresTheDefaultProgram(string backend)
     {
         using BackendSession session = BackendSession.Start(backend, 64, 64);
         RenderingDevice device = session.Device;
         var source = new EmbeddedResourceBlobSource(typeof(Canvas2DRenderingTests).Assembly, "Content/");
-        using ContentManager<string> content = new(config => config.UseShaders2D(device, source));
+        using ContentManager<string> content = new(config => config.UseCanvasShaders(device, source));
         using Texture2D green = new(device, 1, 1, DataFormat.R8G8B8A8Unorm, [0, 255, 0, 255]);
         using Texture2D redBlue = new(device, 2, 1, DataFormat.R8G8B8A8Unorm, [255, 0, 0, 255, 0, 0, 255, 255]);
         using Texture2D blueRed = new(device, 2, 1, DataFormat.R8G8B8A8Unorm, [0, 0, 255, 255, 255, 0, 0, 255]);
         using RenderTarget2D result = new(device, 9, 1, DataFormat.R8G8B8A8Unorm);
         using Framebuffer readback = new(device, [result.Color]);
         using Renderer2D renderer = new(device);
-        Material2D clamp = Material2D.Default.WithShader(content.Load<Shader2D>("mix"));
-        Material2D repeat = clamp.WithSampler("Overlay", SamplerState.NearestRepeat);
-        MaterialParameters parameters = repeat.CreateParameters();
-        MaterialParameter<float> amount = parameters.Get<float>("Amount");
+        CanvasShader shader = content.Load<CanvasShader>("mix");
+        CanvasMaterial clamp = CanvasMaterial.Default.WithShader(shader);
+        CanvasMaterial repeat = clamp.WithSampler("Overlay", SamplerState.NearestRepeat);
+        CanvasParameters parameters = shader.CreateParameters();
+        CanvasParameter<float> amount = parameters.Get<float>("Amount");
         parameters.Set("Offset", new Vector2(0.75f, 0));
         parameters.Set("Mode", 1);
         parameters.Set("Tint", new Vector3(1, 0.5f, 1));
@@ -48,10 +49,10 @@ public sealed class Canvas2DRenderingTests
             a.Sprite(green, Vector2.Zero);
             b.Translated(1, 0).Clipped(new RectangleF(0, 0, 1, 1)).WithOpacity(0.5f).Sprite(green, Vector2.Zero);
             a.Sprite(green, new Vector2(2, 0));
-            a.Sprite(green, new Vector2(3, 0), material: Material2D.Default);
+            a.Sprite(green, new Vector2(3, 0), material: CanvasMaterial.Default);
             c.Sprite(green, new Vector2(4, 0));
             a.Rectangle(new(5, 0, 4, 1), new(0, 1, 0, 1));
-            a.Rectangle(new(6, 0, 1, 1), new(0, 1, 0, 1), material: Material2D.Default);
+            a.Rectangle(new(6, 0, 1, 1), new(0, 1, 0, 1), material: CanvasMaterial.Default);
         }
 
         byte[] pixels = readback.ReadColor();
@@ -72,15 +73,15 @@ public sealed class Canvas2DRenderingTests
         using BackendSession session = BackendSession.Start(backend, 64, 64);
         RenderingDevice device = session.Device;
         var source = new EmbeddedResourceBlobSource(typeof(Canvas2DRenderingTests).Assembly, "Content/");
-        using Shader2D shader = new Shader2DLoader(device).Load("glow.shader2d", source);
+        using CanvasShader shader = new CanvasShaderLoader(device).Load("glow.canvasshader", source);
         using Texture2D white = new(device, 1, 1, DataFormat.R8G8B8A8Unorm, [255, 255, 255, 255]);
         using RenderTarget2D world = new(device, 1, 1);
         using RenderTarget2D bloom = new(device, 1, 1, DataFormat.R32G32B32A32Float);
         using RenderTarget2D result = new(device, 4, 1, DataFormat.R8G8B8A8Unorm);
         using Framebuffer readback = new(device, [result.Color]);
         using Renderer2D renderer = new(device);
-        Material2D glow = Material2D.Default.WithShader(shader).WithSampler("Bloom", SamplerState.LinearClamp);
-        MaterialParameters parameters = glow.CreateParameters();
+        CanvasMaterial glow = CanvasMaterial.Default.WithShader(shader).WithSampler("Bloom", SamplerState.LinearClamp);
+        CanvasParameters parameters = shader.CreateParameters();
         parameters.Set("Bloom", bloom.Color);
         parameters.Set("Vignette", 0f);
         parameters.Set("Pulse", 0f);
@@ -111,12 +112,12 @@ public sealed class Canvas2DRenderingTests
 
     [TestMethod]
     [DynamicData(nameof(BackendCases.All), typeof(BackendCases))]
-    public void Shader2D_LinksCustomVertexAndFragmentEntryPointsWithoutParameters(string backend)
+    public void CanvasShader_LinksCustomVertexAndFragmentEntryPointsWithoutParameters(string backend)
     {
         using BackendSession session = BackendSession.Start(backend, 64, 64);
         RenderingDevice device = session.Device;
         var source = new EmbeddedResourceBlobSource(typeof(Canvas2DRenderingTests).Assembly, "Content/");
-        using Shader2D shader = new Shader2DLoader(device).Load("swizzle.shader2d", source);
+        using CanvasShader shader = new CanvasShaderLoader(device).Load("swizzle.canvasshader", source);
         using Texture2D white = new(device, 1, 1, DataFormat.R8G8B8A8Unorm, [255, 255, 255, 255]);
         using RenderTarget2D result = new(device, 2, 1, DataFormat.R8G8B8A8Unorm);
         using Framebuffer readback = new(device, [result.Color]);
@@ -126,7 +127,7 @@ public sealed class Canvas2DRenderingTests
         {
             Canvas2D canvas = pass.CreateCanvas();
             Vector4 red = new(1, 0, 0, 1);
-            canvas.WithMaterial(Material2D.Default.WithShader(shader)).Sprite(white, Vector2.Zero, Vector2.One, red);
+            canvas.WithMaterial(CanvasMaterial.Default.WithShader(shader)).Sprite(white, Vector2.Zero, Vector2.One, red);
             canvas.Sprite(white, Vector2.UnitX, Vector2.One, red);
         }
         byte[] pixels = readback.ReadColor();
@@ -226,9 +227,9 @@ public sealed class Canvas2DRenderingTests
         ]);
         using Texture2D red = new(device, 1, 1, DataFormat.R8G8B8A8Unorm, [255, 0, 0, 255]);
         using Renderer2D renderer = new(device);
-        Material2D repeat = new(new SamplerState(
+        CanvasMaterial repeat = new(new SamplerState(
             MagnificationFilter: SamplerFilter.Nearest, MinificationFilter: SamplerFilter.Nearest, RepeatU: SamplerRepeatMode.Repeat),
-            Material2D.Default.Blend);
+            CanvasMaterial.Default.Blend);
 
         RenderedImage image = session.RenderAndCapture((d, width, height) =>
         {
@@ -256,9 +257,9 @@ public sealed class Canvas2DRenderingTests
         using Texture2D texture = new(device, 2, 1, DataFormat.R8G8B8A8Unorm,
             [255, 0, 0, 255, 0, 255, 0, 255]);
         using Renderer2D renderer = new(device);
-        Material2D repeat = new(new SamplerState(
+        CanvasMaterial repeat = new(new SamplerState(
             MagnificationFilter: SamplerFilter.Nearest, MinificationFilter: SamplerFilter.Nearest, RepeatU: SamplerRepeatMode.Repeat),
-            Material2D.Default.Blend);
+            CanvasMaterial.Default.Blend);
 
         RenderedImage image = session.RenderAndCapture((d, width, height) =>
         {
@@ -346,7 +347,7 @@ public sealed class Canvas2DRenderingTests
         using RenderFrame frame = renderer.BeginFrame(session.Window.ClientWidth, session.Window.ClientHeight);
         using (RenderPass pass = frame.BeginPass(result, new ClearColor(0, 0, 1, 1)))
         {
-            Material2D linear = new(SamplerState.LinearClamp, Material2D.Default.Blend);
+            CanvasMaterial linear = new(SamplerState.LinearClamp, CanvasMaterial.Default.Blend);
             Canvas2D canvas = pass.CreateCanvas();
             canvas.Sprite(edge, Vector2.Zero, new Vector2(6, 1), Vector4.One, material: linear);
             canvas.Sprite(edge, new Vector2(0, 1), new Vector2(6, 1), Vector4.One);

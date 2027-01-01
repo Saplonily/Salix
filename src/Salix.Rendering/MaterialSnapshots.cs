@@ -6,14 +6,15 @@ internal readonly record struct MaterialSnapshot(int DataOffset, int TextureOffs
 
 internal sealed class MaterialSnapshots
 {
-    private readonly Dictionary<MaterialParameters, (long Version, MaterialSnapshot Snapshot)> _latest = [];
+    private readonly Dictionary<CanvasParameters, (long Version, MaterialSnapshot Snapshot)> _latest = [];
     private readonly ArrayBufferWriter<byte> _data = new();
     private readonly ArrayBufferWriter<Texture2D> _textures = new();
 
-    internal MaterialSnapshot Capture(MaterialParameters parameters, RenderTarget target)
+    internal MaterialSnapshot Capture(CanvasParameters parameters, RenderTarget target)
     {
-        if (!parameters.Shader.HasParameters) return default;
-        int count = parameters.Shader.Textures.Length;
+        CanvasParameterLayout layout = parameters.Shader.Layout;
+        if (!layout.HasParameters) return default;
+        int count = layout.Textures.Length;
         for (int i = 0; i < count; i++)
         {
             Texture2D texture = parameters.GetTexture(i);

@@ -8,7 +8,7 @@ namespace Salix.Rendering;
 public sealed class Renderer2D : IDisposable
 {
     private const int QuadCapacity = 2048;
-    private readonly Shader2D _spriteShader;
+    private readonly CanvasShader _spriteShader;
     private readonly IndexBuffer _indexBuffer;
     private readonly IndexArray _indexArray;
     private readonly VertexBuffer _vertexBuffer;
@@ -16,11 +16,11 @@ public sealed class Renderer2D : IDisposable
     private readonly VertexPositionTextureColor[] _vertices = new VertexPositionTextureColor[QuadCapacity * QuadGeometry.VertexCount];
     private readonly Dictionary<(ShaderProgram Program, FramebufferFormat Format, PipelineColorBlendAttachment Blend), RenderPipeline> _pipelines = [];
     private readonly Dictionary<SamplerState, Sampler> _samplers = [];
-    private readonly Dictionary<Shader2D, UniformBuffer> _buffers = [];
+    private readonly Dictionary<CanvasShader, UniformBuffer> _buffers = [];
     private readonly Dictionary<UniformKey, UniformSet> _uniformSets = [];
     private Texture2D? _whiteTexture;
     private Texture2D? _texture;
-    private Material2D _material = Material2D.Default;
+    private CanvasMaterial _material = CanvasMaterial.Default;
     private MaterialSnapshot _snapshot;
     private Rectangle _clip;
     private int _quadCount;
@@ -32,7 +32,7 @@ public sealed class Renderer2D : IDisposable
         ArgumentNullException.ThrowIfNull(device);
         Device = device;
         EmbeddedResourceBlobSource builtIns = new(typeof(Renderer2D).Assembly, "Content/");
-        _spriteShader = new Shader2DLoader(device).Load("sprite.shader2d", builtIns);
+        _spriteShader = new CanvasShaderLoader(device).Load("sprite.canvasshader", builtIns);
         try
         {
             _vertexBuffer = new VertexBuffer(device, (uint)(_vertices.Length * VertexPositionTextureColor.Stride), isDynamic: true);
@@ -85,7 +85,7 @@ public sealed class Renderer2D : IDisposable
         _activeFrame = null;
     }
 
-    internal Span<VertexPositionTextureColor> ReserveQuad(RenderPass pass, Texture2D texture, Material2D material,
+    internal Span<VertexPositionTextureColor> ReserveQuad(RenderPass pass, Texture2D texture, CanvasMaterial material,
         MaterialSnapshot snapshot, Rectangle clip)
     {
         if (_quadCount == QuadCapacity || _texture != texture || _material != material || _snapshot != snapshot || _clip != clip)
@@ -113,10 +113,11 @@ public sealed class Renderer2D : IDisposable
         int count = _quadCount;
         _texture = null;
         _quadCount = 0;
-        Material2D material = _material;
-        _material = Material2D.Default;
+        CanvasMaterial material = _material;
+        _material = CanvasMaterial.Default;
         ObjectDisposedException.ThrowIf(texture.IsDisposed, texture);
-        ShaderProgram program = (material.Shader ?? _spriteShader).Program;
+        CanvasShader shader = material.Shader ?? _spriteShader;
+        ShaderProgram program = shader.Program;
         ObjectDisposedException.ThrowIf(program.IsDisposed, program);
         ReadOnlyMemory<Texture2D> extras = Snapshots.Textures(_snapshot, material.ExtraSamplers.Length);
         foreach (Texture2D extra in extras.Span) ObjectDisposedException.ThrowIf(extra.IsDisposed, extra);
@@ -128,7 +129,7 @@ public sealed class Renderer2D : IDisposable
         Device.DrawListBindRenderPipeline(list, GetPipeline(program, pass.Target.Format, material.Blend));
         Device.DrawListBindVertexArray(list, _vertexArray);
         Device.DrawListBindIndexArray(list, _indexArray);
-        UniformBuffer? buffer = UploadParameters(material.Shader, _snapshot);
+        UniformBuffer? buffer = UploadParameters(shader, _snapshot);
         Device.DrawListBindUniformSet(list, GetUniformSet(new UniformKey(texture, material, extras), program, buffer), 0);
         Device.DrawListDrawIndexed(list, (uint)(count * QuadGeometry.IndexCount));
     }
@@ -156,10 +157,11 @@ public sealed class Renderer2D : IDisposable
         return sampler;
     }
 
-    private UniformBuffer? UploadParameters(Shader2D? shader, MaterialSnapshot snapshot)
+    private UniformBuffer? UploadParameters(CanvasShader shader, MaterialSnapshot snapshot)
     {
-        if (shader is null || shader.BlockSize == 0) return null;
-        ReadOnlySpan<byte> data = Snapshots.Data(snapshot, shader.BlockSize);
+        int size = shader.Layout.BlockSize;
+        if (size == 0) return null;
+        ReadOnlySpan<byte> data = Snapshots.Data(snapshot, size);
         if (!_buffers.TryGetValue(shader, out UniformBuffer? buffer))
         {
             buffer = new UniformBuffer(Device, (uint)data.Length, data);
@@ -190,7 +192,7 @@ public sealed class Renderer2D : IDisposable
         return set;
     }
 
-    private readonly record struct UniformKey(Texture2D Texture, Material2D Material, ReadOnlyMemory<Texture2D> Extras)
+    private readonly record struct UniformKey(Texture2D Texture, CanvasMaterial Material, ReadOnlyMemory<Texture2D> Extras)
     {
         public bool Equals(UniformKey other) => Texture == other.Texture && Material.Shader == other.Material.Shader &&
             Material.Sampler == other.Material.Sampler && Material.ExtraSamplers.SequenceEqual(other.Material.ExtraSamplers) &&

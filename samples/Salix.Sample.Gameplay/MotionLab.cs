@@ -81,7 +81,7 @@ internal sealed class MotionLab : Game
         if (_tray.Update(dt) && !_tray.IsReversed) _hold.Start();
     }
 
-    private static readonly Material2D Smooth = Material2D.Default.WithSampler(SamplerState.LinearClamp);
+    private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
     private static readonly Vector4 Card = new(0.021f, 0.031f, 0.059f, 1);
     private static readonly Vector4 Rule = new(0.082f, 0.112f, 0.17f, 1);
     private static readonly Vector4 Muted = new(0.44f, 0.54f, 0.68f, 1);

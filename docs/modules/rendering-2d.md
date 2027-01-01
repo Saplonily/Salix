@@ -1,6 +1,6 @@
 # 2D 绘制与字体
 
-`Salix.Rendering` 是可选的 2D 绘制层，提供 `Renderer2D`、`RenderFrame` / `RenderPass`、`Canvas2D`、离屏 `RenderTarget2D`、位图字体 `BitmapFont` 与自定义 2D 材质。适用于精灵、纯色图形和文字绘制。
+`Salix.Rendering` 是可选的 2D 绘制层，提供 `Renderer2D`、`RenderFrame` / `RenderPass`、`Canvas2D`、离屏 `RenderTarget2D`、位图字体 `BitmapFont` 与自定义材质 `CanvasMaterial`。适用于精灵、纯色图形和文字绘制。
 
 ## 屏幕绘制
 
@@ -202,15 +202,15 @@ pen.Write("Next level");
 
 ## 材质、自定义着色器与后处理
 
-`Material2D` 是不可变的着色器、采样器与混合状态组合，默认使用内置精灵程序、`NearestClamp` 采样与预乘 Source Over 混合。`WithMaterial` 修改派生 Canvas 的默认材质；单次绘制的 `material:` 参数仅覆盖当次调用，不继承已绑定的参数集合。
+`CanvasMaterial` 是不可变的着色器、采样器与混合状态组合，默认使用内置精灵程序、`NearestClamp` 采样与预乘 Source Over 混合。`WithMaterial` 修改派生 Canvas 的默认材质；单次绘制的 `material:` 参数仅覆盖当次调用，不继承已绑定的参数集合。
 
 ```csharp
-var linear = new Material2D(SamplerState.LinearClamp, Material2D.Default.Blend);
+var linear = new CanvasMaterial(SamplerState.LinearClamp, CanvasMaterial.Default.Blend);
 canvas.Sprite(texture, position, material: linear);
 canvas.Sprite(texture, nextPosition);
 ```
 
-自定义片元着色器在资源项目中声明为 `shader2D`（省略顶点阶段时使用内置精灵顶点着色器）：
+`CanvasShader` 是符合 `Canvas2D` 顶点输入、片元输出和资源绑定约定的完整着色器程序。将着色器在[资源清单](resources.md)中声明为 `canvasShader`，省略 `vertex` 时使用内置精灵顶点着色器。例如，下面的片元着色器为画面叠加雾色：
 
 ```hlsl
 #include <Salix/Sprite.hlsli>
@@ -228,13 +228,14 @@ float4 main(SpriteInput input) : SV_Target
 }
 ```
 
-加载并绑定参数：
+材质只借用着色器，不保存参数值。通过 `CanvasShader.CreateParameters()` 创建独立的参数集，同一着色器实例的不同材质可以共用一份参数集：
 
 ```csharp
-var haze = Material2D.Default.WithShader(content.Load<Shader2D>("haze"));
-var parameters = haze.CreateParameters();
+CanvasShader shader = content.Load<CanvasShader>("haze");
+CanvasMaterial haze = CanvasMaterial.Default.WithShader(shader);
+CanvasParameters parameters = shader.CreateParameters();
 parameters.Set("FogColor", new Vector3(0.7f, 0.8f, 1));
-var density = parameters.Get<float>("Density");
+CanvasParameter<float> density = parameters.Get<float>("Density");
 
 density.Value = 0.6f;
 screen.WithMaterial(haze, parameters).Sprite(target.Color, Vector2.Zero);
@@ -242,7 +243,7 @@ screen.WithMaterial(haze, parameters).Sprite(target.Color, Vector2.Zero);
 
 参数绑定约定：
 
-- `WithMaterial(material, parameters)` 在派生 Canvas 时捕获参数值与纹理引用，后续修改仅影响下一次绑定。
+- 无参数的材质可直接调用 `WithMaterial(material)`。着色器有参数时必须使用 `WithMaterial(material, parameters)`，在派生 Canvas 时捕获参数值与纹理引用，后续修改仅影响下一次绑定。
 - 高频参数可缓存 `Get<T>(name)` 返回的强类型句柄，通过 `Value` 读写以避免重复查找。
 - 参数名区分大小写，支持 `float`、`int`、`float2`、`float3`、`float4`，按原值传递，不做颜色空间转换。
 - 主纹理与采样器占用 `t0/s0`；额外纹理从 `t1/s1` 连续配对声明，通过 `parameters.Set("Noise", noiseTexture)` 绑定，采样器通过 `material.WithSampler("Noise", SamplerState.LinearRepeat)` 覆盖。

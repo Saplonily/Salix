@@ -29,19 +29,19 @@ Samples reference `Salix.Desktop` and use `SalixDesktop.CreateBuilder()` for reg
 
 ## Asset manifests and generated content
 
-For samples with build-time assets, `Assets/assets.salix.json` declares source resources and imports. The imported `Salix.AssetPipeline.targets` runs before compilation: `spriteSet` produces `.sprites` + packed PNG (or loose images under `packing none`), `bitmapFont` produces PNG + `.font`, `audioClip` produces `.audio` (8-byte `SLAU` header + raw source), `shaderProgram` produces one `.shader` package, `shader2D` produces `.shader2d`, and `raw` copies as-is. Output goes to `Content/` by default; `SalixEmbedAssets=true` embeds it in the assembly.
+For samples with build-time assets, `Assets/assets.salix.json` declares source resources and imports. The imported `Salix.AssetPipeline.targets` runs before compilation: `spriteSet` produces `.sprites` + packed PNG (or loose images under `packing none`), `bitmapFont` produces PNG + `.font`, `audioClip` produces `.audio` (8-byte `SLAU` header + raw source), `shaderProgram` produces one `.shader` package, `canvasShader` produces `.canvasshader`, and `raw` copies as-is. Output goes to `Content/` by default; `SalixEmbedAssets=true` embeds it in the assembly.
 
 When changing source art, font ranges, shader source, or a resource declaration, rebuild the owning sample. Do not edit `artifacts/obj` or `artifacts/bin` output manually. Verify that copied content is present under `Content/` next to the executable, while an embedded-content sample can run without an external content directory.
 
 ## Runtime content
 
-`ContentManager<TKey>` in `src/Salix.Resource` accepts a constructor configuration delegate. Register `UseGraphics` (textures, atlases, linked programs), `UseSpriteSets`, `UseBitmapFonts`, `UseShaders2D`, `UseRendering2D` (all four), or `UseAudio`. Keep the manager alive through drawing/playback and dispose it before the device or `AudioServer`. Do not dispose borrowed results or pass them to `Own` again.
+`ContentManager<TKey>` in `src/Salix.Resource` accepts a constructor configuration delegate. Register `UseGraphics` (textures, atlases, linked programs), `UseSpriteSets`, `UseBitmapFonts`, `UseCanvasShaders`, `UseRendering2D` (all four), or `UseAudio`. Keep the manager alive through drawing/playback and dispose it before the device or `AudioServer`. Do not dispose borrowed results or pass them to `Own` again.
 
-`BlobSource.Overlay` checks borrowed sources in order per blob, falling back only on a miss. Use `MapKeys` for custom layouts; do not derive file names in generic loaders. Default atlas keys are image paths. Sprite sets, fonts, and audio clips use their declared logical keys (without extensions). Program keys map to `.shader`; `shader2D` keys map to `.shader2d`.
+`BlobSource.Overlay` checks borrowed sources in order per blob, falling back only on a miss. Use `MapKeys` for custom layouts; do not derive file names in generic loaders. Default atlas keys are image paths. Sprite sets, fonts, and audio clips use their declared logical keys (without extensions). Program keys map to `.shader`; `canvasShader` keys map to `.canvasshader`.
 
 ## Shader conventions
 
-Shader packages carry both SPIR-V stages and their manifest entry points. The asset pipeline supplies the default vertex stage for fragment-only `shader2D` declarations. Check vertex attribute locations/semantics, uniform ordering, sampler bindings, public top-left coordinates, and the public `[0, 1]` depth range when changing a shader. A shader build failure should remain visible rather than being replaced by a fallback blob.
+Shader packages carry both SPIR-V stages and their manifest entry points. The asset pipeline supplies the default vertex stage for fragment-only `canvasShader` declarations. Check vertex attribute locations/semantics, uniform ordering, sampler bindings, public top-left coordinates, and the public `[0, 1]` depth range when changing a shader. A shader build failure should remain visible rather than being replaced by a fallback blob.
 
 ## Screenshots and visual evidence
 

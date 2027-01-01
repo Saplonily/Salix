@@ -205,7 +205,7 @@
         { "$ref": "#/definitions/textureAtlasResource" },
         { "$ref": "#/definitions/bitmapFontResource" },
         { "$ref": "#/definitions/shaderProgramResource" },
-        { "$ref": "#/definitions/shader2DResource" }
+        { "$ref": "#/definitions/canvasShaderResource" }
       ],
       "defaultSnippets": [
         {
@@ -239,9 +239,9 @@
           "body": { "type": "audioClip", "key": "sounds/click", "source": "Sounds/click.wav", "loadMode": "decoded" }
         },
         {
-          "label": "Shader2D — Compile a sprite shader",
+          "label": "CanvasShader — Compile a shader for Canvas2D",
           "description": "Bundle a fragment shader and its material parameters with an optional custom vertex shader.",
-          "body": { "type": "shader2D", "key": "effects/tint", "fragment": { "source": "Shaders/tint.hlsl" } }
+          "body": { "type": "canvasShader", "key": "effects/tint", "fragment": { "source": "Shaders/tint.hlsl" } }
         },
         {
           "label": "Shader program — Compile vertex and fragment stages",
@@ -517,15 +517,15 @@
         }
       }
     },
-    "shader2DResource": {
-      "title": "Shader2D resource",
-      "description": "Compile a sprite shader and its reflected material parameters into one .shader2d file.",
+    "canvasShaderResource": {
+      "title": "CanvasShader resource",
+      "description": "Compile a Canvas shader and its reflected parameter layout into one .canvasshader file.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
       "properties": {
-        "type": { "const": "shader2D", "description": "Compile an HLSL sprite shader." },
-        "key": { "$ref": "#/definitions/key" },
+        "type": { "const": "canvasShader", "description": "Compile an HLSL shader for Canvas2D." },
+        "key": { "$ref": "#/definitions/key", "description": "Logical shader key without the .canvasshader extension." },
         "vertex": { "description": "Optional replacement for the built-in sprite vertex shader.", "allOf": [{ "$ref": "#/definitions/stage" }] },
         "fragment": { "$ref": "#/definitions/stage" },
         "variants": { "$ref": "#/definitions/shaderVariants" }

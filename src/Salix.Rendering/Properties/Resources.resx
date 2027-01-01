@@ -5,10 +5,10 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="TextureFromAnotherDevice" xml:space="preserve"><value>The texture belongs to another rendering device.</value></data>
-  <data name="ShaderPackageInvalid" xml:space="preserve"><value>The 2D shader package has an invalid header, parameter layout or shader stage.</value></data>
+  <data name="ShaderPackageInvalid" xml:space="preserve"><value>The Canvas shader package has an invalid header, parameter layout or shader stage.</value></data>
   <data name="ShaderFromAnotherDevice" xml:space="preserve"><value>The shader belongs to another rendering device.</value></data>
   <data name="MaterialShaderRequired" xml:space="preserve"><value>This operation requires a material with a custom shader.</value></data>
-  <data name="MaterialParametersRequired" xml:space="preserve"><value>Bind this shader's parameters with WithMaterial(material, parameters).</value></data>
+  <data name="CanvasParametersRequired" xml:space="preserve"><value>Bind this shader's parameters with WithMaterial(material, parameters).</value></data>
   <data name="MaterialShaderMismatch" xml:space="preserve"><value>The material and parameters must use the same shader.</value></data>
   <data name="ParameterUnknown" xml:space="preserve"><value>The shader has no parameter named '{0}'.</value></data>
   <data name="ParameterTypeMismatch" xml:space="preserve"><value>Shader parameter '{0}' does not accept values of type '{1}'.</value></data>

@@ -9,11 +9,11 @@ public readonly partial struct Canvas2D
 {
     private readonly RenderPass _pass;
     private readonly Rectangle _clip;
-    private readonly Material2D _material;
+    private readonly CanvasMaterial _material;
     private readonly MaterialSnapshot _snapshot;
     private readonly float _opacity;
 
-    internal Canvas2D(RenderPass pass, Matrix3x2 transform, Rectangle clip, Material2D material, float opacity,
+    internal Canvas2D(RenderPass pass, Matrix3x2 transform, Rectangle clip, CanvasMaterial material, float opacity,
         MaterialSnapshot snapshot = default)
     {
         _pass = pass;
@@ -55,7 +55,7 @@ public readonly partial struct Canvas2D
         return new Canvas2D(_pass, result, _clip, _material, _opacity, _snapshot);
     }
 
-    public Canvas2D WithMaterial(Material2D material)
+    public Canvas2D WithMaterial(CanvasMaterial material)
     {
         ArgumentNullException.ThrowIfNull(material);
         ValidateMaterial(material, null);
@@ -63,7 +63,7 @@ public readonly partial struct Canvas2D
     }
 
     /// <summary>Captures the current values and borrowed texture references for this canvas and its descendants.</summary>
-    public Canvas2D WithMaterial(Material2D material, MaterialParameters parameters)
+    public Canvas2D WithMaterial(CanvasMaterial material, CanvasParameters parameters)
     {
         ArgumentNullException.ThrowIfNull(material);
         ArgumentNullException.ThrowIfNull(parameters);
@@ -71,9 +71,9 @@ public readonly partial struct Canvas2D
         return new(_pass, Transform, _clip, material, _opacity, _pass.Capture(parameters));
     }
 
-    private void ValidateMaterial(Material2D material, MaterialParameters? parameters)
+    private void ValidateMaterial(CanvasMaterial material, CanvasParameters? parameters)
     {
-        Shader2D? shader = material.Shader;
+        CanvasShader? shader = material.Shader;
         if (parameters is not null && parameters.Shader != shader)
         {
             throw new ArgumentException(SR.MaterialShaderMismatch, nameof(parameters));
@@ -85,9 +85,9 @@ public readonly partial struct Canvas2D
         {
             throw new ArgumentException(SR.ShaderFromAnotherDevice, nameof(material));
         }
-        if (shader.HasParameters && parameters is null)
+        if (shader.Layout.HasParameters && parameters is null)
         {
-            throw new ArgumentException(SR.MaterialParametersRequired, nameof(material));
+            throw new ArgumentException(SR.CanvasParametersRequired, nameof(material));
         }
     }
 
@@ -127,14 +127,14 @@ public readonly partial struct Canvas2D
         return new Canvas2D(_pass, Transform, PixelBounds.Clip(_clip, a, b), _material, _opacity, _snapshot);
     }
 
-    public void Sprite(Texture2D texture, Vector2 position, Material2D? material = null)
+    public void Sprite(Texture2D texture, Vector2 position, CanvasMaterial? material = null)
     {
         ArgumentNullException.ThrowIfNull(texture);
         Sprite(texture, position, new Vector2(texture.Width, texture.Height), Vector4.One, material: material);
     }
 
     public void Sprite(Texture2D texture, Vector2 position, Vector2 size, Vector4 tint,
-        TextureAtlasRegion? source = null, float rotation = 0, Vector2? pivot = null, Material2D? material = null)
+        TextureAtlasRegion? source = null, float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         ValidateTexture(texture);
         TextureAtlasRegion region = source ?? new TextureAtlasRegion(0, 0, texture.Width, texture.Height);
@@ -142,25 +142,25 @@ public readonly partial struct Canvas2D
         WriteRegion(texture, region, position, size, tint, rotation, pivot ?? position, material);
     }
 
-    public void Sprite(Sprite sprite, Vector2 position, Material2D? material = null)
+    public void Sprite(Sprite sprite, Vector2 position, CanvasMaterial? material = null)
     {
         ArgumentNullException.ThrowIfNull(sprite);
         Sprite(sprite.Region, position, material);
     }
 
     public void Sprite(Sprite sprite, Vector2 position, Vector2 size, Vector4 tint,
-        float rotation = 0, Vector2? pivot = null, Material2D? material = null)
+        float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         ArgumentNullException.ThrowIfNull(sprite);
         Sprite(sprite.Region, position, size, tint, rotation, pivot, material);
     }
 
     /// <summary>Draws a resolved region at its source pixel size in local coordinates.</summary>
-    public void Sprite(TextureRegion sprite, Vector2 position, Material2D? material = null)
+    public void Sprite(TextureRegion sprite, Vector2 position, CanvasMaterial? material = null)
         => Sprite(sprite, position, sprite.Size, Vector4.One, material: material);
 
     public void Sprite(TextureRegion sprite, Vector2 position, Vector2 size, Vector4 tint,
-        float rotation = 0, Vector2? pivot = null, Material2D? material = null)
+        float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         Texture2D texture = sprite.Texture;
         ValidateTexture(texture);
@@ -168,14 +168,14 @@ public readonly partial struct Canvas2D
     }
 
     public void Sprite(TextureAtlas atlas, string regionName, Vector2 position, Vector2 size, Vector4 tint,
-        float rotation = 0, Vector2? pivot = null, Material2D? material = null)
+        float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         ArgumentNullException.ThrowIfNull(atlas);
         Sprite(atlas.Texture, position, size, tint, atlas.GetRegion(regionName), rotation, pivot, material);
     }
 
     public void Sprite(Texture2D texture, Vector2 position, Vector2 size, Vector4 tint,
-        Vector2 uvStart, Vector2 uvEnd, float rotation = 0, Vector2? pivot = null, Material2D? material = null)
+        Vector2 uvStart, Vector2 uvEnd, float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         ValidateTexture(texture);
         WriteSprite(texture, position, size, tint, uvStart, uvEnd, rotation, pivot ?? position, material);
@@ -197,13 +197,13 @@ public readonly partial struct Canvas2D
     }
 
     private void WriteRegion(Texture2D texture, TextureAtlasRegion region, Vector2 position, Vector2 size, Vector4 tint,
-        float rotation, Vector2 pivot, Material2D? material)
+        float rotation, Vector2 pivot, CanvasMaterial? material)
         => WriteSprite(texture, position, size, tint,
             new Vector2(region.Left(texture.Width), region.Top(texture.Height)),
             new Vector2(region.Right(texture.Width), region.Bottom(texture.Height)), rotation, pivot, material);
 
     private void WriteSprite(Texture2D texture, Vector2 position, Vector2 size, Vector4 tint,
-        Vector2 uvStart, Vector2 uvEnd, float rotation, Vector2 pivot, Material2D? material)
+        Vector2 uvStart, Vector2 uvEnd, float rotation, Vector2 pivot, CanvasMaterial? material)
     {
         if (IsClipEmpty) return;
 
@@ -214,7 +214,7 @@ public readonly partial struct Canvas2D
     private bool IsClipEmpty => _clip.Width == 0 || _clip.Height == 0;
     private Vector2 TargetSize => new(_pass.Target.Width, _pass.Target.Height);
 
-    private Span<VertexPositionTextureColor> ReserveQuad(Texture2D texture, Material2D? material)
+    private Span<VertexPositionTextureColor> ReserveQuad(Texture2D texture, CanvasMaterial? material)
     {
         if (material is not null) ValidateMaterial(material, null);
         return _pass.ReserveQuad(texture, material ?? _material, material is null ? _snapshot : default, _clip);

@@ -36,8 +36,8 @@ internal sealed class SkytrailGame : ECGame
         var bloomPong = _content.Own(new RenderTarget2D(RenderingDevice, Trail.ViewWidth, Trail.ViewHeight,
             DataFormat.R32G32B32A32Float));
         var glowMaterial = new GlowMaterial(
-            _content.Load<Shader2D>("glow"),
-            _content.Load<Shader2D>("bloom-blur"));
+            _content.Load<CanvasShader>("glow"),
+            _content.Load<CanvasShader>("bloom-blur"));
         return new Trail(renderer, art, world, glow, bloomPing, bloomPong, glowMaterial);
     }
 

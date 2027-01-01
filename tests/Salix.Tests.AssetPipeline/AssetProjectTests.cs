@@ -396,11 +396,11 @@ public sealed class AssetProjectTests
     }
 
     [TestMethod]
-    public void Shader2DBundlesReflectedOffsetsAndTextureNamesInSlotOrderWithoutThePrimary()
+    public void CanvasShaderBundlesReflectedOffsetsAndTextureNamesInSlotOrderWithoutThePrimary()
     {
         File.WriteAllText(Project, """
             { "version": 1, "resources": [
-              { "type": "shader2D", "key": "effects/mix", "fragment": { "source": "mix.hlsl" } }
+              { "type": "canvasShader", "key": "effects/mix", "fragment": { "source": "mix.hlsl" } }
             ] }
             """);
         File.WriteAllText(Path.Combine(Assets, "mix.hlsl"), """
@@ -418,7 +418,7 @@ public sealed class AssetProjectTests
             }
             """);
         Run(true);
-        using BinaryReader reader = new(File.OpenRead(Path.Combine(Content, "effects", "mix.shader2d")));
+        using BinaryReader reader = new(File.OpenRead(Path.Combine(Content, "effects", "mix.canvasshader")));
         CollectionAssert.AreEqual("S2D2"u8.ToArray(), reader.ReadBytes(4));
         Assert.AreEqual(64, reader.ReadInt32());
         Assert.AreEqual(5, reader.ReadInt32());
@@ -436,11 +436,11 @@ public sealed class AssetProjectTests
     }
 
     [TestMethod]
-    public void Shader2DTracksBothStagesIncludesAsOneOutputAndAllowsUnusedInputsAndPrimary()
+    public void CanvasShaderTracksBothStagesIncludesAsOneOutputAndAllowsUnusedInputsAndPrimary()
     {
         File.WriteAllText(Project, """
             { "version": 1, "resources": [
-              { "type": "shader2D", "vertex": { "source": "v.hlsl", "entryPoint": "Vertex" },
+              { "type": "canvasShader", "vertex": { "source": "v.hlsl", "entryPoint": "Vertex" },
                 "variants": { "effect": { "fragment": { "source": "f.hlsl", "entryPoint": "Pixel" } } } }
             ] }
             """);
@@ -465,12 +465,12 @@ public sealed class AssetProjectTests
             """);
         string vertex = Path.Combine(Assets, "vertex scale.hlsli");
         string fragment = Path.Combine(Assets, "pixel scale.hlsli");
-        string output = Path.Combine(Content, "effect.shader2d");
+        string output = Path.Combine(Content, "effect.canvasshader");
         string list = Path.Combine(_root, "outputs.txt");
         File.WriteAllText(vertex, "#define SCALE 0.5");
         File.WriteAllText(fragment, "#define SCALE 0.25");
         Run(true, "--output-list", list);
-        CollectionAssert.AreEqual(new[] { "effect.shader2d" }, File.ReadAllLines(list));
+        CollectionAssert.AreEqual(new[] { "effect.canvasshader" }, File.ReadAllLines(list));
         CollectionAssert.AreEqual(new[] { output }, Directory.GetFiles(Content));
         var original = ReadStages();
         File.SetLastWriteTimeUtc(output, DateTime.UnixEpoch);
@@ -537,9 +537,9 @@ public sealed class AssetProjectTests
     [DataRow("""{"type":"audioClip","loadMode":"lazy","perFile":{"root":"missing","include":"*.wav","key":"{path}"}}""", "loadMode")]
     [DataRow("""{"type":"shader","key":"x","stage":"Vertex","source":"in"}""", "Unknown resource type")]
     [DataRow("""{"type":"shaderProgram","key":"x","fragment":{"source":"in"}}""", "vertex")]
-    [DataRow("""{"type":"shader2D","key":"x"}""", "fragment")]
-    [DataRow("""{"type":"shader2D","variants":{"x":{"vertex":{"source":"in"}}}}""", "fragment")]
-    [DataRow("""{"type":"shader2D","key":"x","fragment":{"source":"in","stage":"Fragment"}}""", "Unexpected property")]
+    [DataRow("""{"type":"canvasShader","key":"x"}""", "fragment")]
+    [DataRow("""{"type":"canvasShader","variants":{"x":{"vertex":{"source":"in"}}}}""", "fragment")]
+    [DataRow("""{"type":"canvasShader","key":"x","fragment":{"source":"in","stage":"Fragment"}}""", "Unexpected property")]
     [DataRow("""{"type":"raw","perFile":{"root":"missing","include":"*.json","key":"{unknown}"}}""", "Invalid perFile key")]
     [DataRow("""{"type":"bitmapFont","perFile":{"root":"missing","include":"*.ttf","key":"{name}"}}""", "pixelSize")]
     [DataRow("""{"type":"bitmapFont","perFile":{"root":".","include":"*.ttf","key":"{name}"},"sources":[{"source":"in"}],"characters":"A","pixelSize":16}""", "perFile")]
@@ -573,10 +573,10 @@ public sealed class AssetProjectTests
     [DataRow("Texture2D x[2] : register(t1); SamplerState s : register(s1); float4 main() : SV_Target { return x[0].Sample(s, 0); }", "non-array")]
     [DataRow("Texture2D<float> x : register(t1); SamplerComparisonState s : register(s1); float4 main() : SV_Target { return x.SampleCmp(s, 0, 1); }", "SamplerState")]
     [DataRow("Texture2D x : register(t1); SamplerState s : register(s1); float4 main(SpriteInput i) : SV_Target { return x.Sample(SpriteSampler, i.TexCoord) * SpriteTexture.Sample(s, i.TexCoord); }", "t1/s1")]
-    public void Shader2DRejectsUnsupportedFragmentInterfacesAndResources(string shader, string message)
+    public void CanvasShaderRejectsUnsupportedFragmentInterfacesAndResources(string shader, string message)
     {
         File.WriteAllText(Project, """
-            { "version": 1, "resources": [{ "type": "shader2D", "key": "bad", "fragment": { "source": "bad.hlsl" } }] }
+            { "version": 1, "resources": [{ "type": "canvasShader", "key": "bad", "fragment": { "source": "bad.hlsl" } }] }
             """);
         File.WriteAllText(Path.Combine(Assets, "bad.hlsl"), "#include <Salix/Sprite.hlsli>\n" + shader);
         StringAssert.Contains(Run(false), message);
@@ -586,10 +586,10 @@ public sealed class AssetProjectTests
     [TestMethod]
     [DataRow("float3 p : POSITION", "", "float4(p, 1)", "StageInput")]
     [DataRow("float2 p : POSITION", "cbuffer P : register(b0) { float scale; };", "float4(p * scale, 0, 1)", "UniformBuffer")]
-    public void Shader2DRejectsIncompatibleCustomVertexShaders(string input, string resources, string position, string message)
+    public void CanvasShaderRejectsIncompatibleCustomVertexShaders(string input, string resources, string position, string message)
     {
         File.WriteAllText(Project, """
-            { "version": 1, "resources": [{ "type": "shader2D", "key": "bad", "vertex": { "source": "bad.hlsl" },
+            { "version": 1, "resources": [{ "type": "canvasShader", "key": "bad", "vertex": { "source": "bad.hlsl" },
               "fragment": { "source": "bad.hlsl", "entryPoint": "Pixel" } }] }
             """);
         File.WriteAllText(Path.Combine(Assets, "bad.hlsl"), $$"""

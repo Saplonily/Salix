@@ -4,8 +4,8 @@
   "profiles": { "dev": { "sprites": { "packing": "none" } } },
   "resources": [
     { "type": "spriteSet", "key": "sprites", "source": "sprites/**/*.png" },
-    { "type": "shader2D", "key": "glow", "fragment": { "source": "glow.hlsl" } },
-    { "type": "shader2D", "key": "bloom-blur", "fragment": { "source": "bloom-blur.hlsl" } },
+    { "type": "canvasShader", "key": "glow", "fragment": { "source": "glow.hlsl" } },
+    { "type": "canvasShader", "key": "bloom-blur", "fragment": { "source": "bloom-blur.hlsl" } },
     {
       "type": "bitmapFont",
       "key": "hud",

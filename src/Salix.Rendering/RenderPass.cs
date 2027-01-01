@@ -30,7 +30,7 @@ public sealed class RenderPass : IDisposable
             throw new ArgumentOutOfRangeException(nameof(viewport), SR.ViewportInvalid);
         }
 
-        return new Canvas2D(this, Matrix3x2.CreateTranslation(viewport.X, viewport.Y), viewport, Material2D.Default, 1);
+        return new Canvas2D(this, Matrix3x2.CreateTranslation(viewport.X, viewport.Y), viewport, CanvasMaterial.Default, 1);
     }
 
     public Canvas2D CreateCanvas(ViewportLayout layout)
@@ -41,14 +41,14 @@ public sealed class RenderPass : IDisposable
             throw new ArgumentOutOfRangeException(nameof(layout), SR.ViewportInvalid);
         }
 
-        return new Canvas2D(this, layout.Transform, layout.ClipBounds, Material2D.Default, 1);
+        return new Canvas2D(this, layout.Transform, layout.ClipBounds, CanvasMaterial.Default, 1);
     }
 
-    internal MaterialSnapshot Capture(MaterialParameters parameters) => _renderer.Snapshots.Capture(parameters, Target);
+    internal MaterialSnapshot Capture(CanvasParameters parameters) => _renderer.Snapshots.Capture(parameters, Target);
 
     internal Texture2D WhiteTexture => _renderer.WhiteTexture;
 
-    internal Span<VertexPositionTextureColor> ReserveQuad(Texture2D texture, Material2D material, MaterialSnapshot snapshot, Rectangle clip)
+    internal Span<VertexPositionTextureColor> ReserveQuad(Texture2D texture, CanvasMaterial material, MaterialSnapshot snapshot, Rectangle clip)
         => _renderer.ReserveQuad(this, texture, material, snapshot, clip);
 
     internal void RequireActive() => ObjectDisposedException.ThrowIf(!_active, this);

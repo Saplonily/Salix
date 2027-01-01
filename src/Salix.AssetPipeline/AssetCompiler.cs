@@ -12,7 +12,7 @@ internal static class AssetCompiler
         "spriteSet" => ["source", "aliases"],
         "textureAtlas" => ["source", "regions"],
         "bitmapFont" => ["source", "sources", "pixelSize", "ranges", "characters", "characterFiles", "kerning"],
-        "shaderProgram" or "shader2D" => ["vertex", "fragment"],
+        "shaderProgram" or "canvasShader" => ["vertex", "fragment"],
         _ => throw new InvalidDataException(SR.ResourceTypeUnknown(type))
     };
 
@@ -24,13 +24,13 @@ internal static class AssetCompiler
             case "textureAtlas":
                 PlanImages(build, directory, key, config, type == "spriteSet" ? packing : null);
                 break;
-            case "shader2D":
+            case "canvasShader":
             case "shaderProgram":
-                bool shader2D = type == "shader2D";
-                var vertex = shader2D && !config.ContainsKey("vertex")
+                bool canvasShader = type == "canvasShader";
+                var vertex = canvasShader && !config.ContainsKey("vertex")
                     ? (Path.Combine(AppContext.BaseDirectory, "Includes", "Salix", "SpriteVertex.hlsl"), "main")
                     : ReadStage("vertex");
-                ShaderProgramBuilder.Plan(build, key, vertex, ReadStage("fragment"), shader2D);
+                ShaderProgramBuilder.Plan(build, key, vertex, ReadStage("fragment"), canvasShader);
                 break;
             case "bitmapFont" when config.ContainsKey("sources"):
                 if (config.ContainsKey("source") || config["sources"] is not JsonArray sources || sources.Count == 0)

@@ -59,16 +59,16 @@
   <data name="ResourceSelectorExactlyOneRequired" xml:space="preserve"><value>Specify exactly one of key, variants or perFile.</value></data>
   <data name="ResourceTypePerFileUnsupported" xml:space="preserve"><value>Resource type '{0}' does not support perFile.</value></data>
   <data name="ResourceTypeUnknown" xml:space="preserve"><value>Unknown resource type '{0}'.</value></data>
-  <data name="Shader2DBindingInvalid" xml:space="preserve"><value>Resource '{0}' must be a non-array binding in space0.</value></data>
-  <data name="Shader2DBufferInvalid" xml:space="preserve"><value>shader2D supports one fragment constant buffer at b0, up to 16 KiB.</value></data>
-  <data name="Shader2DFragmentBuiltins" xml:space="preserve"><value>The only supported fragment built-in is the optional SV_Position input.</value></data>
-  <data name="Shader2DInterfaceInvalid" xml:space="preserve"><value>Invalid sprite {0}. Expected locations starting at 0 with types: {1} and default interpolation. Unused inputs may be omitted.</value></data>
-  <data name="Shader2DNameInvalid" xml:space="preserve"><value>Empty or duplicate shader2D parameter name '{0}'.</value></data>
-  <data name="Shader2DParameterInvalid" xml:space="preserve"><value>Unsupported shader2D parameter '{0}'. Use flat float, int, float2, float3 or float4 fields.</value></data>
-  <data name="Shader2DReflectionFailed" xml:space="preserve"><value>SPIR-V reflection failed: {0}</value></data>
-  <data name="Shader2DTexturesInvalid" xml:space="preserve"><value>Use matching Texture2D and SamplerState pairs: t0/s0 for the sprite and consecutive t1/s1 through t15/s15 for extra textures.</value></data>
-  <data name="Shader2DUnsupportedResource" xml:space="preserve"><value>{0} shader does not support resources of type {1} in shader2D.</value></data>
-  <data name="Shader2DVertexPosition" xml:space="preserve"><value>The sprite vertex shader must output SV_Position and cannot use other built-ins.</value></data>
+  <data name="CanvasShaderBindingInvalid" xml:space="preserve"><value>Resource '{0}' must be a non-array binding in space0.</value></data>
+  <data name="CanvasShaderBufferInvalid" xml:space="preserve"><value>canvasShader supports one fragment constant buffer at b0, up to 16 KiB.</value></data>
+  <data name="CanvasShaderFragmentBuiltins" xml:space="preserve"><value>The only supported fragment built-in is the optional SV_Position input.</value></data>
+  <data name="CanvasShaderInterfaceInvalid" xml:space="preserve"><value>Invalid sprite {0}. Expected locations starting at 0 with types: {1} and default interpolation. Unused inputs may be omitted.</value></data>
+  <data name="CanvasShaderNameInvalid" xml:space="preserve"><value>Empty or duplicate canvasShader parameter name '{0}'.</value></data>
+  <data name="CanvasShaderParameterInvalid" xml:space="preserve"><value>Unsupported canvasShader parameter '{0}'. Use flat float, int, float2, float3 or float4 fields.</value></data>
+  <data name="CanvasShaderReflectionFailed" xml:space="preserve"><value>SPIR-V reflection failed: {0}</value></data>
+  <data name="CanvasShaderTexturesInvalid" xml:space="preserve"><value>Use matching Texture2D and SamplerState pairs: t0/s0 for the sprite and consecutive t1/s1 through t15/s15 for extra textures.</value></data>
+  <data name="CanvasShaderUnsupportedResource" xml:space="preserve"><value>{0} shader does not support resources of type {1} in canvasShader.</value></data>
+  <data name="CanvasShaderVertexPosition" xml:space="preserve"><value>The sprite vertex shader must output SV_Position and cannot use other built-ins.</value></data>
   <data name="SpriteRegionInvalidOrDuplicate" xml:space="preserve"><value>Invalid or duplicate region '{0}'.</value></data>
   <data name="UnicodeRangeCountExceeded" xml:space="preserve"><value>Select at most {0} Unicode scalars per atlas.</value></data>
   <data name="UnicodeRangeExpected" xml:space="preserve"><value>Expected a Unicode range.</value></data>

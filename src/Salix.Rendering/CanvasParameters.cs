@@ -3,61 +3,62 @@ using System.Runtime.InteropServices;
 namespace Salix.Rendering;
 
 /// <summary>A typed handle to one value in a specific parameter collection.</summary>
-public abstract class MaterialParameter<T>
+public abstract class CanvasParameter<T>
 {
-    internal MaterialParameter() { }
+    internal CanvasParameter() { }
 
     public abstract T Value { get; set; }
 }
 
 /// <summary>Mutable CPU-side values for materials sharing a shader. Textures are borrowed.</summary>
-public sealed class MaterialParameters
+public sealed class CanvasParameters
 {
     private readonly Dictionary<string, object> _handles = new(StringComparer.Ordinal);
     private readonly Texture2D?[] _textures;
 
-    internal MaterialParameters(Shader2D shader)
+    internal CanvasParameters(CanvasShader shader)
     {
         Shader = shader;
-        Data = new byte[shader.BlockSize];
-        _textures = new Texture2D?[shader.Textures.Length];
-        foreach (Shader2D.Field field in shader.Fields)
+        CanvasParameterLayout layout = shader.Layout;
+        Data = new byte[layout.BlockSize];
+        _textures = new Texture2D?[layout.Textures.Length];
+        foreach (CanvasParameterLayout.Field field in layout.Fields)
         {
-            _handles.Add(field.Name, field.Bind(this, field.Offset));
+            _handles.Add(field.Name, field.Bind(this));
         }
         for (int i = 0; i < _textures.Length; i++)
         {
-            _handles.Add(shader.Textures[i], new TextureParameter(this, i));
+            _handles.Add(layout.Textures[i], new TextureParameter(this, i));
         }
     }
 
-    public Shader2D Shader { get; }
+    public CanvasShader Shader { get; }
     internal byte[] Data { get; }
     internal long Version { get; private set; }
 
-    public MaterialParameter<T> Get<T>(string name)
+    public CanvasParameter<T> Get<T>(string name)
     {
         if (!_handles.TryGetValue(name, out object? handle))
         {
             throw new ArgumentException(SR.ParameterUnknown(name), nameof(name));
         }
-        return handle as MaterialParameter<T> ?? throw new ArgumentException(SR.ParameterTypeMismatch(name, typeof(T)), nameof(name));
+        return handle as CanvasParameter<T> ?? throw new ArgumentException(SR.ParameterTypeMismatch(name, typeof(T)), nameof(name));
     }
 
     public void Set<T>(string name, T value) => Get<T>(name).Value = value;
 
     internal Texture2D GetTexture(int index)
-        => _textures[index] ?? throw new InvalidOperationException(SR.TextureParameterRequired(Shader.Textures[index]));
+        => _textures[index] ?? throw new InvalidOperationException(SR.TextureParameterRequired(Shader.Layout.Textures[index]));
 
-    internal static object BindNumber<T>(MaterialParameters owner, int offset) where T : unmanaged
+    internal static object BindNumber<T>(CanvasParameters owner, int offset) where T : unmanaged
         => new NumberParameter<T>(owner, offset);
 
-    private sealed class NumberParameter<T> : MaterialParameter<T> where T : unmanaged
+    private sealed class NumberParameter<T> : CanvasParameter<T> where T : unmanaged
     {
-        private readonly MaterialParameters _owner;
+        private readonly CanvasParameters _owner;
         private readonly int _offset;
 
-        internal NumberParameter(MaterialParameters owner, int offset)
+        internal NumberParameter(CanvasParameters owner, int offset)
         {
             _owner = owner;
             _offset = offset;
@@ -74,12 +75,12 @@ public sealed class MaterialParameters
         }
     }
 
-    private sealed class TextureParameter : MaterialParameter<Texture2D>
+    private sealed class TextureParameter : CanvasParameter<Texture2D>
     {
-        private readonly MaterialParameters _owner;
+        private readonly CanvasParameters _owner;
         private readonly int _index;
 
-        internal TextureParameter(MaterialParameters owner, int index)
+        internal TextureParameter(CanvasParameters owner, int index)
         {
             _owner = owner;
             _index = index;

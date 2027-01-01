@@ -4,21 +4,21 @@ namespace Salix.AssetPipeline;
 
 internal static class ShaderCompiler
 {
-    internal static byte[] Compile(string source, string profile, string entryPoint, string output, bool shader2D)
+    internal static byte[] Compile(string source, string profile, string entryPoint, string output, bool canvasShader)
     {
-        Run(source, profile, entryPoint, shader2D, ["-Fo", output]);
+        Run(source, profile, entryPoint, canvasShader, ["-Fo", output]);
         return File.ReadAllBytes(output);
     }
 
-    internal static string[] Includes(string source, string profile, string entryPoint, bool shader2D)
+    internal static string[] Includes(string source, string profile, string entryPoint, bool canvasShader)
     {
         // DXC's SPIR-V backend supports -M but not simultaneous -MD output. Continuations preserve spaces in paths.
-        string dependencies = Run(source, profile, entryPoint, shader2D, ["-M"]);
+        string dependencies = Run(source, profile, entryPoint, canvasShader, ["-M"]);
         return dependencies.ReplaceLineEndings("\n").Split("\\\n", StringSplitOptions.TrimEntries)
             .Skip(1).Select(Path.GetFullPath).Distinct(AssetFiles.PathComparer).ToArray();
     }
 
-    private static string Run(string source, string profile, string entryPoint, bool shader2D, string[] options)
+    private static string Run(string source, string profile, string entryPoint, bool canvasShader, string[] options)
     {
         ProcessStartInfo startInfo = new("dxc")
         {
@@ -27,7 +27,7 @@ internal static class ShaderCompiler
             UseShellExecute = false,
             ArgumentList = { "-T", profile, "-E", entryPoint, "-spirv", "-fvk-use-gl-layout" }
         };
-        if (shader2D)
+        if (canvasShader)
         {
             startInfo.ArgumentList.Add("-I");
             startInfo.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Includes"));

@@ -6,7 +6,7 @@ namespace Salix.Sample.Skytrail;
 
 internal sealed partial class Artwork
 {
-    private static readonly Material2D TextMaterial = new(SamplerState.LinearClamp, Material2D.Default.Blend);
+    private static readonly CanvasMaterial TextMaterial = new(SamplerState.LinearClamp, CanvasMaterial.Default.Blend);
     private static readonly Vector4 Ink = Rgb(0x201b42);
     private static readonly Vector4 Lilac = Rgb(0x817ab6);
     private static readonly Vector4 Paper = Rgb(0xfff8df);

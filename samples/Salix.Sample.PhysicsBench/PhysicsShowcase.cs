@@ -21,7 +21,7 @@ internal sealed class PhysicsShowcase : Game
     private static readonly Vector4 Muted = new(0.45f, 0.57f, 0.70f, 1);
     private static readonly Vector4 Mint = new(0.22f, 0.9f, 0.72f, 1);
     private static readonly Vector4 Panel = new(0.024f, 0.038f, 0.063f, 1);
-    private static readonly Material2D SmoothText = Material2D.Default.WithSampler(SamplerState.LinearClamp);
+    private static readonly CanvasMaterial SmoothText = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
 
     private readonly ParticleField _field = new(BodyPresets[^1]);
     private readonly InputActions _controls = new();

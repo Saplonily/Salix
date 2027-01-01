@@ -25,7 +25,7 @@ BitmapFont font = _content.Load(title);
 
 缓存与所有权规则：
 
-- `UseRendering2D` 一次注册 `UseGraphics`（`Texture2D`、`TextureAtlas`、`ShaderProgram`）、`UseSpriteSets`、`UseBitmapFonts` 与 `UseShaders2D`。音频加载器通过 `UseAudio(audio, source)` 注册。
+- `UseRendering2D` 一次注册 `UseGraphics`（`Texture2D`、`TextureAtlas`、`ShaderProgram`）、`UseSpriteSets`、`UseBitmapFonts` 与 `UseCanvasShaders`。音频加载器通过 `UseAudio(audio, source)` 注册。
 - `Load` 返回的实例由管理器释放；`Own` 可接管非按键缓存的对象（例如 `Renderer2D`）。设备、blob 源与加载器仍由调用方管理。
 - 资源统一通过声明中的逻辑键加载，不附带产物扩展名。同一键在卸载前只能对应一种结果类型，否则抛出 `InvalidOperationException`。加载失败不写入缓存，也不占用键。
 - `TryGetLoaded<T>(key, out value)` 仅查询不加载；`Unload(key)` 释放单个条目；`UnloadAll()` 清空所有条目并保留加载器。
@@ -59,7 +59,7 @@ var icons = source.MapKeys((int id) => $"icons/{id}.png");
 - **精灵集合**：`SpriteSet` 一次性加载集合的全部纹理，支持 `aliases` 别名（与原名共享实例）。
 - **纹理集**：`TextureAtlas` 读取 `<name>.png` 与同名 `.txt`（首行 `# salix-atlas v1`，每行 `<name> <x> <y> <w> <h>`），释放时同步释放纹理。
 - **位图字体**：`BitmapFontLoader` 读取 `<name>.png` 与 `<name>.font`，按 `R8G8B8A8Unorm` 预乘，上传后四个通道均为覆盖率。
-- **着色器**：`UseGraphics` 将 `content.Load<ShaderProgram>("world")` 映射到 `world.shader`，文件包含顶点与片元代码及各自的入口名。直接调用 `ShaderProgramLoader.Load` 时传入完整的 Blob 键，也可用 `LoadFromBytes` 读取内存中的程序包。`Shader2D` 从 `<name>.shader2d` 加载完整程序和材质参数布局。
+- **着色器**：`UseGraphics` 将 `content.Load<ShaderProgram>("world")` 映射到 `world.shader`，文件包含顶点与片元代码及各自的入口名。`UseCanvasShaders` 将 `content.Load<CanvasShader>("haze")` 映射到 `haze.canvasshader`，其中还包含 [Canvas 参数布局](rendering-2d.md#材质自定义着色器与后处理)。直接调用 `ShaderProgramLoader.Load` 或 `CanvasShaderLoader.Load` 时传入完整的 Blob 键；`ShaderProgramLoader.LoadFromBytes` 可读取内存中的程序包。
 
 单一资源类型的独立缓存可使用 `ResourceCache<TKey, TResource>`。
 
@@ -153,14 +153,14 @@ dotnet $tool build MyGame\Assets\assets.salix.json --profile development --outpu
 | `textureAtlas` | PNG 匹配规则，或 `regions` 显式映射 | `K.png` + `K.txt` |
 | `bitmapFont` | `source` 或多来源 `sources`、`pixelSize`、字符集合 | `K.png` + `K.font` |
 | `shaderProgram` | `vertex` 与 `fragment` 各指定 HLSL `source` 和可选的 `entryPoint`（默认 `main`，可共用源文件） | `K.shader` |
-| `shader2D` | 必填 `fragment`，可选 `vertex`（省略时在构建期加入内置精灵顶点着色器） | `K.shader2d`（完整程序与片元参数布局） |
+| `canvasShader` | 必填 `fragment`，可选 `vertex`（省略时在构建期加入内置精灵顶点着色器） | `K.canvasshader`（完整程序与片元参数布局） |
 
 补充约束：
 
 - **图集打包**：`sprites.packing` 默认为 `atlas`。每个精灵与字形在四边和四角各复制 1 纹素防线性过滤串色，区域表仅记录原图尺寸。单页上限 `4096×4096`。区域名不可包含空白、以 `#` 开头或使用 `size`。
 - **位图字体**：`pixelSize` 范围为 `1..1024`。多字体回退使用 `sources`，按顺序选用首个包含对应字符的字体，支持为每个来源配置 `scale` 与 `baselineOffset`。字符由 `ranges`、`characters`、`characterFiles`（UTF-8 文本）取并集，最多 16,384 个标量；建议包含 `?` 作为缺字替代。`kerning: true` 烘焙同一来源内的非零水平字偶距。
 - **着色器编译**：管线调用 `PATH` 中的 `dxc` 并附带 `-fvk-use-gl-layout` 生成 SPIR-V，双后端均使用 `std140` 布局。更换 `dxc` 版本后需删除输出目录旁的 `<目录名>.salix-cache.json` 以强制重建。
-- **`shader2D`**：支持 `#include <Salix/Sprite.hlsli>` 使用 `SpriteInput` 与 `SampleSprite(input)`。片元仅使用 `space0`，不支持数组；最多一个 `b0`，字段仅支持平铺的 `float`、`int`、`float2`、`float3`、`float4`（对齐后不超过 16 KiB）；`t0/s0` 保留给主纹理，额外纹理与采样器自 `t1/s1` 连续配对，上限 `t15/s15`。
+- **`canvasShader`**：支持 `#include <Salix/Sprite.hlsli>` 使用 `SpriteInput` 与 `SampleSprite(input)`。片元仅使用 `space0`，不支持数组；最多一个 `b0`，字段仅支持平铺的 `float`、`int`、`float2`、`float3`、`float4`（对齐后不超过 16 KiB）；`t0/s0` 保留给主纹理，额外纹理与采样器自 `t1/s1` 连续配对，上限 `t15/s15`。
 - **缓存与交付**：输出目录旁的 `<目录名>.salix-cache.json` 仅供构建工具使用，不随应用分发。`dotnet publish --no-build` 不会重新运行资源构建。当前不支持资源热重载。
 
 ### 示例共享字体授权

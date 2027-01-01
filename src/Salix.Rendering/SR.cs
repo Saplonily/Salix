@@ -11,7 +11,7 @@ internal static class SR
     internal static string ShaderPackageInvalid => Get(nameof(ShaderPackageInvalid));
     internal static string ShaderFromAnotherDevice => Get(nameof(ShaderFromAnotherDevice));
     internal static string MaterialShaderRequired => Get(nameof(MaterialShaderRequired));
-    internal static string MaterialParametersRequired => Get(nameof(MaterialParametersRequired));
+    internal static string CanvasParametersRequired => Get(nameof(CanvasParametersRequired));
     internal static string MaterialShaderMismatch => Get(nameof(MaterialShaderMismatch));
     internal static string ParameterUnknown(string name) => Format(nameof(ParameterUnknown), name);
     internal static string ParameterTypeMismatch(string name, Type type) => Format(nameof(ParameterTypeMismatch), name, type);

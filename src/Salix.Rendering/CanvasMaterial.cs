@@ -1,14 +1,14 @@
 namespace Salix.Rendering;
 
-/// <summary>Immutable shader, sampling and blending state for 2D drawing. The shader is borrowed.</summary>
-public sealed record Material2D
+/// <summary>Immutable shader, sampling and blending state for Canvas drawing. The shader is borrowed.</summary>
+public sealed record CanvasMaterial
 {
     private readonly SamplerState[] _extraSamplers;
 
-    public Material2D(SamplerState sampler, PipelineColorBlendAttachment blend)
+    public CanvasMaterial(SamplerState sampler, PipelineColorBlendAttachment blend)
         : this(sampler, blend, null, []) { }
 
-    private Material2D(SamplerState sampler, PipelineColorBlendAttachment blend, Shader2D? shader, SamplerState[] extraSamplers)
+    private CanvasMaterial(SamplerState sampler, PipelineColorBlendAttachment blend, CanvasShader? shader, SamplerState[] extraSamplers)
     {
         Sampler = sampler;
         Blend = blend;
@@ -18,26 +18,27 @@ public sealed record Material2D
 
     public SamplerState Sampler { get; }
     public PipelineColorBlendAttachment Blend { get; }
-    public Shader2D? Shader { get; }
+    public CanvasShader? Shader { get; }
     internal ReadOnlySpan<SamplerState> ExtraSamplers => _extraSamplers;
 
-    public Material2D WithShader(Shader2D shader)
+    public CanvasMaterial WithShader(CanvasShader shader)
     {
         ArgumentNullException.ThrowIfNull(shader);
         ObjectDisposedException.ThrowIf(shader.IsDisposed, shader);
         if (Shader == shader) return this;
-        var samplers = new SamplerState[shader.Textures.Length];
+        var samplers = new SamplerState[shader.Layout.Textures.Length];
         Array.Fill(samplers, SamplerState.NearestClamp);
         return new(Sampler, Blend, shader, samplers);
     }
 
-    public Material2D WithSampler(SamplerState sampler) => new(sampler, Blend, Shader, _extraSamplers);
+    public CanvasMaterial WithSampler(SamplerState sampler) => new(sampler, Blend, Shader, _extraSamplers);
 
-    public Material2D WithSampler(string name, SamplerState sampler)
+    public CanvasMaterial WithSampler(string name, SamplerState sampler)
     {
         ArgumentNullException.ThrowIfNull(name);
-        Shader2D shader = RequireShader();
-        int index = Array.IndexOf(shader.Textures, name);
+        CanvasShader shader = Shader ?? throw new InvalidOperationException(SR.MaterialShaderRequired);
+        ObjectDisposedException.ThrowIf(shader.IsDisposed, shader);
+        int index = shader.Layout.Textures.IndexOf(name);
         if (index < 0)
         {
             throw new ArgumentException(SR.TextureParameterUnknown(name), nameof(name));
@@ -47,18 +48,9 @@ public sealed record Material2D
         return new(Sampler, Blend, shader, samplers);
     }
 
-    public Material2D WithBlend(PipelineColorBlendAttachment blend) => new(Sampler, blend, Shader, _extraSamplers);
+    public CanvasMaterial WithBlend(PipelineColorBlendAttachment blend) => new(Sampler, blend, Shader, _extraSamplers);
 
-    public MaterialParameters CreateParameters() => new(RequireShader());
-
-    private Shader2D RequireShader()
-    {
-        Shader2D shader = Shader ?? throw new InvalidOperationException(SR.MaterialShaderRequired);
-        ObjectDisposedException.ThrowIf(shader.IsDisposed, shader);
-        return shader;
-    }
-
-    public bool Equals(Material2D? other) => ReferenceEquals(this, other) ||
+    public bool Equals(CanvasMaterial? other) => ReferenceEquals(this, other) ||
         other is not null && Shader == other.Shader && Sampler == other.Sampler && Blend == other.Blend &&
         ExtraSamplers.SequenceEqual(other.ExtraSamplers);
 
@@ -72,7 +64,7 @@ public sealed record Material2D
         return hash.ToHashCode();
     }
 
-    public static Material2D Default { get; } = new(
+    public static CanvasMaterial Default { get; } = new(
         SamplerState.NearestClamp,
         new PipelineColorBlendAttachment(EnableBlend: true, SourceColorBlendFactor: BlendFactor.One));
 }

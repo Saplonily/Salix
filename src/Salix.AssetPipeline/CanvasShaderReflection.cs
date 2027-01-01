@@ -3,14 +3,14 @@ using Silk.NET.SPIRV.Cross;
 
 namespace Salix.AssetPipeline;
 
-internal sealed class Shader2DLayout
+internal sealed class CanvasParameterLayout
 {
     internal int BlockSize { get; set; }
     internal List<(string Name, string Type, int Offset)> Parameters { get; } = [];
     internal List<string> Textures { get; } = [];
 }
 
-internal sealed unsafe class Shader2DReflection
+internal sealed unsafe class CanvasShaderReflection
 {
     private static readonly Cross Cross = Cross.GetApi();
     private readonly Context* _context;
@@ -18,20 +18,20 @@ internal sealed unsafe class Shader2DReflection
     private readonly Resources* _resources;
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);
 
-    internal static Shader2DLayout Reflect(ReadOnlySpan<byte> vertex, ReadOnlySpan<byte> fragment)
+    internal static CanvasParameterLayout Reflect(ReadOnlySpan<byte> vertex, ReadOnlySpan<byte> fragment)
     {
         Context* context;
         Result result = Cross.ContextCreate(&context);
         if (result != Result.Success)
         {
-            throw new InvalidDataException(SR.Shader2DReflectionFailed(result.ToString()));
+            throw new InvalidDataException(SR.CanvasShaderReflectionFailed(result.ToString()));
         }
         try
         {
-            new Shader2DReflection(context, vertex).ValidateInterface(vertex: true);
-            Shader2DReflection shader = new(context, fragment);
+            new CanvasShaderReflection(context, vertex).ValidateInterface(vertex: true);
+            CanvasShaderReflection shader = new(context, fragment);
             shader.ValidateInterface(vertex: false);
-            Shader2DLayout layout = new();
+            CanvasParameterLayout layout = new();
             shader.ReadParameters(layout);
             shader.ReadTextures(layout);
             return layout;
@@ -42,7 +42,7 @@ internal sealed unsafe class Shader2DReflection
         }
     }
 
-    private Shader2DReflection(Context* context, ReadOnlySpan<byte> spirv)
+    private CanvasShaderReflection(Context* context, ReadOnlySpan<byte> spirv)
     {
         _context = context;
         ParsedIr* ir;
@@ -68,7 +68,7 @@ internal sealed unsafe class Shader2DReflection
             if (!Builtins(BuiltinResourceType.StageInput).IsEmpty ||
                 Builtins(BuiltinResourceType.StageOutput) is not [{ Builtin: BuiltIn.Position }])
             {
-                throw new InvalidDataException(SR.Shader2DVertexPosition);
+                throw new InvalidDataException(SR.CanvasShaderVertexPosition);
             }
         }
         else
@@ -78,7 +78,7 @@ internal sealed unsafe class Shader2DReflection
             if (Builtins(BuiltinResourceType.StageInput) is not ([] or [{ Builtin: BuiltIn.FragCoord }]) ||
                 !Builtins(BuiltinResourceType.StageOutput).IsEmpty)
             {
-                throw new InvalidDataException(SR.Shader2DFragmentBuiltins);
+                throw new InvalidDataException(SR.CanvasShaderFragmentBuiltins);
             }
         }
 
@@ -92,7 +92,7 @@ internal sealed unsafe class Shader2DReflection
             }
             if (!Resources(type).IsEmpty)
             {
-                throw new InvalidDataException(SR.Shader2DUnsupportedResource(vertex ? "Vertex" : "Fragment", type.ToString()));
+                throw new InvalidDataException(SR.CanvasShaderUnsupportedResource(vertex ? "Vertex" : "Fragment", type.ToString()));
             }
         }
     }
@@ -112,18 +112,18 @@ internal sealed unsafe class Shader2DReflection
                 Cross.CompilerHasDecoration(_compiler, variable.Id, Decoration.Centroid) != 0 ||
                 Cross.CompilerHasDecoration(_compiler, variable.Id, Decoration.Sample) != 0)
             {
-                throw new InvalidDataException(SR.Shader2DInterfaceInvalid(kind.ToString(), string.Join(", ", expected)));
+                throw new InvalidDataException(SR.CanvasShaderInterfaceInvalid(kind.ToString(), string.Join(", ", expected)));
             }
             used |= 1 << (int)location;
         }
         // DXC eliminates unused inputs, but outputs must expose the complete sprite interface.
         if (kind == ResourceType.StageOutput && variables.Length != expected.Length)
         {
-            throw new InvalidDataException(SR.Shader2DInterfaceInvalid(kind.ToString(), string.Join(", ", expected)));
+            throw new InvalidDataException(SR.CanvasShaderInterfaceInvalid(kind.ToString(), string.Join(", ", expected)));
         }
     }
 
-    private void ReadParameters(Shader2DLayout layout)
+    private void ReadParameters(CanvasParameterLayout layout)
     {
         ReadOnlySpan<ReflectedResource> buffers = Resources(ResourceType.UniformBuffer);
         if (buffers.IsEmpty)
@@ -132,7 +132,7 @@ internal sealed unsafe class Shader2DReflection
         }
         if (buffers.Length != 1 || Binding(buffers[0]) != 0)
         {
-            throw new InvalidDataException(SR.Shader2DBufferInvalid);
+            throw new InvalidDataException(SR.CanvasShaderBufferInvalid);
         }
         uint id = buffers[0].BaseTypeId;
         CrossType* block = Cross.CompilerGetTypeHandle(_compiler, id);
@@ -140,7 +140,7 @@ internal sealed unsafe class Shader2DReflection
         Check(Cross.CompilerGetDeclaredStructSize(_compiler, block, &size));
         if (size > 16 * 1024)
         {
-            throw new InvalidDataException(SR.Shader2DBufferInvalid);
+            throw new InvalidDataException(SR.CanvasShaderBufferInvalid);
         }
         layout.BlockSize = ((int)size + 15) & ~15;
         uint count = Cross.TypeGetNumMemberTypes(block);
@@ -148,14 +148,14 @@ internal sealed unsafe class Shader2DReflection
         {
             string name = ParameterName(Cross.CompilerGetMemberNameS(_compiler, id, index));
             string type = NumericType(Cross.TypeGetMemberType(block, index))
-                ?? throw new InvalidDataException(SR.Shader2DParameterInvalid(name));
+                ?? throw new InvalidDataException(SR.CanvasShaderParameterInvalid(name));
             uint offset;
             Check(Cross.CompilerTypeStructMemberOffset(_compiler, block, index, &offset));
             layout.Parameters.Add((name, type, (int)offset));
         }
     }
 
-    private void ReadTextures(Shader2DLayout layout)
+    private void ReadTextures(CanvasParameterLayout layout)
     {
         Dictionary<uint, string> images = [];
         HashSet<uint> samplers = [];
@@ -168,7 +168,7 @@ internal sealed unsafe class Shader2DReflection
                 NumericType(Cross.TypeGetImageSampledType(type)) != "float" ||
                 !images.TryAdd(slot, Cross.CompilerGetNameS(_compiler, image.Id)))
             {
-                throw new InvalidDataException(SR.Shader2DTexturesInvalid);
+                throw new InvalidDataException(SR.CanvasShaderTexturesInvalid);
             }
         }
         foreach (ReflectedResource sampler in Resources(ResourceType.SeparateSamplers))
@@ -176,19 +176,19 @@ internal sealed unsafe class Shader2DReflection
             if (!samplers.Add(Binding(sampler)) ||
                 Cross.CompilerGetDecorationStringS(_compiler, sampler.Id, Decoration.UserTypeGoogle) != "samplerstate")
             {
-                throw new InvalidDataException(SR.Shader2DTexturesInvalid);
+                throw new InvalidDataException(SR.CanvasShaderTexturesInvalid);
             }
         }
         if (!samplers.SetEquals(images.Keys))
         {
-            throw new InvalidDataException(SR.Shader2DTexturesInvalid);
+            throw new InvalidDataException(SR.CanvasShaderTexturesInvalid);
         }
         images.Remove(0);
         for (uint slot = 1; slot <= images.Count; slot++)
         {
             if (!images.TryGetValue(slot, out string? name))
             {
-                throw new InvalidDataException(SR.Shader2DTexturesInvalid);
+                throw new InvalidDataException(SR.CanvasShaderTexturesInvalid);
             }
             layout.Textures.Add(ParameterName(name));
         }
@@ -202,7 +202,7 @@ internal sealed unsafe class Shader2DReflection
         {
             if (DecorationValue(pairs[i].ImageId, Decoration.Binding) != DecorationValue(pairs[i].SamplerId, Decoration.Binding))
             {
-                throw new InvalidDataException(SR.Shader2DTexturesInvalid);
+                throw new InvalidDataException(SR.CanvasShaderTexturesInvalid);
             }
         }
     }
@@ -211,7 +211,7 @@ internal sealed unsafe class Shader2DReflection
     {
         if (string.IsNullOrEmpty(name) || !_names.Add(name))
         {
-            throw new InvalidDataException(SR.Shader2DNameInvalid(name));
+            throw new InvalidDataException(SR.CanvasShaderNameInvalid(name));
         }
         return name;
     }
@@ -221,7 +221,7 @@ internal sealed unsafe class Shader2DReflection
         if (DecorationValue(resource.Id, Decoration.DescriptorSet) != 0 ||
             Cross.TypeGetNumArrayDimensions(Cross.CompilerGetTypeHandle(_compiler, resource.TypeId)) != 0)
         {
-            throw new InvalidDataException(SR.Shader2DBindingInvalid(Cross.CompilerGetNameS(_compiler, resource.Id)));
+            throw new InvalidDataException(SR.CanvasShaderBindingInvalid(Cross.CompilerGetNameS(_compiler, resource.Id)));
         }
         return DecorationValue(resource.Id, Decoration.Binding);
     }
@@ -266,7 +266,7 @@ internal sealed unsafe class Shader2DReflection
     {
         if (result != Result.Success)
         {
-            throw new InvalidDataException(SR.Shader2DReflectionFailed(Cross.ContextGetLastErrorStringS(_context)));
+            throw new InvalidDataException(SR.CanvasShaderReflectionFailed(Cross.ContextGetLastErrorStringS(_context)));
         }
     }
 }

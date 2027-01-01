@@ -2,7 +2,7 @@
   "version": 1,
   "resources": [
     {
-      "type": "shader2D",
+      "type": "canvasShader",
       "key": "sprite",
       "fragment": { "source": "Shaders/sprite_ps.hlsl" }
     }

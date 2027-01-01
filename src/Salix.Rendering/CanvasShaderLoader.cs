@@ -4,21 +4,28 @@ using Salix.Resource;
 
 namespace Salix.Rendering;
 
-/// <summary>Loads a sprite program and its material layout from a .shader2d package.</summary>
-public sealed class Shader2DLoader
+/// <summary>Loads a Canvas program and its parameter layout from a .canvasshader package.</summary>
+public sealed class CanvasShaderLoader
 {
     private readonly ShaderProgramLoader _programs;
 
-    public Shader2DLoader(RenderingDevice device)
+    public CanvasShaderLoader(RenderingDevice device)
     {
         _programs = new ShaderProgramLoader(device);
     }
 
-    public Shader2D Load<TKey>(TKey key, IBlobSource<TKey> source)
+    public CanvasShader Load<TKey>(TKey key, IBlobSource<TKey> source)
     {
         ArgumentNullException.ThrowIfNull(source);
         byte[] package = source.ReadAllBytes(key);
         using BinaryReader reader = new(new MemoryStream(package, writable: false));
+        CanvasParameterLayout layout = ReadLayout(reader);
+        ShaderProgram program = _programs.LoadFromBytes(package.AsSpan((int)reader.BaseStream.Position));
+        return new CanvasShader(program, layout);
+    }
+
+    private static CanvasParameterLayout ReadLayout(BinaryReader reader)
+    {
         if (!reader.ReadBytes(4).AsSpan().SequenceEqual("S2D2"u8))
         {
             throw new InvalidDataException(SR.ShaderPackageInvalid);
@@ -32,7 +39,7 @@ public sealed class Shader2DLoader
         }
 
         HashSet<string> names = new(StringComparer.Ordinal);
-        var fields = new Shader2D.Field[count];
+        var fields = new CanvasParameterLayout.Field[count];
         var occupied = new bool[size / 4];
         for (int i = 0; i < count; i++)
         {
@@ -62,11 +69,10 @@ public sealed class Shader2DLoader
         string[] textures = new string[textureCount];
         for (int i = 0; i < textures.Length; i++) textures[i] = ReadName();
 
-        ShaderProgram program = _programs.LoadFromBytes(package.AsSpan((int)reader.BaseStream.Position));
-        return new Shader2D(program, size, fields, textures);
+        return new CanvasParameterLayout(size, fields, textures);
 
-        static (int, Func<MaterialParameters, int, object>) Number<T>() where T : unmanaged
-            => (Unsafe.SizeOf<T>(), MaterialParameters.BindNumber<T>);
+        static (int, Func<CanvasParameters, int, object>) Number<T>() where T : unmanaged
+            => (Unsafe.SizeOf<T>(), CanvasParameters.BindNumber<T>);
 
         string ReadName()
         {

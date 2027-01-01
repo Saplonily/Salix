@@ -12,7 +12,7 @@ internal sealed class RainView
     private static readonly Vector4 Mist = new(0.43f, 0.59f, 0.72f, 1);
     private static readonly Vector4 Aqua = new(0.2f, 0.88f, 0.92f, 1);
     private static readonly Vector4 Gold = new(1, 0.59f, 0.21f, 1);
-    private static readonly Material2D Smooth = Material2D.Default.WithSampler(SamplerState.LinearClamp);
+    private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
     private readonly BitmapFont _font;
 
     internal RainView(BitmapFont font) => _font = font;

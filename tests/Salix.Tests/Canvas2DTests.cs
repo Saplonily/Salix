@@ -350,7 +350,7 @@ public sealed class Canvas2DTests
         RenderingDevice device = new(backend);
         using Texture2D texture = new(device, 1, 1);
         using Renderer2D renderer = new(device);
-        Material2D opaque = new(Material2D.Default.Sampler, new PipelineColorBlendAttachment(EnableBlend: false));
+        CanvasMaterial opaque = new(CanvasMaterial.Default.Sampler, new PipelineColorBlendAttachment(EnableBlend: false));
 
         using (RenderFrame frame = renderer.BeginFrame(32, 32))
         using (RenderPass pass = frame.BeginPass(frame.Output, ClearColor.Transparent))
@@ -368,17 +368,16 @@ public sealed class Canvas2DTests
     }
 
     [TestMethod]
-    public void ShaderParameters_ResolveTypedHandlesPerCollectionAndBorrowTextures()
+    public void CanvasShader_CreatesIndependentParameterSetsAndBorrowsTextures()
     {
         RenderingDevice device = new(new FakeRenderingDeviceBackend());
         using Texture2D overlay = new(device, 1, 1);
         var source = new EmbeddedResourceBlobSource(typeof(Canvas2DTests).Assembly, "Content/");
         using ContentManager<string> content = new(config => config.UseRendering2D(device, source));
-        Shader2D shader = content.Load<Shader2D>("mix");
-        Material2D material = Material2D.Default.WithShader(shader);
-        MaterialParameters first = material.CreateParameters();
-        MaterialParameters second = material.CreateParameters();
-        MaterialParameter<float> amount = first.Get<float>("Amount");
+        CanvasShader shader = content.Load<CanvasShader>("mix");
+        CanvasParameters first = shader.CreateParameters();
+        CanvasParameters second = shader.CreateParameters();
+        CanvasParameter<float> amount = first.Get<float>("Amount");
         first.Set("Amount", 0.25f);
         Assert.AreEqual(0.25f, amount.Value);
         amount.Value = 0.75f;
@@ -391,10 +390,12 @@ public sealed class Canvas2DTests
         Assert.AreSame(overlay, first.Get<Texture2D>("Overlay").Value);
         Assert.ThrowsExactly<ArgumentException>(() => first.Get<float>("amount"));
         Assert.ThrowsExactly<ArgumentException>(() => first.Set("Mode", 1f));
+        CanvasMaterial material = CanvasMaterial.Default.WithShader(shader);
         Assert.ThrowsExactly<ArgumentException>(() => material.WithSampler("Tint", SamplerState.LinearClamp));
         Assert.AreEqual(material, material.WithSampler("Overlay", SamplerState.LinearRepeat).WithSampler("Overlay", SamplerState.NearestClamp));
         content.Unload("mix");
         Assert.IsTrue(shader.IsDisposed);
+        Assert.ThrowsExactly<ObjectDisposedException>(() => shader.CreateParameters());
         Assert.IsFalse(overlay.IsDisposed);
     }
 
@@ -404,14 +405,14 @@ public sealed class Canvas2DTests
         RenderingDevice device = new(new FakeRenderingDeviceBackend());
         RenderingDevice other = new(new FakeRenderingDeviceBackend());
         var source = new EmbeddedResourceBlobSource(typeof(Canvas2DTests).Assembly, "Content/");
-        using Shader2D shader = new Shader2DLoader(device).Load("mix.shader2d", source);
-        using Shader2D different = new Shader2DLoader(device).Load("mix.shader2d", source);
-        using Shader2D foreign = new Shader2DLoader(other).Load("swizzle.shader2d", source);
+        using CanvasShader shader = new CanvasShaderLoader(device).Load("mix.canvasshader", source);
+        using CanvasShader different = new CanvasShaderLoader(device).Load("mix.canvasshader", source);
+        using CanvasShader foreign = new CanvasShaderLoader(other).Load("swizzle.canvasshader", source);
         using Texture2D texture = new(other, 1, 1);
         using Renderer2D renderer = new(device);
         using RenderTarget2D target = new(device, 8, 8);
-        Material2D material = Material2D.Default.WithShader(shader);
-        MaterialParameters parameters = material.CreateParameters();
+        CanvasMaterial material = CanvasMaterial.Default.WithShader(shader);
+        CanvasParameters parameters = shader.CreateParameters();
         using RenderFrame frame = renderer.BeginFrame(8, 8);
         using RenderPass pass = frame.BeginPass(target, ClearColor.Transparent);
         Canvas2D canvas = pass.CreateCanvas();
@@ -434,12 +435,12 @@ public sealed class Canvas2DTests
         FakeRenderingDeviceBackend backend = new();
         RenderingDevice device = new(backend);
         var source = new EmbeddedResourceBlobSource(typeof(Canvas2DTests).Assembly, "Content/");
-        using Shader2D shader = new Shader2DLoader(device).Load("mix.shader2d", source);
+        using CanvasShader shader = new CanvasShaderLoader(device).Load("mix.canvasshader", source);
         using Renderer2D renderer = new(device);
         using Texture2D texture = new(device, 1, 1);
         using Texture2D overlay = new(device, 1, 1);
-        Material2D material = Material2D.Default.WithShader(shader);
-        MaterialParameters parameters = material.CreateParameters();
+        CanvasMaterial material = CanvasMaterial.Default.WithShader(shader);
+        CanvasParameters parameters = shader.CreateParameters();
         parameters.Set("Overlay", overlay);
         using RenderFrame frame = renderer.BeginFrame(8, 8);
         RenderPass pass = frame.BeginPass(frame.Output, ClearColor.Transparent);

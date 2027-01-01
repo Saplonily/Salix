@@ -4,16 +4,16 @@ namespace Salix.Rendering;
 
 public static class RenderingContentExtensions
 {
-    /// <summary>Registers graphics, sprite set, bitmap font and 2D shader loaders for the default asset layout.</summary>
+    /// <summary>Registers graphics, sprite set, bitmap font and Canvas shader loaders for the default asset layout.</summary>
     public static ContentConfiguration<string> UseRendering2D(this ContentConfiguration<string> config,
         RenderingDevice device, IBlobSource<string> source)
-        => config.UseGraphics(device, source).UseSpriteSets(device, source).UseBitmapFonts(device, source).UseShaders2D(device, source);
+        => config.UseGraphics(device, source).UseSpriteSets(device, source).UseBitmapFonts(device, source).UseCanvasShaders(device, source);
 
-    public static ContentConfiguration<string> UseShaders2D(this ContentConfiguration<string> config,
+    public static ContentConfiguration<string> UseCanvasShaders(this ContentConfiguration<string> config,
         RenderingDevice device, IBlobSource<string> source)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return config.AddLoader(source.MapKeys(static (string key) => key + ".shader2d"), new Shader2DLoader(device).Load);
+        return config.AddLoader(source.MapKeys(static (string key) => key + ".canvasshader"), new CanvasShaderLoader(device).Load);
     }
 
     public static ContentConfiguration<string> UseSpriteSets(this ContentConfiguration<string> config,
