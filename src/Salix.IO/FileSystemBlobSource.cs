@@ -48,10 +48,32 @@ public sealed class FileSystemBlobSource : IBlobSource<string>
     }
 
     /// <inheritdoc />
-    public Stream OpenRead(string key) => File.OpenRead(Resolve(key));
+    public Stream OpenRead(string key)
+    {
+        string path = Resolve(key);
+        try
+        {
+            return File.OpenRead(path);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new BlobNotFoundException(key);
+        }
+    }
 
     /// <inheritdoc />
-    public byte[] ReadAllBytes(string key) => File.ReadAllBytes(Resolve(key));
+    public byte[] ReadAllBytes(string key)
+    {
+        string path = Resolve(key);
+        try
+        {
+            return File.ReadAllBytes(path);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new BlobNotFoundException(key);
+        }
+    }
 
     private string Resolve(string key)
     {

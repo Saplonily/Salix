@@ -100,9 +100,9 @@ public sealed class TextureAtlasLoaderTests
         MemoryBlobSource<string> blobs = new();
         blobs.Add(ImageKey, EncodeImage());
 
-        FileNotFoundException failure = Assert.ThrowsExactly<FileNotFoundException>(() => loader.Load(ImageKey, blobs.AtlasParts()));
+        BlobNotFoundException failure = Assert.ThrowsExactly<BlobNotFoundException>(() => loader.Load(ImageKey, blobs.AtlasParts()));
 
-        Assert.AreEqual(SidecarKey, failure.FileName);
+        Assert.AreEqual(SidecarKey, failure.Key);
         AssertNoTextureLeak(backend);
     }
 

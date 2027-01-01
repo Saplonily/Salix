@@ -31,11 +31,11 @@ public sealed class ContentManagerTests
             .AddLoader(blobs.ReadAllBytes)
             .AddLoader(key => key.ToString()));
 
-        Assert.ThrowsExactly<FileNotFoundException>(() => content.Load<byte[]>(7));
+        Assert.ThrowsExactly<BlobNotFoundException>(() => content.Load<byte[]>(7));
         Assert.IsFalse(content.TryGetLoaded<byte[]>(7, out _));
         blobs.Add(7, new byte[] { 42 });
         CollectionAssert.AreEqual(new byte[] { 42 }, content.Load<byte[]>(7));
-        Assert.ThrowsExactly<FileNotFoundException>(() => content.Load<byte[]>(8));
+        Assert.ThrowsExactly<BlobNotFoundException>(() => content.Load<byte[]>(8));
         Assert.AreEqual("8", content.Load<string>(8));
     }
 

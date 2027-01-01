@@ -57,11 +57,12 @@ public sealed class FileSystemBlobSourceTests
     }
 
     [TestMethod]
-    public void MissingFile_ThrowsFileNotFound()
+    public void MissingFile_ThrowsBlobNotFound()
     {
         FileSystemBlobSource source = new(_root);
 
-        Assert.ThrowsExactly<FileNotFoundException>(() => source.ReadAllBytes("missing.bin"));
+        BlobNotFoundException failure = Assert.ThrowsExactly<BlobNotFoundException>(() => source.ReadAllBytes("missing.bin"));
+        Assert.AreEqual("missing.bin", failure.Key);
     }
 
     [TestMethod]
@@ -75,7 +76,7 @@ public sealed class FileSystemBlobSourceTests
 
         CollectionAssert.AreEqual(new byte[] { 3 }, source.ReadAllBytes(nested));
         Assert.IsFalse(source.TryOpenRead("missing", out _));
-        Assert.ThrowsExactly<FileNotFoundException>(() => source.OpenRead("missing"));
+        Assert.ThrowsExactly<BlobNotFoundException>(() => source.OpenRead("missing"));
         Directory.CreateDirectory(Path.Combine(_root, nested));
         Assert.ThrowsExactly<UnauthorizedAccessException>(() => source.ReadAllBytes(nested));
     }

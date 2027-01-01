@@ -42,7 +42,7 @@ BitmapFont font = _content.Load(title);
 | `AndroidAssetBlobSource` | `string` | `Salix.Android` 提供，读取 APK 的 `assets/Content/`，在 `SalixActivity` 中可调用 `CreateAssetSource()` |
 | `MemoryBlobSource<TKey>` | 任意非空类型 | 内存字典，适用于测试或动态内容 |
 
-`IBlobSource<TKey>.TryOpenRead` 仅在资源不存在时返回 `false`，其他错误向上传播。调用者负责释放打开的流，不应假设流支持随机访问。可以将多个源组合为同一个读取入口：
+`IBlobSource<TKey>.TryOpenRead` 仅在资源不存在时返回 `false`，其他错误向上传播；`OpenRead` 和 `ReadAllBytes` 在资源不存在时抛出 `BlobNotFoundException`。调用者负责释放打开的流，不应假设流支持随机访问。可以将多个源组合为同一个读取入口：
 
 ```csharp
 var patches = new FileSystemBlobSource("Patches");

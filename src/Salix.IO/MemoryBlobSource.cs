@@ -57,6 +57,6 @@ public sealed class MemoryBlobSource<TKey> : IBlobSource<TKey>
 
         return _blobs.TryGetValue(key, out ReadOnlyMemory<byte> data)
             ? data
-            : throw new FileNotFoundException(SR.BlobNotFound(key), key.ToString());
+            : throw new BlobNotFoundException(key);
     }
 }

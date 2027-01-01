@@ -36,7 +36,7 @@ public sealed class EmbeddedResourceBlobSource : IBlobSource<string>
 
     /// <inheritdoc />
     public Stream OpenRead(string key)
-        => _assembly.GetManifestResourceStream(GetName(key)) ?? throw new FileNotFoundException(SR.BlobNotFound(key), key);
+        => _assembly.GetManifestResourceStream(GetName(key)) ?? throw new BlobNotFoundException(key);
 
     /// <inheritdoc />
     public byte[] ReadAllBytes(string key)

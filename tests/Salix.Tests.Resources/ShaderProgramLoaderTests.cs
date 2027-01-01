@@ -15,8 +15,8 @@ public sealed class ShaderProgramLoaderTests
         FakeRenderingDeviceBackend backend = new();
         MemoryBlobSource<string> source = new();
         using ContentManager<string> content = new(config => config.UseGraphics(new RenderingDevice(backend), source));
-        FileNotFoundException failure = Assert.ThrowsExactly<FileNotFoundException>(() => content.Load<ShaderProgram>("sky"));
-        Assert.AreEqual("sky.shader", failure.FileName);
+        BlobNotFoundException failure = Assert.ThrowsExactly<BlobNotFoundException>(() => content.Load<ShaderProgram>("sky"));
+        Assert.AreEqual("sky.shader", failure.Key);
         Assert.IsNull(backend.LastShaderProgram);
 
         source.Add("sky.shader", Package((1, [0xff]), (2, Glsl()), (3, [0xff])));

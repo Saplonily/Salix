@@ -18,7 +18,7 @@ public interface IBlobSource<in TKey>
 
     /// <summary>Opens a caller-owned stream or throws if the blob is missing.</summary>
     Stream OpenRead(TKey key) => TryOpenRead(key, out Stream? stream)
-        ? stream : throw new FileNotFoundException(SR.BlobNotFound(key), key?.ToString());
+        ? stream : throw new BlobNotFoundException(key);
 
     /// <summary>Reads the whole blob addressed by <paramref name="key"/> into a byte array.</summary>
     byte[] ReadAllBytes(TKey key)

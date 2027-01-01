@@ -41,11 +41,12 @@ public sealed class MemoryBlobSourceTests
     }
 
     [TestMethod]
-    public void MissingKey_ThrowsFileNotFound()
+    public void MissingKey_ThrowsBlobNotFound()
     {
         MemoryBlobSource<string> source = new();
 
-        Assert.ThrowsExactly<FileNotFoundException>(() => source.ReadAllBytes("missing"));
+        BlobNotFoundException failure = Assert.ThrowsExactly<BlobNotFoundException>(() => source.ReadAllBytes("missing"));
+        Assert.AreEqual("missing", failure.Key);
     }
 
     [TestMethod]
