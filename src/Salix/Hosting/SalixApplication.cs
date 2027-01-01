@@ -13,12 +13,13 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
     private readonly LoopOptions _loopOptions;
     private FramePacing _framePacing;
 
+    private readonly CancellationTokenSource _sessionCancellation = new();
     private readonly Input _input = new();
     private Input? _fixedInput;
     private long _lastContactId;
     private IPlatformWindow? _window;
     private Game? _game;
-    private Thread? _owner;
+    private GameSynchronizationContext? _synchronizationContext;
     private bool _busy;
     private double _fixedDeltaTime;
     private double _accumulator;
@@ -47,6 +48,13 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
     public string PlatformName => _platformBackend.Name;
 
     public string GraphicsName => _graphicsBackend.Name;
+
+    /// <summary>
+    /// The session's game-thread context, available after Start. Post queues work for a running tick;
+    /// Send is synchronous and supported only on the game thread. Posts are discarded on shutdown.
+    /// </summary>
+    public SynchronizationContext SynchronizationContext => _synchronizationContext
+        ?? throw new InvalidOperationException(SR.ApplicationNotStarted);
 
     /// <summary>Whether the session is accepting frames, including event-only ticks while the window is paused.</summary>
     public bool IsRunning => _game is not null && !IsSuspended && !ExitRequested;
@@ -80,7 +88,8 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
     {
         ArgumentNullException.ThrowIfNull(game);
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (Interlocked.CompareExchange(ref _owner, Thread.CurrentThread, null) is not null)
+        GameSynchronizationContext synchronizationContext = new();
+        if (Interlocked.CompareExchange(ref _synchronizationContext, synchronizationContext, null) is not null)
         {
             throw new InvalidOperationException(SR.ApplicationAlreadyStarted);
         }
@@ -97,9 +106,13 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
                 _fixedInput = new Input();
             }
 
-            game.Bind(new SalixContext(_window, device, _input, _fixedInput, _loopOptions.FixedUpdateRate, _framePacing));
+            game.Bind(new SalixContext(_window, device, _input, _fixedInput, _loopOptions.FixedUpdateRate, _framePacing,
+                _sessionCancellation.Token));
             _game = game;
-            game.InvokeLoad();
+            using (synchronizationContext.Enter())
+            {
+                game.InvokeLoad();
+            }
             if (_windowOptions.StartVisible)
             {
                 _window.Show();
@@ -165,6 +178,7 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
         game.Context.IsSuspended = suspended;
         try
         {
+            using var scope = _synchronizationContext!.Enter();
             if (suspended)
             {
                 _input.Reset();
@@ -193,7 +207,7 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
 
     private void CheckAccess()
     {
-        if (_busy || (_owner is not null && _owner != Thread.CurrentThread))
+        if (_busy || (_synchronizationContext is not null && !_synchronizationContext.IsOwnerThread))
         {
             throw new InvalidOperationException(SR.InvalidSessionAccess);
         }
@@ -217,15 +231,29 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
             int width = _pendingResizeWidth;
             int height = _pendingResizeHeight;
             _graphicsBackend.ResizeBackbuffer(width, height);
+            using var scope = _synchronizationContext!.Enter();
             game.InvokeResize(width, height);
         }
 
-        if (IsWindowPaused)
+        using (_synchronizationContext!.Enter())
         {
-            _fixedInput?.ResetTransientState();
-            return;
-        }
+            _synchronizationContext.DispatchPending();
+            if (IsWindowPaused)
+            {
+                _fixedInput?.ResetTransientState();
+                return;
+            }
 
+            FrameTime time = UpdateGame(game, deltaSeconds);
+            if (_window!.ClientWidth <= 0 || _window.ClientHeight <= 0) return;
+            game.InvokeRender(time);
+        }
+        _graphicsBackend.Present(_framePacing.VerticalSync);
+        _frameCount++;
+    }
+
+    private FrameTime UpdateGame(Game game, double deltaSeconds)
+    {
         double deltaTime = Math.Clamp(deltaSeconds, 0.0, _loopOptions.MaximumDeltaTime);
         if (_fixedDeltaTime > 0.0)
         {
@@ -253,12 +281,7 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
         float alpha = _fixedDeltaTime > 0.0 ? (float)(_accumulator / _fixedDeltaTime) : 0.0f;
         FrameTime time = new(deltaTime, _totalTime, alpha, _frameCount);
         game.InvokeUpdate(time);
-        if (_window!.ClientWidth > 0 && _window.ClientHeight > 0)
-        {
-            game.InvokeRender(time);
-            _graphicsBackend.Present(_framePacing.VerticalSync);
-            _frameCount++;
-        }
+        return time;
     }
 
     void IPlatformEventSink.OnWindowResized(int width, int height)
@@ -369,8 +392,12 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
         {
             Game game = _game;
             _game = null;
+            using var scope = _synchronizationContext!.Enter();
+            Attempt(_sessionCancellation.Cancel);
             Attempt(game.InvokeUnload);
         }
+        _synchronizationContext?.Close();
+        _sessionCancellation.Dispose();
         Attempt(_graphicsBackend.Dispose);
         if (_window is not null)
         {

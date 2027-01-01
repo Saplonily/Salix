@@ -7,8 +7,9 @@ public sealed class SalixContext
     private FramePacing _pacing;
 
     internal SalixContext(IPlatformWindow window, RenderingDevice renderingDevice, Input input, Input? fixedInput,
-        double fixedUpdateRate, FramePacing pacing)
+        double fixedUpdateRate, FramePacing pacing, CancellationToken sessionCancellationToken)
     {
+        SessionCancellationToken = sessionCancellationToken;
         Window = window;
         RenderingDevice = renderingDevice;
         Input = input;
@@ -64,6 +65,9 @@ public sealed class SalixContext
 
     /// <summary>Clears transient fixed-step input, preserving held controls, pointer position and the entire frame input.</summary>
     public void DiscardPendingFixedInput() => _fixedInput?.ResetTransientState();
+
+    /// <summary>Canceled when session teardown starts, before <see cref="Game.OnUnload"/>. Suspension does not cancel it.</summary>
+    public CancellationToken SessionCancellationToken { get; }
 
     public bool IsSuspended { get; internal set; }
 

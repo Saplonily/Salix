@@ -14,7 +14,7 @@
 
 `GameSurfaceView` 在 Surface、窗口 Insets 或布局变化时读取根窗口的系统栏和屏幕缺口。API 30 起使用 `GetInsets(SystemBars | DisplayCutout)`，更早版本用稳定边距限制系统窗口边距，并在 API 28 起合并缺口。`AndroidSafeArea` 将根窗口的可用矩形与视图的窗口位置求交，按 Surface 分辨率向内取整。游戏线程在创建或替换 Surface 时同步应用尺寸与安全区域；仅安全区域变化时调用 `AndroidPlatformBackend.SetSafeArea`，不报告缩放事件。
 
-`AndroidGameSession` 为每次游戏会话提供独立的 `IBackNavigation`。只有会话可运行、视图聚焦且游戏设置了 `Handler` 时，`AndroidGameLoop` 才向 UI 线程发布返回目标。`SalixActivity` 在 API 33 起按需注册 `OnBackInvokedDispatcher` 回调，低版本通过 `OnBackPressed` 转发。嵌入式宿主由外层 Activity 根据 `CanHandleBack` 决定是否转发。`TryHandleBack()` 只投递已提交的请求，游戏线程在帧间核对目标仍属于当前活动会话才调用处理程序。此操作不进入逐帧或固定步输入窗口。
+`AndroidGameSession` 为每次游戏会话提供独立的 `IBackNavigation`。只有会话可运行、视图聚焦且游戏设置了 `Handler` 时，`AndroidGameLoop` 才向 UI 线程发布返回目标。`SalixActivity` 在 API 33 起按需注册 `OnBackInvokedDispatcher` 回调，低版本通过 `OnBackPressed` 转发。嵌入式宿主由外层 Activity 根据 `CanHandleBack` 决定是否转发。`TryHandleBack()` 只投递已提交的请求，游戏线程在帧间核对目标仍属于当前活动会话，再通过该会话的 `SynchronizationContext.Send` 就地调用处理程序。此操作不进入逐帧或固定步输入窗口。
 
 ## 帧与会话
 

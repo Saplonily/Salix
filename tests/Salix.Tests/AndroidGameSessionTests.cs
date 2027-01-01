@@ -115,6 +115,25 @@ public sealed class AndroidGameSessionTests
     }
 
     [TestMethod]
+    public void Back_PostsThroughTheGameContextWithoutReplacingTheHostContext()
+    {
+        HostHarness host = new();
+        using AndroidGameSession session = new(() => Start(host));
+        session.SetSurfaceAvailable(true);
+        session.SetResumed(true);
+        session.IsFocused = true;
+        session.Tick(0);
+        SynchronizationContext? driver = SynchronizationContext.Current;
+        bool resumed = false;
+        session.Navigation.Handler = () => SynchronizationContext.Current!.Post(_ => resumed = true, null);
+        session.HandleBack(session.BackTarget!);
+        Assert.AreSame(driver, SynchronizationContext.Current);
+        Assert.IsFalse(resumed);
+        session.Tick(1);
+        Assert.IsTrue(resumed);
+    }
+
+    [TestMethod]
     public void Back_QueuedForALostContextDoesNotNavigateTheNewGame()
     {
         using AndroidGameSession session = new(() => Start(new HostHarness()));

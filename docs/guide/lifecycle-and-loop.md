@@ -11,6 +11,7 @@ OnLoad
 每次未暂停的 Tick：
     拉取平台事件，检查关闭请求
     应用待处理的窗口缩放 -> OnResize
+    处理投递到游戏线程的回调（窗口暂停时也执行）
     OnFixedUpdate（0..N 次，仅启用固定步长时）
     OnUpdate（1 次）
     OnRender → Present（客户区宽高均为正时）
@@ -52,6 +53,24 @@ for (int frame = 0; frame < 600; frame++)
 `Start` 只加载一次，不执行首帧。`Tick(deltaSeconds)` 接收有限、非负的秒数，`0` 也可以处理事件、执行普通更新和绘制。`Tick` 不做软件限帧；手动驱动的桌面程序可以复用 `DesktopFramePacer`，在每次 `Tick` 后传入该帧开始时的 `Stopwatch.GetTimestamp()` 和 `FrameRateLimit`，会话结束时释放它。`FrameRateLimit` 为 `0` 时不等待；这是软件上限，不保证 GPU、驱动或显示系统能达到指定速率。
 
 `Tick` 返回 `false` 或 `ExitRequested` 为真时停止调度，由驱动方调用 `Dispose`。宿主可以在 `Start` 后的帧间调用 `app.RequestExit()`，即使会话暂停也不需要先恢复。它和游戏的 `Exit()` 共享同一退出请求，重复调用不会卸载游戏。会话操作须在调用 `Start` 的线程上串行执行，不可从游戏回调中重入。启动或运行期间的回调异常会结束会话，宿主尝试完成清理后重抛原始异常。`Dispose` 可重复调用。
+
+## 异步操作与游戏线程
+
+在 `Game` 回调中使用普通的 `await` 等待 `Task` 时，默认会捕获当前会话的 `SynchronizationContext`。操作已经完成时，代码可以直接继续执行；需要异步返回游戏线程时，`Tick` 会在处理窗口事件和缩放后、固定更新前执行排队的回调。每次只处理一批，执行期间新投递的工作留到下次。窗口最小化或失焦暂停更新时仍处理队列；显式 `Suspend()` 期间要等到恢复后的 `Tick`。
+
+例如，在游戏回调中调用下面的方法，即使玩家名称由后台任务提供，修改窗口标题的代码也会在游戏线程执行：
+
+```csharp
+private async Task UpdateTitleAsync(Task<string> playerName)
+{
+    string name = await playerName.WaitAsync(Context.SessionCancellationToken);
+    Window.Title = name;
+}
+```
+
+生命周期回调本身是同步的，框架不会等待游戏启动的任务。游戏应观察任务的异常，不要在游戏线程用 `.Wait()` 或 `.Result` 阻塞等待。`Task.Run` 中的代码和使用 `ConfigureAwait(false)` 后的代码没有游戏线程保证。需要显式投递时，可在游戏回调中保存 `SynchronizationContext.Current`，或由宿主在 `Start` 后取得 `app.SynchronizationContext`，从其他线程调用 `Post`。`Send` 只允许在游戏线程同步调用。宿主在回调外保留自己的同步上下文。
+
+`Context.SessionCancellationToken` 在会话开始清理时、`OnUnload` 之前取消。暂停和请求退出本身不取消令牌。会话结束时不会等待后台任务，未执行和迟到的投递都会被丢弃，依赖它们的 `await` 可能不再恢复。必须完成的保存应在请求退出前完成，不要依赖卸载后的续体或 `finally`。
 
 ## 暂停与恢复
 

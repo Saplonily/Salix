@@ -23,7 +23,8 @@ internal sealed class AndroidGameSession : IDisposable
     internal void HandleBack(IBackNavigation target)
     {
         // A queued UI callback must not cross a session replacement.
-        if (target == BackTarget) target.Handler!();
+        if (target == BackTarget)
+            _application!.SynchronizationContext.Send(static state => ((Action)state!).Invoke(), target.Handler);
     }
 
     internal bool CanRun => _resumed && _hasSurface;

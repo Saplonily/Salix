@@ -220,6 +220,120 @@ public sealed class HostingLifecycleTests
     }
 
     [TestMethod]
+    public void Await_ResumesOnTheGameThreadBeforeUpdatesAndDefersNestedPosts()
+    {
+        HostHarness host = new() { FixedUpdateRate = 10 };
+        using SalixApplication app = host.Build();
+        Thread owner = Thread.CurrentThread;
+        TaskCompletionSource release = new();
+        Task operation = null!;
+        List<string> events = [];
+        host.Game.LoadAction = _ => operation = ResumeAsync();
+        host.Game.FixedUpdateAction = _ => events.Add("fixed");
+        host.Game.UpdateAction = (_, _) => events.Add("update");
+        app.Start(host.Game);
+
+        Thread worker = new(release.SetResult);
+        worker.Start();
+        worker.Join();
+        Assert.IsEmpty(events);
+        app.Tick(0.1);
+        CollectionAssert.AreEqual(new[] { "resume", "fixed", "update" }, events);
+        app.Tick(0);
+        CollectionAssert.AreEqual(new[] { "resume", "fixed", "update", "yield", "update" }, events);
+        Assert.IsTrue(operation.IsCompletedSuccessfully);
+
+        async Task ResumeAsync()
+        {
+            await release.Task;
+            Assert.AreSame(owner, Thread.CurrentThread);
+            Assert.AreSame(app.SynchronizationContext, SynchronizationContext.Current);
+            events.Add("resume");
+            await Task.Yield();
+            Assert.AreSame(owner, Thread.CurrentThread);
+            events.Add("yield");
+        }
+    }
+
+    [TestMethod]
+    public void Post_WaitsForResumeButRunsDuringWindowPause()
+    {
+        HostHarness host = new() { UnfocusedMode = UnfocusedThrottleMode.PauseLoop };
+        using SalixApplication app = host.Build();
+        List<string> events = [];
+        host.Game.SuspendAction = () => SynchronizationContext.Current!.Post(_ => events.Add("suspend"), null);
+        host.Game.ResumeAction = () => SynchronizationContext.Current!.Post(_ => events.Add("resume"), null);
+        app.Start(host.Game);
+        app.Suspend();
+        app.Tick(0);
+        app.Resume();
+        Assert.IsEmpty(events);
+        Assert.IsFalse(host.Game.Context.SessionCancellationToken.IsCancellationRequested);
+
+        host.Platform.Window.IsFocused = false;
+        app.Tick(0);
+        CollectionAssert.AreEqual(new[] { "suspend", "resume" }, events);
+        Assert.IsEmpty(host.Game.Updates);
+        Assert.IsEmpty(host.Graphics.Presents);
+    }
+
+    [TestMethod]
+    public void Session_RestoresTheDriverContextEvenWhenPostedWorkFails()
+    {
+        SynchronizationContext? previous = SynchronizationContext.Current;
+        SynchronizationContext driver = new();
+        SynchronizationContext.SetSynchronizationContext(driver);
+        try
+        {
+            HostHarness host = new();
+            using SalixApplication app = host.Build();
+            InvalidOperationException failure = new("dispatch failed");
+            host.Platform.Pump = _ => Assert.AreSame(driver, SynchronizationContext.Current);
+            app.Start(host.Game);
+            Assert.AreSame(driver, SynchronizationContext.Current);
+            host.Game.Context.SessionCancellationToken.Register(() => throw new InvalidOperationException("cancel failed"));
+            app.SynchronizationContext.Post(_ => throw failure, null);
+            Assert.AreSame(failure, Assert.ThrowsExactly<InvalidOperationException>(() => app.Tick(0)));
+            Assert.AreSame(driver, SynchronizationContext.Current);
+            Assert.AreEqual(1, host.Game.UnloadCount);
+            Assert.IsTrue(host.Platform.IsDisposed);
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(previous);
+        }
+    }
+
+    [TestMethod]
+    public void Dispose_CancelsBeforeUnloadAndNeverDispatchesWorkToAnotherSession()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        List<string> events = [];
+        host.Game.UnloadAction = context =>
+        {
+            Assert.IsTrue(context.SessionCancellationToken.IsCancellationRequested);
+            Assert.AreSame(app.SynchronizationContext, SynchronizationContext.Current);
+            events.Add("unload");
+        };
+        app.Start(host.Game);
+        SynchronizationContext captured = app.SynchronizationContext.CreateCopy();
+        host.Game.Context.SessionCancellationToken.Register(() => events.Add("cancel"));
+        captured.Post(_ => events.Add("pending"), null);
+        app.RequestExit();
+        Assert.IsEmpty(events);
+        app.Dispose();
+
+        HostHarness next = new();
+        using SalixApplication other = next.Build();
+        other.Start(next.Game);
+        captured.Post(_ => events.Add("late"), null);
+        other.SynchronizationContext.Post(_ => events.Add("new"), null);
+        other.Tick(0);
+        CollectionAssert.AreEqual(new[] { "cancel", "unload", "new" }, events);
+    }
+
+    [TestMethod]
     public void RequestExit_WhileSuspendedSharesGameStateWithoutResumingOrUnloading()
     {
         HostHarness host = new();
@@ -240,7 +354,9 @@ public sealed class HostingLifecycleTests
     }
 
     [TestMethod]
-    public void Session_RejectsDrivingFromAnotherThread()
+    [DataRow(false)]
+    [DataRow(true)]
+    public void Session_RejectsCrossThreadTickAndSend(bool send)
     {
         HostHarness host = new();
         using SalixApplication app = host.Build();
@@ -250,17 +366,19 @@ public sealed class HostingLifecycleTests
         {
             try
             {
-                app.Tick(0);
+                if (send) app.SynchronizationContext.Send(_ => Assert.Fail("Ran on a worker thread."), null);
+                else app.Tick(0);
             }
             catch (Exception caught)
             {
                 error = caught;
             }
-        });
+        }) { IsBackground = true };
         thread.Start();
-        thread.Join();
+        Assert.IsTrue(thread.Join(TimeSpan.FromSeconds(5)), "A worker must not wait for the game loop.");
 
-        Assert.IsInstanceOfType<InvalidOperationException>(error);
+        if (send) Assert.IsInstanceOfType<NotSupportedException>(error);
+        else Assert.IsInstanceOfType<InvalidOperationException>(error);
         Assert.IsEmpty(host.Game.Updates);
         Assert.IsTrue(app.Tick(0));
     }

@@ -5,6 +5,7 @@
 | 路径 | 职责 |
 | --- | --- |
 | `Hosting/SalixApplication.cs` | 单次会话、单帧执行、暂停恢复、`IPlatformEventSink` 实现、逆序释放 |
+| `Hosting/GameSynchronizationContext.cs` | 会话线程归属、同步上下文作用域、跨线程投递与分批执行 |
 | `Hosting/SalixApplicationBuilder.cs` | 流式配置与后端实例校验 |
 | `Hosting/SalixContext.cs` | 聚合 `Window`、`RenderingDevice`、`Input`、`FrameInput`、`FixedInput`、`DiscardPendingFixedInput()`、`ExitRequested`、`Exit()` |
 | `Hosting/WindowOptions.cs`、`GraphicsOptions.cs`、`LoopOptions.cs` | 配置类型 |
@@ -29,20 +30,27 @@
  2. frameInput.ResetTransientState() → platform.PumpEvents(this)
  3. 窗口关闭或游戏请求退出 → false
  4. 最后一次有效缩放 → graphics.ResizeBackbuffer(w, h) → game.OnResize(w, h)
- 5. IsWindowPaused → 清空固定窗口瞬时输入并跳过本帧更新与绘制
- 6. deltaTime = min(deltaSeconds, MaximumDeltaTime)
- 7. 启用固定步：accumulator += deltaTime；每满一步调用 OnFixedUpdate，
+ 5. GameSynchronizationContext.DispatchPending() → 按投递顺序处理当前批次
+ 6. IsWindowPaused → 清空固定窗口瞬时输入并跳过本帧更新与绘制
+ 7. deltaTime = min(deltaSeconds, MaximumDeltaTime)
+ 8. 启用固定步：accumulator += deltaTime；每满一步调用 OnFixedUpdate，
     每次返回后清固定窗口瞬时输入并推进 totalTime；达到 MaximumFixedStepsPerFrame
     后用 accumulator %= fixedDeltaTime 丢弃多余整步。否则 totalTime += deltaTime
- 8. alpha = fixedDeltaTime > 0 ? accumulator / fixedDeltaTime : 0
- 9. game.OnUpdate(time)
-10. 客户区宽高均为正 → game.OnRender(time) → graphics.Present(VerticalSync) → frameCount++
-11. 返回 !ExitRequested
+ 9. alpha = fixedDeltaTime > 0 ? accumulator / fixedDeltaTime : 0
+10. game.OnUpdate(time)
+11. 客户区宽高均为正 → game.OnRender(time) → graphics.Present(VerticalSync) → frameCount++
+12. 返回 !ExitRequested
 ```
 
 `Suspend` 清空两个输入窗口的按住状态和瞬时输入并调用 `OnSuspend`。`Resume` 调用 `OnResume`，不重置固定步余量；驱动器负责排除后台时间。最小化或失焦触发的 `PauseLoop` 只暂停更新和绘制，仍需继续泵送事件。
 
 `Salix.Desktop` 的 `Run` 扩展方法调用 `Start`，用 `Stopwatch` 测量相邻帧起点的间隔并调用 `Tick`，结束时释放会话。窗口暂停时休眠 `16 ms`；否则通过 `DesktopFramePacer` 按 `FrameRateLimit` 等待。该类复用 Windows 高精度计时器租约，按帧起点计算截止时间，将睡眠与短时自旋结合。计时和等待均不进入核心库。
+
+## 游戏线程调度
+
+`Start` 在调用线程创建每个会话独有的 `GameSynchronizationContext`。`SalixApplication` 在游戏回调和队列处理期间安装该上下文，离开作用域时恢复宿主上下文。`Post` 只入队；游戏线程在锁内交换两批工作，在锁外执行回调，避免反复投递阻塞当前帧。`Send` 仅支持游戏线程上的同步调用，不能让其他线程等待游戏帧。
+
+投递回调直接抛出的异常与更新异常走同一清理路径。`Shutdown` 在 `OnUnload` 前取消 `SalixContext.SessionCancellationToken`，即使取消回调抛出异常也继续卸载和释放后端。关闭的上下文清空队列并忽略后续投递，不将工作转移到线程池或其他会话。使用限制见[异步操作与游戏线程](../guide/lifecycle-and-loop.md#异步操作与游戏线程)。
 
 ## 运行时配置与控制
 

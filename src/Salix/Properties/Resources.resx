@@ -30,6 +30,9 @@
   <data name="InvalidSessionAccess" xml:space="preserve">
     <value>Drive and dispose the session on the thread that started it, outside callbacks.</value>
   </data>
+  <data name="CrossThreadSend" xml:space="preserve">
+    <value>Use Post instead of Send to dispatch work from another thread to the game thread.</value>
+  </data>
   <data name="InvalidFrameDelta" xml:space="preserve">
     <value>The frame interval must be finite and nonnegative.</value>
   </data>

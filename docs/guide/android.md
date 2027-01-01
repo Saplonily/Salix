@@ -65,7 +65,7 @@ _host.View.RequestFocus();
 
 - 在 `base.OnResume()` 后调用 `_host.Resume()`，在 `base.OnPause()` 前调用 `_host.Pause()`，在 `OnDestroy()` 中释放 `_host`。移除整个游戏区域时也要释放宿主。
 - 在 UI 线程调用 `_host.RequestExit()` 可主动结束游戏，包括暂停期间。`Exited` 在游戏资源释放后回到 UI 线程触发；直接释放宿主不触发该事件。
-- 游戏回调在独立游戏线程串行执行。更新 UI 请异步投递，不要同步等待 UI 线程；销毁 Surface 时 UI 线程必须等游戏线程停止使用它。
+- 游戏回调和系统返回处理程序使用[游戏线程的同步上下文](lifecycle-and-loop.md#异步操作与游戏线程)。默认捕获该上下文的 `await` 回到游戏线程，而不是 Android UI 线程。更新 UI 请异步投递，不要同步等待 UI 线程；销毁 Surface 时 UI 线程必须等游戏线程停止使用它。
 
 ## 安全区域
 

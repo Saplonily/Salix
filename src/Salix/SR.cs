@@ -18,6 +18,7 @@ internal static class SR
     internal static string ApplicationAlreadyStarted => Get(nameof(ApplicationAlreadyStarted));
     internal static string ApplicationNotStarted => Get(nameof(ApplicationNotStarted));
     internal static string InvalidSessionAccess => Get(nameof(InvalidSessionAccess));
+    internal static string CrossThreadSend => Get(nameof(CrossThreadSend));
     internal static string InvalidFrameDelta => Get(nameof(InvalidFrameDelta));
     internal static string InvalidFixedUpdateRate => Get(nameof(InvalidFixedUpdateRate));
     internal static string InvalidTargetFrameRate => Get(nameof(InvalidTargetFrameRate));
