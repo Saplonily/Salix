@@ -5,7 +5,7 @@ namespace Salix.Rendering;
 /// <summary>Provides ordered drawing operations for canvas contexts.</summary>
 public static class Canvas2DExtensions
 {
-    public static void Text(this Canvas2D canvas, BitmapFont font, string text, Vector2 position, Vector4? tint = null,
+    public static void Text(this Canvas2D canvas, BitmapFont font, string text, Vector2 position, Color? tint = null,
         float scale = 1, CanvasMaterial? material = null)
     {
         TextPen pen = canvas.CreateTextPen(font, position, scale, material);
@@ -13,7 +13,7 @@ public static class Canvas2DExtensions
     }
 
     /// <summary>Draws a prepared layout with its first line's top left at the given position.</summary>
-    public static void Text(this Canvas2D canvas, TextLayout layout, Vector2 position, Vector4? tint = null,
+    public static void Text(this Canvas2D canvas, TextLayout layout, Vector2 position, Color? tint = null,
         CanvasMaterial? material = null)
     {
         canvas.RequireActive();
@@ -32,7 +32,7 @@ public static class Canvas2DExtensions
     }
 
     /// <summary>Draws a glyph at the specified top left without adding its layout position.</summary>
-    public static void Glyph(this Canvas2D canvas, TextGlyph glyph, Vector2 position, Vector4? tint = null,
+    public static void Glyph(this Canvas2D canvas, TextGlyph glyph, Vector2 position, Color? tint = null,
         CanvasMaterial? material = null)
-        => canvas.Sprite(glyph.Region, position, glyph.Size, tint ?? Vector4.One, material: material);
+        => canvas.Sprite(glyph.Region, position, glyph.Size, tint ?? Color.White, material: material);
 }

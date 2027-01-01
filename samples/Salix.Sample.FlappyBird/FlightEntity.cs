@@ -7,7 +7,7 @@ namespace Salix.Sample.FlappyBird;
 
 internal abstract class FlightEntity : Entity2D
 {
-    protected static readonly Vector4 White = Vector4.One;
+    protected static readonly Color White = Color.White;
     protected FlightScene Flight => (FlightScene)Scene!;
     protected FlightArt Art => Flight.Art;
 

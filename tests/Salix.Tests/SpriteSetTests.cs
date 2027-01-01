@@ -50,7 +50,7 @@ public sealed class SpriteSetTests
         {
             Canvas2D canvas = pass.CreateCanvas();
             canvas.Sprite(hero, Vector2.Zero);
-            canvas.Sprite(set["sky"], Vector2.One, new Vector2(-2, 1), Vector4.One);
+            canvas.Sprite(set["sky"], Vector2.One, new Vector2(-2, 1), Color.White);
         }
         Assert.AreEqual(packed ? 1 : 2, backend.DrawListCalls.Count(call => call == "DrawIndexed"));
         int released = backend.FreedResources.Count;

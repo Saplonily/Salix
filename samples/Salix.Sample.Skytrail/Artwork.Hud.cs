@@ -7,11 +7,11 @@ namespace Salix.Sample.Skytrail;
 internal sealed partial class Artwork
 {
     private static readonly CanvasMaterial TextMaterial = new(SamplerState.LinearClamp, CanvasMaterial.Default.Blend);
-    private static readonly Vector4 Ink = Rgb(0x201b42);
-    private static readonly Vector4 Lilac = Rgb(0x817ab6);
-    private static readonly Vector4 Paper = Rgb(0xfff8df);
-    private static readonly Vector4 Gold = Rgb(0xffd451);
-    private static readonly Vector4 Mint = Rgb(0x8bffcf);
+    private static readonly Color Ink = Color.FromSrgb(0x201B42FF);
+    private static readonly Color Lilac = Color.FromSrgb(0x817AB6FF);
+    private static readonly Color Paper = Color.FromSrgb(0xFFF8DFFF);
+    private static readonly Color Gold = Color.FromSrgb(0xFFD451FF);
+    private static readonly Color Mint = Color.FromSrgb(0x8BFFCFFF);
 
     private readonly BitmapFont _font;
     private readonly Sprite _mapPanel;
@@ -39,7 +39,7 @@ internal sealed partial class Artwork
             }
         }
         Sprite flag = ready ? _readyFlagFrames[0] : _flagFrames[0];
-        canvas.Sprite(flag, origin + goal * scale - new Vector2(0, 8), new Vector2(-8, 11), Vector4.One);
+        canvas.Sprite(flag, origin + goal * scale - new Vector2(0, 8), new Vector2(-8, 11), Color.White);
         canvas.Sprite(_mapRunner, origin + runner * scale - new Vector2(5, 6));
     }
 
@@ -65,7 +65,7 @@ internal sealed partial class Artwork
 
         if (paused || finished)
         {
-            canvas.Sprite(_shade, Vector2.Zero, new Vector2(Trail.ViewWidth, footerTop), Vector4.One);
+            canvas.Sprite(_shade, Vector2.Zero, new Vector2(Trail.ViewWidth, footerTop), Color.White);
             canvas.Sprite(finished ? _clearPanel : _pausedPanel, new Vector2(156, 116));
             Label(canvas, finished ? "TRAIL CLEAR" : "PAUSED", 320, 152, Paper, lineHeight: 40, centered: true);
             Label(canvas, finished ? "R RESTART" : "P RESUME", 320, 191, Mint, centered: true);
@@ -77,12 +77,12 @@ internal sealed partial class Artwork
     private void Hint(Canvas2D canvas, float x, float y, string keys, string action)
     {
         float width = MathF.Max(_keycap.Height, MathF.Ceiling(_font.Measure(keys, BodyLineHeight / _font.LineHeight).X) + 12);
-        canvas.Sprite(_keycap, new Vector2(x, y - _keycap.Height * 0.5f), new Vector2(width, _keycap.Height), Vector4.One);
+        canvas.Sprite(_keycap, new Vector2(x, y - _keycap.Height * 0.5f), new Vector2(width, _keycap.Height), Color.White);
         Label(canvas, keys, x + width * 0.5f, y, Ink, centered: true);
         Label(canvas, action, x + width + 8, y, Paper);
     }
 
-    private void Label(Canvas2D canvas, string text, float x, float y, Vector4 tint, float lineHeight = BodyLineHeight,
+    private void Label(Canvas2D canvas, string text, float x, float y, Color tint, float lineHeight = BodyLineHeight,
         bool centered = false)
     {
         float scale = lineHeight / _font.LineHeight;
@@ -93,9 +93,4 @@ internal sealed partial class Artwork
         canvas.Text(_font, text, new Vector2(x, y - lineHeight * 0.5f), tint, scale, material: TextMaterial);
     }
 
-    private static Vector4 Rgb(uint rgb)
-    {
-        static float Linear(uint channel) => MathF.Pow((channel & 255) / 255f, 2.2f);
-        return new Vector4(Linear(rgb >> 16), Linear(rgb >> 8), Linear(rgb), 1);
-    }
 }

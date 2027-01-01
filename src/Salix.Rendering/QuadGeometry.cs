@@ -25,7 +25,7 @@ internal static class QuadGeometry
     }
 
     internal static void WriteSprite(Span<VertexPositionTextureColor> vertices, Vector2 position, Vector2 size,
-        Vector4 tint, Vector2 uvStart, Vector2 uvEnd, float rotation, Vector2 pivot,
+        Color tint, Vector2 uvStart, Vector2 uvEnd, float rotation, Vector2 pivot,
         Matrix3x2 transform, Vector2 targetSize)
     {
         Vector2 a = position;
@@ -51,7 +51,7 @@ internal static class QuadGeometry
     }
 
     internal static void Write(Span<VertexPositionTextureColor> vertices, Vector2 a, Vector2 b, Vector2 c, Vector2 d,
-        Vector4 tint, Vector2 uvStart, Vector2 uvEnd, Matrix3x2 transform, Vector2 targetSize)
+        Color tint, Vector2 uvStart, Vector2 uvEnd, Matrix3x2 transform, Vector2 targetSize)
     {
         vertices[0] = MakeVertex(a, uvStart);
         vertices[1] = MakeVertex(b, new Vector2(uvEnd.X, uvStart.Y));

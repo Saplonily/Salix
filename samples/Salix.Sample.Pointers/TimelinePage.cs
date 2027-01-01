@@ -60,9 +60,9 @@ internal sealed class TimelinePage : LabPage
         float right = size.X - 22;
         float bottom = size.Y - 52;
         float X(double t) => right - (float)Math.Clamp((_now - t) / SpanSeconds, 0, 1) * (right - Left);
-        art.Label(canvas, "Input clock   /   last 3 seconds", 20, 17, 23, Vector4.One, size.X - 160);
+        art.Label(canvas, "Input clock   /   last 3 seconds", 20, 17, 23, Color.White, size.X - 160);
         canvas.Rectangle(FreezeButton(size), _frozen ? Palette[5] : Rule);
-        art.Label(canvas, _frozen ? "Resume" : "Freeze", size.X - 70, 20, 20, _frozen ? Panel : Vector4.One, centered: true);
+        art.Label(canvas, _frozen ? "Resume" : "Freeze", size.X - 70, 20, 20, _frozen ? Panel : Color.White, centered: true);
         for (int i = 0; i <= 6; i++)
         {
             float x = X(_now - i * 0.5);
@@ -80,11 +80,11 @@ internal sealed class TimelinePage : LabPage
         for (int i = first; i < _rows.Count; i++, y += 36)
         {
             PointerContact row = _rows[i];
-            Vector4 color = row.Canceled ? Coral : Color(row);
+            Color color = row.Canceled ? Coral : Color(row);
             art.Label(canvas, $"#{row.Id.Value}", 20, y - 11, 21, color, Left - 26);
             float start = X(row.StartTimestampSeconds);
             float end = Math.Max(start, X(row.TimestampSeconds));
-            canvas.Line(new(start, y), new(end, y), color with { W = 0.7f }, 7);
+            canvas.Line(new(start, y), new(end, y), color with { A = 0.7f }, 7);
             if (row.StartTimestampSeconds >= _now - SpanSeconds)
                 canvas.Line(new(start, y - 9), new(start, y + 9), color, 3);
             if (row.Canceled)
@@ -96,7 +96,7 @@ internal sealed class TimelinePage : LabPage
         }
         art.Hint(canvas, size, "Ticks: updates    /    Tall ticks: samples    /    X: cancel");
 
-        void DrawWindows(Queue<(double Time, int Events)> windows, string name, float cy, Vector4 color)
+        void DrawWindows(Queue<(double Time, int Events)> windows, string name, float cy, Color color)
         {
             art.Label(canvas, name, 20, cy - 11, 20, color, Left - 27);
             foreach (var window in windows)

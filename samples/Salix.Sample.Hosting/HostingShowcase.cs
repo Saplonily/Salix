@@ -11,11 +11,11 @@ internal sealed class HostingShowcase : Game
     internal const int Height = 540;
 
     private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
-    private static readonly Vector4 Panel = new(0.035f, 0.055f, 0.10f, 1.0f);
-    private static readonly Vector4 Rule = new(0.12f, 0.17f, 0.27f, 1.0f);
-    private static readonly Vector4 Muted = new(0.58f, 0.68f, 0.81f, 1.0f);
-    private static readonly Vector4 Mint = new(0.22f, 0.90f, 0.72f, 1.0f);
-    private static readonly Vector4 Amber = new(1.0f, 0.61f, 0.23f, 1.0f);
+    private static readonly Color Panel = new(0.035f, 0.055f, 0.10f, 1.0f);
+    private static readonly Color Rule = new(0.12f, 0.17f, 0.27f, 1.0f);
+    private static readonly Color Muted = new(0.58f, 0.68f, 0.81f, 1.0f);
+    private static readonly Color Mint = new(0.22f, 0.90f, 0.72f, 1.0f);
+    private static readonly Color Amber = new(1.0f, 0.61f, 0.23f, 1.0f);
 
     private readonly InputActions _controls = new();
     private readonly ButtonAction _exit;
@@ -140,7 +140,7 @@ internal sealed class HostingShowcase : Game
         using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0.012f, 0.018f, 0.035f, 1.0f));
         Canvas2D canvas = pass.CreateCanvas(ViewportLayout.Fit(Width, Height, width, height)).WithMaterial(Smooth);
 
-        Label(canvas, "Hosting Lab", 32, 20, 40, Vector4.One);
+        Label(canvas, "Hosting Lab", 32, 20, 40, Color.White);
         Label(canvas, "Manual frame driving  /  Live session controls", 34, 68, 20, Muted);
         DrawControls(canvas.Translated(32, 108), width, height);
         DrawActivity(canvas.Translated(576, 108));
@@ -173,7 +173,7 @@ internal sealed class HostingShowcase : Game
         }
 
         canvas.Rectangle(Vector2.Zero, new(528, 352), Panel);
-        Label(canvas, "Runtime controls", 24, 16, 28, Vector4.One);
+        Label(canvas, "Runtime controls", 24, 16, 28, Color.White);
         ControlRow(canvas, 62, "T", "Target FPS", target);
         ControlRow(canvas, 110, "V", "VSync", vsync ? "On" : "Off");
         ControlRow(canvas, 158, "U", "When unfocused", unfocused);
@@ -192,13 +192,13 @@ internal sealed class HostingShowcase : Game
         float keyWidth = _font.Measure(key, scale).X;
         canvas.Text(_font, key, new(50 - keyWidth * 0.5f, y + 7), Mint, scale);
         Label(canvas, label, 94, y + 5, 24, Muted);
-        Label(canvas, value, 302, y + 5, 24, Vector4.One);
+        Label(canvas, value, 302, y + 5, 24, Color.White);
     }
 
     private void DrawActivity(Canvas2D canvas)
     {
         canvas.Rectangle(Vector2.Zero, new(352, 352), Panel);
-        Label(canvas, "Session activity", 24, 16, 28, Vector4.One);
+        Label(canvas, "Session activity", 24, 16, 28, Color.White);
 
         float time = (float)_elapsed;
         Vector2 center = new(176 + MathF.Sin(time) * 88, 130 + MathF.Cos(time * 1.7f) * 30);
@@ -212,13 +212,13 @@ internal sealed class HostingShowcase : Game
         Bar(canvas, 310, (_frameUpdates % 120) / 120.0f, Amber);
     }
 
-    private static void Bar(Canvas2D canvas, float y, float fraction, Vector4 color)
+    private static void Bar(Canvas2D canvas, float y, float fraction, Color color)
     {
         canvas.Rectangle(new(24, y), new(304, 8), Rule);
         canvas.Rectangle(new(24, y), new(304 * fraction, 8), color);
     }
 
-    private void Label(Canvas2D canvas, string text, float x, float y, float height, Vector4 color)
+    private void Label(Canvas2D canvas, string text, float x, float y, float height, Color color)
         => canvas.Text(_font, text, new(x, y), color, height / _font.LineHeight);
 
     protected override void OnUnload() => _content?.Dispose();

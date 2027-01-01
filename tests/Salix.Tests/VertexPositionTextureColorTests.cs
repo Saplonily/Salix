@@ -11,8 +11,8 @@ public sealed class VertexPositionTextureColorTests
     {
         VertexPositionTextureColor[] vertices =
         [
-            new(new Vector2(1, 2), new Vector2(3, 4), new Vector4(5, 6, 7, 8)),
-            new(new Vector2(9, 10), new Vector2(11, 12), new Vector4(13, 14, 15, 16))
+            new(new Vector2(1, 2), new Vector2(3, 4), new Color(5, 6, 7, 8)),
+            new(new Vector2(9, 10), new Vector2(11, 12), new Color(13, 14, 15, 16))
         ];
         ReadOnlySpan<byte> bytes = MemoryMarshal.AsBytes(vertices.AsSpan());
 

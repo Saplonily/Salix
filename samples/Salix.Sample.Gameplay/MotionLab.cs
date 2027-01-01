@@ -82,12 +82,12 @@ internal sealed class MotionLab : Game
     }
 
     private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
-    private static readonly Vector4 Card = new(0.021f, 0.031f, 0.059f, 1);
-    private static readonly Vector4 Rule = new(0.082f, 0.112f, 0.17f, 1);
-    private static readonly Vector4 Muted = new(0.44f, 0.54f, 0.68f, 1);
-    private static readonly Vector4 Mint = new(0.13f, 0.92f, 0.66f, 1);
-    private static readonly Vector4 Gold = new(1, 0.58f, 0.12f, 1);
-    private static readonly Vector4 Lilac = new(0.55f, 0.39f, 1, 1);
+    private static readonly Color Card = new(0.021f, 0.031f, 0.059f, 1);
+    private static readonly Color Rule = new(0.082f, 0.112f, 0.17f, 1);
+    private static readonly Color Muted = new(0.44f, 0.54f, 0.68f, 1);
+    private static readonly Color Mint = new(0.13f, 0.92f, 0.66f, 1);
+    private static readonly Color Gold = new(1, 0.58f, 0.12f, 1);
+    private static readonly Color Lilac = new(0.55f, 0.39f, 1, 1);
 
     protected override void OnRender(in FrameTime frameTime)
     {
@@ -97,7 +97,7 @@ internal sealed class MotionLab : Game
         using RenderFrame frame = _renderer.BeginFrame(width, height);
         using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0.007f, 0.011f, 0.024f, 1));
         Canvas2D canvas = pass.CreateCanvas(ViewportLayout.Fit(Width, Height, width, height)).WithMaterial(Smooth);
-        Label(canvas, "Motion lab", 40, 22, 44, Vector4.One);
+        Label(canvas, "Motion lab", 40, 22, 44, Color.White);
         Label(canvas, _playhead.IsPaused ? "P   Resume curves" : "P   Pause curves", 384, 36, 20, Mint);
         Label(canvas, "SPACE / CLICK   Toggle tray       ESC   Exit", 570, 36, 20, Muted);
 
@@ -106,7 +106,7 @@ internal sealed class MotionLab : Game
         Curve(canvas.Translated(640, 96), "BounceOut", Ease.BounceOut, Gold);
 
         canvas.Rectangle(new(40, 370), new(340, 130), Card);
-        Label(canvas, "Interval  /  Tween", 68, 390, 24, Vector4.One);
+        Label(canvas, "Interval  /  Tween", 68, 390, 24, Color.White);
         for (int i = 0; i < 8; i++)
         {
             float heightOfBar = i == _step ? 40 - 24 * _flash.Eased : 16;
@@ -118,12 +118,12 @@ internal sealed class MotionLab : Game
         tray.Rectangle(Vector2.Zero, new(520, 130), Lilac);
         Label(tray, "Tween<Vector2>  /  Countdown", 28, 18, 25, Card);
         Label(tray, "Auto-closes in 3s. Toggle mid-slide to reverse.", 28, 50, 20, Card);
-        tray.Rectangle(new(28, 93), new(464, 8), Vector4.One);
+        tray.Rectangle(new(28, 93), new(464, 8), Color.White);
         if (_hold.IsRunning) tray.Rectangle(new(28, 93), new(464 * (1 - _hold.Progress), 8), Card);
         _frames++;
     }
 
-    private void Curve(Canvas2D canvas, string name, Easing ease, Vector4 color)
+    private void Curve(Canvas2D canvas, string name, Easing ease, Color color)
     {
         canvas.Rectangle(Vector2.Zero, new(280, 250), Card);
         Label(canvas, name, 26, 16, 26, color);
@@ -142,11 +142,11 @@ internal sealed class MotionLab : Game
         }
         Vector2 marker = Point(_playhead.Progress);
         canvas.Line(new(marker.X, 62), new(marker.X, 206), Muted);
-        canvas.Rectangle(marker - new Vector2(6), new(12), Vector4.One);
+        canvas.Rectangle(marker - new Vector2(6), new(12), Color.White);
         canvas.Rectangle(new(28, 220), new(224 * ease(_playhead.Progress), 6), color);
     }
 
-    private void Label(Canvas2D canvas, string text, float x, float y, float height, Vector4 color)
+    private void Label(Canvas2D canvas, string text, float x, float y, float height, Color color)
         => canvas.Text(_font, text, new Vector2(x, y), color, height / _font.LineHeight);
 
     protected override void OnUnload() => _content?.Dispose();

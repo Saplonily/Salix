@@ -7,12 +7,12 @@ namespace Salix.Sample.Text;
 internal sealed class TextShowcase
 {
     internal const float Duration = 6;
-    private static readonly Vector4 Mint = new(0.12f, 0.91f, 0.74f, 1);
-    private static readonly Vector4 Lilac = new(0.50f, 0.36f, 1, 1);
-    private static readonly Vector4 Coral = new(1, 0.26f, 0.43f, 1);
-    private static readonly Vector4 Gold = new(1, 0.68f, 0.19f, 1);
-    private static readonly Vector4 Muted = new(0.35f, 0.42f, 0.57f, 1);
-    private static readonly Vector4 Rule = new(0.05f, 0.066f, 0.11f, 1);
+    private static readonly Color Mint = new(0.12f, 0.91f, 0.74f, 1);
+    private static readonly Color Lilac = new(0.50f, 0.36f, 1, 1);
+    private static readonly Color Coral = new(1, 0.26f, 0.43f, 1);
+    private static readonly Color Gold = new(1, 0.68f, 0.19f, 1);
+    private static readonly Color Muted = new(0.35f, 0.42f, 0.57f, 1);
+    private static readonly Color Rule = new(0.05f, 0.066f, 0.11f, 1);
     private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
 
     private readonly BitmapFont _font;
@@ -41,7 +41,7 @@ internal sealed class TextShowcase
         DrawHeader(canvas, paused, guides);
         DrawTitle(canvas, seconds, guides);
 
-        canvas.Rectangle(new RectangleF(0, 254, TextApplication.DesignWidth, 246), new Vector4(0.012f, 0.017f, 0.036f, 1));
+        canvas.Rectangle(new RectangleF(0, 254, TextApplication.DesignWidth, 246), new Color(0.012f, 0.017f, 0.036f, 1));
         canvas.Line(new(32, 254), new(928, 254), Rule);
         canvas.Line(new(330, 285), new(330, 464), Rule);
         canvas.Line(new(630, 285), new(630, 464), Rule);
@@ -83,8 +83,8 @@ internal sealed class TextShowcase
             float angle = guides ? 0 : 0.09f * MathF.Cos(wave);
             Vector2 pivot = glyph.Size * 0.5f;
             Canvas2D letter = title.Translated(glyph.Position + pivot + new Vector2(0, offset)).Rotated(angle);
-            Vector4 color = x < 0.5f ? Vector4.Lerp(Mint, Lilac, x * 2) : Vector4.Lerp(Lilac, Coral, x * 2 - 1);
-            if (!guides) letter.Glyph(glyph, new Vector2(3, 6) - pivot, new Vector4(0.065f, 0.04f, 0.2f, 1));
+            Color color = x < 0.5f ? Color.Lerp(Mint, Lilac, x * 2) : Color.Lerp(Lilac, Coral, x * 2 - 1);
+            if (!guides) letter.Glyph(glyph, new Vector2(3, 6) - pivot, new Color(0.065f, 0.04f, 0.2f, 1));
             letter.Glyph(glyph, -pivot, color);
         }
 
@@ -133,7 +133,7 @@ internal sealed class TextShowcase
         float progress = 0.5f - 0.5f * MathF.Cos(MathF.Tau * seconds / Duration);
         float width = _charge.Size.X;
         Canvas2D text = canvas.Translated(-width / 2, -40);
-        text.Text(_charge, Vector2.Zero, new Vector4(0.10f, 0.09f, 0.19f, 1));
+        text.Text(_charge, Vector2.Zero, new Color(0.10f, 0.09f, 0.19f, 1));
         Canvas2D fill = text.Clipped(new RectangleF(0, 0, width * progress, _charge.Size.Y));
         fill.Text(_charge, Vector2.Zero, Lilac);
         text.Rectangle(new RectangleF(0, 67, width, 5), Rule);
@@ -160,12 +160,12 @@ internal sealed class TextShowcase
         }
     }
 
-    private static void DrawLabel(Canvas2D canvas, TextLayout label, Vector4 accent)
+    private static void DrawLabel(Canvas2D canvas, TextLayout label, Color accent)
     {
         CenterLine(label.Lines[0], -78, accent);
         CenterLine(label.Lines[1], 86, Muted);
 
-        void CenterLine(TextLine line, float baseline, Vector4 color)
+        void CenterLine(TextLine line, float baseline, Color color)
         {
             Vector2 origin = new(-line.Width / 2, baseline - line.Baseline);
             foreach (TextGlyph glyph in label.Glyphs.Slice(line.GlyphStart, line.GlyphCount))
@@ -182,7 +182,7 @@ internal sealed class TextShowcase
         canvas.Rectangle(layout.EndOffset - new Vector2(3), new Vector2(6), Lilac);
     }
 
-    private static void Spark(Canvas2D canvas, Vector2 center, float radius, Vector4 color)
+    private static void Spark(Canvas2D canvas, Vector2 center, float radius, Color color)
     {
         Canvas2D star = canvas.Translated(center).Scaled(radius);
         for (int i = 0; i < 4; i++)

@@ -6,11 +6,11 @@ namespace Salix.Rendering;
 public readonly partial struct Canvas2D
 {
     /// <summary>Fills a circle with its center and radius in local coordinates.</summary>
-    public void Circle(Vector2 center, float radius, Vector4 color, CanvasMaterial? material = null)
+    public void Circle(Vector2 center, float radius, Color color, CanvasMaterial? material = null)
         => Circle(center, radius, 48, color, material);
 
     /// <summary>Fills a circle using the requested number of segments around its circumference.</summary>
-    public void Circle(Vector2 center, float radius, int resolution, Vector4 color, CanvasMaterial? material = null)
+    public void Circle(Vector2 center, float radius, int resolution, Color color, CanvasMaterial? material = null)
     {
         RequireActive();
         ValidateRadius(radius);
@@ -29,22 +29,22 @@ public readonly partial struct Canvas2D
     }
 
     /// <summary>Draws a circular stroke centered at the given point. Progress sweeps clockwise from the top.</summary>
-    public void Ring(Vector2 center, float radius, float thickness, Vector4 color, float progress = 1,
+    public void Ring(Vector2 center, float radius, float thickness, Color color, float progress = 1,
         CanvasMaterial? material = null)
         => Ring(center, new Vector2(radius), thickness, color, progress, material);
 
     /// <summary>Draws a circular stroke using the requested number of segments around a full circumference.</summary>
-    public void Ring(Vector2 center, float radius, float thickness, int resolution, Vector4 color, float progress = 1,
+    public void Ring(Vector2 center, float radius, float thickness, int resolution, Color color, float progress = 1,
         CanvasMaterial? material = null)
         => Ring(center, new Vector2(radius), thickness, resolution, color, progress, material);
 
     /// <summary>Draws an elliptical stroke centered at the given point. Progress sweeps clockwise from the top.</summary>
-    public void Ring(Vector2 center, Vector2 radii, float thickness, Vector4 color, float progress = 1,
+    public void Ring(Vector2 center, Vector2 radii, float thickness, Color color, float progress = 1,
         CanvasMaterial? material = null)
         => Ring(center, radii, thickness, 48, color, progress, material);
 
     /// <summary>Draws an elliptical stroke using the requested number of segments around a full circumference.</summary>
-    public void Ring(Vector2 center, Vector2 radii, float thickness, int resolution, Vector4 color, float progress = 1,
+    public void Ring(Vector2 center, Vector2 radii, float thickness, int resolution, Color color, float progress = 1,
         CanvasMaterial? material = null)
     {
         RequireActive();
@@ -77,7 +77,7 @@ public readonly partial struct Canvas2D
     }
 
     /// <summary>Draws a flat-ended line centered on the segment, with thickness in local units.</summary>
-    public void Line(Vector2 from, Vector2 to, Vector4 color, float thickness = 1, CanvasMaterial? material = null)
+    public void Line(Vector2 from, Vector2 to, Color color, float thickness = 1, CanvasMaterial? material = null)
     {
         RequireActive();
         ValidateThickness(thickness);
@@ -88,10 +88,10 @@ public readonly partial struct Canvas2D
         WriteSolidQuad(from - normal, to - normal, to + normal, from + normal, color, material);
     }
 
-    public void Rectangle(RectangleF rectangle, Vector4 color, CanvasMaterial? material = null)
+    public void Rectangle(RectangleF rectangle, Color color, CanvasMaterial? material = null)
         => Rectangle(new Vector2(rectangle.X, rectangle.Y), new Vector2(rectangle.Width, rectangle.Height), color, material);
 
-    public void Rectangle(Vector2 position, Vector2 size, Vector4 color, CanvasMaterial? material = null)
+    public void Rectangle(Vector2 position, Vector2 size, Color color, CanvasMaterial? material = null)
     {
         RequireActive();
         if (IsClipEmpty || size.X == 0 || size.Y == 0) return;
@@ -101,7 +101,7 @@ public readonly partial struct Canvas2D
     }
 
     /// <summary>Strokes inside the rectangle, filling it when the inner opening disappears.</summary>
-    public void RectangleOutline(RectangleF rectangle, Vector4 color, float thickness = 1, CanvasMaterial? material = null)
+    public void RectangleOutline(RectangleF rectangle, Color color, float thickness = 1, CanvasMaterial? material = null)
     {
         RequireActive();
         ValidateThickness(thickness);
@@ -130,7 +130,7 @@ public readonly partial struct Canvas2D
     }
 
     /// <summary>Fills a convex quadrilateral given its boundary vertices in either winding order.</summary>
-    public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector4 color, CanvasMaterial? material = null)
+    public void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color, CanvasMaterial? material = null)
     {
         RequireActive();
         Vector2 ab = b - a;
@@ -149,7 +149,7 @@ public readonly partial struct Canvas2D
         WriteSolidQuad(a, b, c, d, color, material);
     }
 
-    public void Triangle(Vector2 a, Vector2 b, Vector2 c, Vector4 color, CanvasMaterial? material = null)
+    public void Triangle(Vector2 a, Vector2 b, Vector2 c, Color color, CanvasMaterial? material = null)
     {
         RequireActive();
         if (IsClipEmpty || Vector2.Cross(b - a, c - a) == 0) return;
@@ -181,7 +181,7 @@ public readonly partial struct Canvas2D
         }
     }
 
-    private void WriteSolidQuad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector4 color, CanvasMaterial? material)
+    private void WriteSolidQuad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color, CanvasMaterial? material)
     {
         Span<VertexPositionTextureColor> vertices = ReserveQuad(_pass.WhiteTexture, material);
         Vector2 uv = new(0.5f);

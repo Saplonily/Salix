@@ -46,9 +46,9 @@ public static class TexturePixels
     private static byte PremultiplySrgb(byte value, byte alpha)
     {
         double srgb = value / 255.0;
-        double linear = srgb <= 0.04045 ? srgb / 12.92 : Math.Pow((srgb + 0.055) / 1.055, 2.4);
+        double linear = Color.DecodeSrgb(srgb);
         linear *= alpha / 255.0;
-        double encoded = linear <= 0.0031308 ? 12.92 * linear : 1.055 * Math.Pow(linear, 1 / 2.4) - 0.055;
+        double encoded = Color.EncodeSrgb(linear);
         return (byte)Math.Round(encoded * 255);
     }
 }

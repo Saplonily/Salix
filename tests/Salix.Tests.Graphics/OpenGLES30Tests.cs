@@ -36,7 +36,7 @@ public sealed class OpenGLES30Tests
         using RenderTarget2D target = new(device, 16, 16, DataFormat.R8G8B8A8Srgb);
         using (RenderFrame frame = renderer.BeginFrame(16, 16))
         using (RenderPass pass = frame.BeginPass(target, ClearColor.Transparent))
-            pass.CreateCanvas().Sprite(texture, Vector2.Zero, new Vector2(16, 8), Vector4.One);
+            pass.CreateCanvas().Sprite(texture, Vector2.Zero, new Vector2(16, 8), Color.White);
 
         graphics.ResizeBackbuffer(16, 16);
         Assert.ThrowsExactly<SalixBackendException>(() => texture.UpdateData([255, 0, 0]));
@@ -46,7 +46,7 @@ public sealed class OpenGLES30Tests
         {
             Canvas2D canvas = pass.CreateCanvas();
             canvas.Sprite(target.Color, Vector2.Zero);
-            canvas.Sprite(texture, new Vector2(0, 8), new Vector2(16, 8), Vector4.One);
+            canvas.Sprite(texture, new Vector2(0, 8), new Vector2(16, 8), Color.White);
         }
 
         byte[] pixels = device.CaptureBackbuffer(16, 16);

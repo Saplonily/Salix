@@ -69,4 +69,10 @@
   <data name="TextureTypeMismatch" xml:space="preserve">
     <value>The texture description must match the requested texture type.</value>
   </data>
+  <data name="InvalidHtmlColor" xml:space="preserve">
+    <value>The HTML color string must contain 3, 4, 6, or 8 hexadecimal digits, optionally prefixed by '#'.</value>
+  </data>
+  <data name="InvalidHexColor" xml:space="preserve">
+    <value>The hex color string must contain exactly 6 or 8 hexadecimal digits without a prefix.</value>
+  </data>
 </root>

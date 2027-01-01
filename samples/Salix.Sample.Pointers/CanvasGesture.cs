@@ -71,7 +71,7 @@ internal sealed class CanvasGesture
     {
         if (_first.Point is Vector2 a && _second.Point is Vector2 b)
         {
-            stage.Line(a, b, Vector4.One, 2);
+            stage.Line(a, b, Color.White, 2);
             Marker(stage.Translated((a + b) / 2), 10, Palette[0]);
         }
         if (_first.Point is Vector2 first) Marker(stage.Translated(first), 22, Palette[1]);

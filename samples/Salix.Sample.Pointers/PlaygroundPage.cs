@@ -40,7 +40,7 @@ internal sealed class PlaygroundPage : LabPage
         foreach (var (target, contact) in _interaction.Pointers.Active)
         {
             Vector2 p = contact.Position;
-            Vector4 color = Color(contact);
+            Color color = Color(contact);
             if (target is PlaygroundCard) Marker(stage.Translated(p), 21, color);
             float x = Math.Clamp(p.X, 74, size.X - 74);
             float y = p.Y < 122 ? p.Y + 30 : p.Y - 56;
@@ -52,14 +52,14 @@ internal sealed class PlaygroundPage : LabPage
         DrawButton(0, "Add", Palette[0]);
         DrawButton(1, selected?.Locked == true ? "Unlock" : "Lock", Palette[2]);
         DrawButton(2, "Delete", Coral);
-        art.Label(canvas, $"{selected?.Name ?? "None"}   /   Slots  {_interaction.Pointers.Count}", 298, 18, 22, Vector4.One, size.X - 314);
+        art.Label(canvas, $"{selected?.Name ?? "None"}   /   Slots  {_interaction.Pointers.Count}", 298, 18, 22, Color.White, size.X - 314);
         art.Hint(canvas, size, "Drag cards   /   Pan or pinch empty space   /   Drop outside to undo");
 
-        void DrawButton(int index, string title, Vector4 color)
+        void DrawButton(int index, string title, Color color)
         {
             var bounds = Button(index);
             if (index != 0 && selected is null) color = Muted;
-            canvas.Rectangle(bounds, color with { W = 0.14f });
+            canvas.Rectangle(bounds, color with { A = 0.14f });
             art.Label(canvas, title, bounds.Left + 42, 18, 22, color, 78, true);
         }
     }

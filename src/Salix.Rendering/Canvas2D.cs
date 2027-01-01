@@ -130,10 +130,10 @@ public readonly partial struct Canvas2D
     public void Sprite(Texture2D texture, Vector2 position, CanvasMaterial? material = null)
     {
         ArgumentNullException.ThrowIfNull(texture);
-        Sprite(texture, position, new Vector2(texture.Width, texture.Height), Vector4.One, material: material);
+        Sprite(texture, position, new Vector2(texture.Width, texture.Height), Color.White, material: material);
     }
 
-    public void Sprite(Texture2D texture, Vector2 position, Vector2 size, Vector4 tint,
+    public void Sprite(Texture2D texture, Vector2 position, Vector2 size, Color tint,
         TextureAtlasRegion? source = null, float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         ValidateTexture(texture);
@@ -148,7 +148,7 @@ public readonly partial struct Canvas2D
         Sprite(sprite.Region, position, material);
     }
 
-    public void Sprite(Sprite sprite, Vector2 position, Vector2 size, Vector4 tint,
+    public void Sprite(Sprite sprite, Vector2 position, Vector2 size, Color tint,
         float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         ArgumentNullException.ThrowIfNull(sprite);
@@ -157,9 +157,9 @@ public readonly partial struct Canvas2D
 
     /// <summary>Draws a resolved region at its source pixel size in local coordinates.</summary>
     public void Sprite(TextureRegion sprite, Vector2 position, CanvasMaterial? material = null)
-        => Sprite(sprite, position, sprite.Size, Vector4.One, material: material);
+        => Sprite(sprite, position, sprite.Size, Color.White, material: material);
 
-    public void Sprite(TextureRegion sprite, Vector2 position, Vector2 size, Vector4 tint,
+    public void Sprite(TextureRegion sprite, Vector2 position, Vector2 size, Color tint,
         float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         Texture2D texture = sprite.Texture;
@@ -167,14 +167,14 @@ public readonly partial struct Canvas2D
         WriteRegion(texture, sprite.Source, position, size, tint, rotation, pivot ?? position, material);
     }
 
-    public void Sprite(TextureAtlas atlas, string regionName, Vector2 position, Vector2 size, Vector4 tint,
+    public void Sprite(TextureAtlas atlas, string regionName, Vector2 position, Vector2 size, Color tint,
         float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         ArgumentNullException.ThrowIfNull(atlas);
         Sprite(atlas.Texture, position, size, tint, atlas.GetRegion(regionName), rotation, pivot, material);
     }
 
-    public void Sprite(Texture2D texture, Vector2 position, Vector2 size, Vector4 tint,
+    public void Sprite(Texture2D texture, Vector2 position, Vector2 size, Color tint,
         Vector2 uvStart, Vector2 uvEnd, float rotation = 0, Vector2? pivot = null, CanvasMaterial? material = null)
     {
         ValidateTexture(texture);
@@ -196,13 +196,13 @@ public readonly partial struct Canvas2D
         }
     }
 
-    private void WriteRegion(Texture2D texture, TextureAtlasRegion region, Vector2 position, Vector2 size, Vector4 tint,
+    private void WriteRegion(Texture2D texture, TextureAtlasRegion region, Vector2 position, Vector2 size, Color tint,
         float rotation, Vector2 pivot, CanvasMaterial? material)
         => WriteSprite(texture, position, size, tint,
             new Vector2(region.Left(texture.Width), region.Top(texture.Height)),
             new Vector2(region.Right(texture.Width), region.Bottom(texture.Height)), rotation, pivot, material);
 
-    private void WriteSprite(Texture2D texture, Vector2 position, Vector2 size, Vector4 tint,
+    private void WriteSprite(Texture2D texture, Vector2 position, Vector2 size, Color tint,
         Vector2 uvStart, Vector2 uvEnd, float rotation, Vector2 pivot, CanvasMaterial? material)
     {
         if (IsClipEmpty) return;
@@ -220,9 +220,9 @@ public readonly partial struct Canvas2D
         return _pass.ReserveQuad(texture, material ?? _material, material is null ? _snapshot : default, _clip);
     }
 
-    private Vector4 Premultiply(Vector4 color)
+    private Color Premultiply(Color color)
     {
-        float alpha = color.W * _opacity;
-        return new Vector4(color.X * alpha, color.Y * alpha, color.Z * alpha, alpha);
+        float alpha = color.A * _opacity;
+        return new Color(color.R * alpha, color.G * alpha, color.B * alpha, alpha);
     }
 }

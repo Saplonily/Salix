@@ -11,7 +11,7 @@ internal sealed class InkPage : LabPage
     private const float PaperTop = 64;
     private const int SegmentLimit = 8192;
     private static readonly string[] Tools = ["Samples", "Frames", "Both", "Eraser"];
-    private readonly Queue<(Vector2 From, Vector2 To, Vector4 Color, float Width, bool Frame, bool Erase)> _lines = new();
+    private readonly Queue<(Vector2 From, Vector2 To, Color Color, float Width, bool Frame, bool Erase)> _lines = new();
     private readonly PointerTracker<PointerId> _strokes = new();
     private int _mode = 2;
     private bool _eraser;
@@ -75,7 +75,7 @@ internal sealed class InkPage : LabPage
         {
             float width = erase ? 36 : 3 + 12 * Math.Clamp(pressure ?? 0.45f, 0, 1);
             if (_lines.Count == SegmentLimit) _lines.Dequeue();
-            _lines.Enqueue((end - delta, end, Color(id), width, frame, erase));
+            _lines.Enqueue((end - delta, end, LabArt.ColorFor(id), width, frame, erase));
         }
     }
 
@@ -85,8 +85,8 @@ internal sealed class InkPage : LabPage
         {
             var bounds = Tool(size, i);
             bool selected = i == 3 ? _eraser : _mode == i;
-            Vector4 color = i == 3 ? Coral : Palette[3];
-            canvas.Rectangle(bounds, selected ? color with { W = 0.22f } : Panel);
+            Color color = i == 3 ? Coral : Palette[3];
+            canvas.Rectangle(bounds, selected ? color with { A = 0.22f } : Panel);
             art.Label(canvas, Tools[i], bounds.X + bounds.Width / 2, 20, 21, selected ? color : Muted, bounds.Width - 8, true);
         }
         RectangleF paper = Paper(size);
@@ -94,7 +94,7 @@ internal sealed class InkPage : LabPage
         Canvas2D pad = canvas.Clipped(paper);
         if (_lines.Count == 0)
         {
-            art.Label(pad, "Draw a fast curve", size.X / 2, size.Y / 2 - 40, 34, Vector4.One, centered: true);
+            art.Label(pad, "Draw a fast curve", size.X / 2, size.Y / 2 - 40, 34, Color.White, centered: true);
             art.Label(pad, "Color: samples     White: once per frame", size.X / 2, size.Y / 2 + 5, 21, Muted, size.X - 64, true);
         }
         foreach (var line in _lines)
@@ -102,7 +102,7 @@ internal sealed class InkPage : LabPage
             if ((_mode == 0 && line.Frame) || (_mode == 1 && !line.Frame)) continue;
             bool overlay = line.Frame && _mode == 2 && !line.Erase;
             float width = overlay ? 1.5f : line.Width;
-            Vector4 color = line.Erase ? Panel : overlay ? Vector4.One : line.Color;
+            Color color = line.Erase ? Panel : overlay ? Color.White : line.Color;
             if (line.To == line.From)
                 pad.Circle(line.To, width / 2, color);
             else

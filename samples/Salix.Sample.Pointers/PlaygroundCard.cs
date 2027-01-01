@@ -13,7 +13,7 @@ internal sealed class PlaygroundCard : Entity2D, IGrabTarget
     private readonly CanvasGesture _camera;
     private readonly RectangleF _stage;
     private readonly LabArt _art;
-    private readonly Vector4 _color;
+    private readonly Color _color;
     private Vector2? _finger;
     private Vector2 _offset;
     private Tween<Vector2> _return;
@@ -72,13 +72,13 @@ internal sealed class PlaygroundCard : Entity2D, IGrabTarget
     public override void Draw(Canvas2D canvas)
     {
         Canvas2D card = canvas.Translated(Center);
-        Vector4 color = Locked ? Muted : _color;
-        card.Translated(5, 8).Rectangle(Bounds, new Vector4(0, 0, 0, 0.4f));
+        Color color = Locked ? Muted : _color;
+        card.Translated(5, 8).Rectangle(Bounds, new Color(0, 0, 0, 0.4f));
         card.Rectangle(Bounds, Panel);
-        card.Rectangle(Bounds, color with { W = _finger is null ? 0.1f : 0.32f });
-        card.RectangleOutline(Bounds, Selected ? Vector4.One : color, Selected ? 3 : 1.5f);
+        card.Rectangle(Bounds, color with { A = _finger is null ? 0.1f : 0.32f });
+        card.RectangleOutline(Bounds, Selected ? Color.White : color, Selected ? 3 : 1.5f);
         card.Rectangle(new(-63, -38), new(45, 6), color);
-        _art.Label(card, Name, -64, -22, 27, Vector4.One, 95);
+        _art.Label(card, Name, -64, -22, 27, Color.White, 95);
         _art.Label(card, Locked ? "LOCKED" : _finger is null ? "READY" : "DRAG", -63, 17, 16, color);
         card.Ring(new(44, 16), 20, 5, color);
         card.Ring(new(44, 16), 9, 9, color);

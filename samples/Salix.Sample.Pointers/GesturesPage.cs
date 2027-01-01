@@ -138,24 +138,24 @@ internal sealed class GesturesPage : LabPage
     public override void Draw(Canvas2D canvas, Vector2 size, LabArt art)
     {
         Grid(canvas, size);
-        Vector4 color = Palette[_color];
+        Color color = Palette[_color];
         if (_ripple.IsRunning)
         {
             float t = _ripple.Progress;
-            canvas.Ring(_rippleAt, 10 + 136 * Ease.QuadOut(t), 5, color with { W = 1 - t });
+            canvas.Ring(_rippleAt, 10 + 136 * Ease.QuadOut(t), 5, color with { A = 1 - t });
         }
         Canvas2D target = canvas.Translated(size / 2 + _offset).Scaled(1 + _progress * 0.14f);
-        target.Ring(Vector2.Zero, 68, 68, color with { W = 0.15f });
+        target.Ring(Vector2.Zero, 68, 68, color with { A = 0.15f });
         target.Ring(Vector2.Zero, 68, 3, color);
-        target.Ring(Vector2.Zero, 80, 5, Vector4.One, _progress);
+        target.Ring(Vector2.Zero, 80, 5, Color.White, _progress);
         for (int i = 0; i < 6; i++)
         {
             var ray = target.Rotated(i * MathF.Tau / 6);
             ray.Triangle(new(0, -48), new(15, -10), new(-15, -10), color);
         }
-        target.Ring(Vector2.Zero, 12, 12, Vector4.One);
+        target.Ring(Vector2.Zero, 12, 12, Color.White);
         art.Label(canvas, _status, size.X / 2, 13, 32, color, centered: true);
-        art.Label(canvas, "Tap for ripples   /   Double tap for color", size.X / 2, size.Y - 61, 21, Vector4.One, size.X - 28, true);
+        art.Label(canvas, "Tap for ripples   /   Double tap for color", size.X / 2, size.Y - 61, 21, Color.White, size.X - 28, true);
         art.Hint(canvas, size, "Hold to fill   /   Drag and flick to spring back");
     }
 }

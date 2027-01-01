@@ -19,7 +19,7 @@ internal sealed class GroundShadow : Component, IDraw2D
         if (Scene!.Raycast<SolidCollider>(feet, new Vector2(0, 180), out var hit))
         {
             Vector2 size = new(_sprite.Width * (1 - hit.Fraction * 0.5f), _sprite.Height);
-            canvas.WithOpacity(1 - hit.Fraction).Sprite(_sprite, hit.Position - size * 0.5f, size, Vector4.One);
+            canvas.WithOpacity(1 - hit.Fraction).Sprite(_sprite, hit.Position - size * 0.5f, size, Color.White);
         }
     }
 }

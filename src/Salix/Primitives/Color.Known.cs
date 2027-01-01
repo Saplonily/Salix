@@ -1,0 +1,84 @@
+namespace Salix;
+
+public partial struct Color
+{
+    public static class Known
+    {
+        public static Color Transparent => FromRgba(0x00000000);
+        public static Color TransparentWhite => FromRgba(0xFFFFFF00);
+        public static Color AliceBlue => FromRgba(0xF0F8FFFF);
+        public static Color AntiqueWhite => FromRgba(0xFAEBD7FF);
+        public static Color Aqua => FromRgba(0x00FFFFFF);
+        public static Color Aquamarine => FromRgba(0x7FFFD4FF);
+        public static Color Azure => FromRgba(0xF0FFFFFF);
+        public static Color Beige => FromRgba(0xF5F5DCFF);
+        public static Color Bisque => FromRgba(0xFFE4C4FF);
+        public static Color Black => FromRgba(0x000000FF);
+        public static Color Blue => FromRgba(0x0000FFFF);
+        public static Color BlueViolet => FromRgba(0x8A2BE2FF);
+        public static Color Brown => FromRgba(0xA52A2AFF);
+        public static Color CadetBlue => FromRgba(0x5F9EA0FF);
+        public static Color Chartreuse => FromRgba(0x7FFF00FF);
+        public static Color Chocolate => FromRgba(0xD2691EFF);
+        public static Color Coral => FromRgba(0xFF7F50FF);
+        public static Color CornflowerBlue => FromRgba(0x6495EDFF);
+        public static Color Crimson => FromRgba(0xDC143CFF);
+        public static Color Cyan => FromRgba(0x00FFFFFF);
+        public static Color DarkBlue => FromRgba(0x00008BFF);
+        public static Color DarkGray => FromRgba(0xA9A9A9FF);
+        public static Color DarkGreen => FromRgba(0x006400FF);
+        public static Color DarkRed => FromRgba(0x8B0000FF);
+        public static Color DeepPink => FromRgba(0xFF1493FF);
+        public static Color DeepSkyBlue => FromRgba(0x00BFFFFF);
+        public static Color DodgerBlue => FromRgba(0x1E90FFFF);
+        public static Color Firebrick => FromRgba(0xB22222FF);
+        public static Color ForestGreen => FromRgba(0x228B22FF);
+        public static Color Fuchsia => FromRgba(0xFF00FFFF);
+        public static Color Gold => FromRgba(0xFFD700FF);
+        public static Color Goldenrod => FromRgba(0xDAA520FF);
+        public static Color Gray => FromRgba(0x808080FF);
+        public static Color Green => FromRgba(0x008000FF);
+        public static Color GreenYellow => FromRgba(0xADFF2FFF);
+        public static Color HotPink => FromRgba(0xFF69B4FF);
+        public static Color Indigo => FromRgba(0x4B0082FF);
+        public static Color Ivory => FromRgba(0xFFFFF0FF);
+        public static Color Khaki => FromRgba(0xF0E68CFF);
+        public static Color Lavender => FromRgba(0xE6E6FAFF);
+        public static Color LightBlue => FromRgba(0xADD8E6FF);
+        public static Color LightGray => FromRgba(0xD3D3D3FF);
+        public static Color LightGreen => FromRgba(0x90EE90FF);
+        public static Color Lime => FromRgba(0x00FF00FF);
+        public static Color Magenta => FromRgba(0xFF00FFFF);
+        public static Color Maroon => FromRgba(0x800000FF);
+        public static Color MidnightBlue => FromRgba(0x191970FF);
+        public static Color Navy => FromRgba(0x000080FF);
+        public static Color Olive => FromRgba(0x808000FF);
+        public static Color Orange => FromRgba(0xFFA500FF);
+        public static Color OrangeRed => FromRgba(0xFF4500FF);
+        public static Color Orchid => FromRgba(0xDA70D6FF);
+        public static Color Pink => FromRgba(0xFFC0CBFF);
+        public static Color Plum => FromRgba(0xDDA0DDFF);
+        public static Color Purple => FromRgba(0x800080FF);
+        public static Color Red => FromRgba(0xFF0000FF);
+        public static Color RoyalBlue => FromRgba(0x4169E1FF);
+        public static Color Salmon => FromRgba(0xFA8072FF);
+        public static Color SeaGreen => FromRgba(0x2E8B57FF);
+        public static Color Silver => FromRgba(0xC0C0C0FF);
+        public static Color SkyBlue => FromRgba(0x87CEEBFF);
+        public static Color SlateBlue => FromRgba(0x6A5ACDFF);
+        public static Color SlateGray => FromRgba(0x708090FF);
+        public static Color Snow => FromRgba(0xFFFAFAFF);
+        public static Color SpringGreen => FromRgba(0x00FF7FFF);
+        public static Color SteelBlue => FromRgba(0x4682B4FF);
+        public static Color Tan => FromRgba(0xD2B48CFF);
+        public static Color Teal => FromRgba(0x008080FF);
+        public static Color Tomato => FromRgba(0xFF6347FF);
+        public static Color Turquoise => FromRgba(0x40E0D0FF);
+        public static Color Violet => FromRgba(0xEE82EEFF);
+        public static Color Wheat => FromRgba(0xF5DEB3FF);
+        public static Color White => FromRgba(0xFFFFFFFF);
+        public static Color WhiteSmoke => FromRgba(0xF5F5F5FF);
+        public static Color Yellow => FromRgba(0xFFFF00FF);
+        public static Color YellowGreen => FromRgba(0x9ACD32FF);
+    }
+}

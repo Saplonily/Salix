@@ -139,19 +139,19 @@ public sealed class PointerLab : Game
         float width = _size.X;
         for (int i = 0; i < 3; i++)
             canvas.Line(new(22 + 9 * i, _inset + 42), new(32 + 9 * i, _inset + 18), Palette[i], 5);
-        _art.Label(canvas, "Pointer lab", 62, _inset + 12, 34, Vector4.One, width - 334);
+        _art.Label(canvas, "Pointer lab", 62, _inset + 12, 34, Color.White, width - 334);
         _art.Label(canvas, FrameInput.PointerContacts.Active.Count.ToString(), width - 254, _inset + 5, 25, Palette[0]);
         _art.Label(canvas, "ACTIVE", width - 254, _inset + 32, 15, Muted);
-        _art.Label(canvas, _events.ToString(), width - 188, _inset + 5, 25, Vector4.One, 84);
+        _art.Label(canvas, _events.ToString(), width - 188, _inset + 5, 25, Color.White, 84);
         _art.Label(canvas, "EVENTS", width - 188, _inset + 32, 15, Muted);
         canvas.RectangleOutline(ResetButton, Rule, 2);
-        _art.Label(canvas, "Reset", width - 57, _inset + 20, 20, Vector4.One, centered: true);
+        _art.Label(canvas, "Reset", width - 57, _inset + 20, 20, Color.White, centered: true);
         for (int i = 0; i < Tabs.Length; i++)
         {
             var bounds = Tab(i);
-            Vector4 accent = Palette[i];
+            Color accent = Palette[i];
             bool selected = _selected == i;
-            canvas.Rectangle(bounds, selected ? accent with { W = 0.13f } : Panel);
+            canvas.Rectangle(bounds, selected ? accent with { A = 0.13f } : Panel);
             if (selected) canvas.Rectangle(new(bounds.Left, bounds.Bottom - 3), new(bounds.Width, 3), accent);
             _art.Label(canvas, Tabs[i], bounds.X + bounds.Width / 2, bounds.Top + 10, 22,
                 selected ? accent : Muted, bounds.Width - 10, true);

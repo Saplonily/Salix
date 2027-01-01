@@ -12,11 +12,11 @@ internal sealed class GameView
     private const int TileSize = 94;
     private const float SlideTime = 0.105f;
     private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
-    private static readonly Vector4 Ink = Color(0x104B51);
-    private static readonly Vector4 Muted = Color(0x36716D);
-    private static readonly Vector4 Mint = Color(0xCAEFDB);
-    private static readonly Vector4 Gold = Color(0xFFDB56);
-    private static readonly Vector4 Scrim = Color(0x042332) with { W = 0.72f };
+    private static readonly Color Ink = Color.FromSrgb(0x104B51FF);
+    private static readonly Color Muted = Color.FromSrgb(0x36716DFF);
+    private static readonly Color Mint = Color.FromSrgb(0xCAEFDBFF);
+    private static readonly Color Gold = Color.FromSrgb(0xFFDB56FF);
+    private static readonly Color Scrim = Color.FromSrgb(0x042332FF) with { A = 0.72f };
     private static readonly string[] TileSprites =
         ["tile2", "tile4", "tile8", "tile16", "tile32", "tile64", "tile128", "tile256", "tile512", "tile1024", "tile2048"];
 
@@ -102,7 +102,7 @@ internal sealed class GameView
         {
             float wave = MathF.Sin(angle * 2 + side * 0.8f);
             Box tile = Box.Centered(73 * side, -91 + 8 * wave, 130, 136);
-            island.Sprite(_sprites["friend"], tile.Position, tile.Size, Vector4.One, side * (0.15f + 0.04f * wave), tile.Center);
+            island.Sprite(_sprites["friend"], tile.Position, tile.Size, Color.White, side * (0.15f + 0.04f * wave), tile.Center);
             float size = 31 + 9 * wave;
             Art(island, "spark", Box.Centered(168 * side, -138 - 20 * side, size, size));
             Art(island, "spark", Box.Centered(184 * side, -106 - 20 * side, 16, 16));
@@ -111,7 +111,7 @@ internal sealed class GameView
         float cx = layout.TitleButton.Center.X;
         float cy = layout.Wide ? 202 : h * 0.674f;
         if (layout.Wide) Art(canvas, "dialog", Box.Centered(cx, 250, 392, 264));
-        Center(canvas, "Join matching tiles", Box.Centered(cx, cy, 370, 50), 60, 46, layout.Wide ? Ink : Vector4.One, 1.2f);
+        Center(canvas, "Join matching tiles", Box.Centered(cx, cy, 370, 50), 60, 46, layout.Wide ? Ink : Color.White, 1.2f);
         string hint = OperatingSystem.IsAndroid() ? "Swipe in any direction to reach 2048." : "Use the arrow keys or WASD to reach 2048.";
         Center(canvas, hint, Box.Centered(cx, cy + 36, 360, 30), 45, 29, layout.Wide ? Muted : Mint);
         Button(canvas, layout.TitleButton, "Play", "play");
@@ -209,14 +209,14 @@ internal sealed class GameView
 
     private void DrawProgress(Canvas2D canvas, Box box, int highest)
     {
-        Center(canvas, $"Top tile: {Number(highest)}", new(box.X, box.Y, 118, 26), 45, 26, Vector4.One, 0.5f);
+        Center(canvas, $"Top tile: {Number(highest)}", new(box.X, box.Y, 118, 26), 45, 26, Color.White, 0.5f);
         Center(canvas, highest >= Board.WinningTile ? "Goal reached!" : "Goal: 2048",
             new(box.X + box.Width - 118, box.Y, 118, 26), 45, 26, Gold, 0.5f);
         int steps = BitOperations.Log2(Board.WinningTile);
         float width = (box.Width + 4) / steps;
         for (int i = 0; i < steps; i++)
         {
-            Vector4 tint = highest >= (2 << i) ? Gold : Mint with { W = 0.26f };
+            Color tint = highest >= (2 << i) ? Gold : Mint with { A = 0.26f };
             canvas.Sprite(_sprites["dash"], new(box.X + width * i, box.Y + 34), new(width - 4, 8), tint);
         }
     }
@@ -225,7 +225,7 @@ internal sealed class GameView
     {
         bool won = scene == Scene.Won;
         Box box = layout.Dialog;
-        canvas.Rectangle(layout.Screen.Position, layout.Screen.Size, Scrim with { W = Scrim.W * Ease.QuadOut(_arrival.Progress) });
+        canvas.Rectangle(layout.Screen.Position, layout.Screen.Size, Scrim with { A = Scrim.A * Ease.QuadOut(_arrival.Progress) });
         canvas = canvas.WithOpacity(Ease.QuadIn(_arrival.Progress))
             .Transformed(Matrix3x2.CreateScale(float.Lerp(0.8f, 1, _arrival.Eased), box.Center));
         Art(canvas, "dialog", box);
@@ -279,9 +279,9 @@ internal sealed class GameView
     private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     private void Art(Canvas2D canvas, string name, Box box)
-        => canvas.Sprite(_sprites[name], box.Position, box.Size, Vector4.One);
+        => canvas.Sprite(_sprites[name], box.Position, box.Size, Color.White);
 
-    private void Center(Canvas2D canvas, string text, Box box, int fontSize, float height, Vector4 color, float weight = 0)
+    private void Center(Canvas2D canvas, string text, Box box, int fontSize, float height, Color color, float weight = 0)
     {
         BitmapFont font = _fonts[fontSize];
         Vector2 size = font.Measure(text);
@@ -291,14 +291,4 @@ internal sealed class GameView
         if (weight > 0) canvas.Text(font, text, position + new Vector2(weight, 0), color, scale);
     }
 
-    private static Vector4 Color(uint rgb)
-    {
-        static float Linear(uint channel)
-        {
-            float srgb = (channel & 255) / 255f;
-            return srgb <= 0.04045f ? srgb / 12.92f : MathF.Pow((srgb + 0.055f) / 1.055f, 2.4f);
-        }
-
-        return new(Linear(rgb >> 16), Linear(rgb >> 8), Linear(rgb), 1);
-    }
 }

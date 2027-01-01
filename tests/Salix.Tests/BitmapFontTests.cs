@@ -85,7 +85,7 @@ public sealed class BitmapFontTests
             TextPen pen = pass.CreateCanvas().CreateTextPen(font, origin, 2);
             pen.Write("A");
             pen.Write("");
-            pen.Write("\U00020000\r", new Vector4(1, 0, 0, 1));
+            pen.Write("\U00020000\r", new Color(1, 0, 0, 1));
             pen.Write("\nA");
             pen.NewLine();
             pen.Write("\U00020000");
@@ -97,7 +97,7 @@ public sealed class BitmapFontTests
         }
         var vertices = MemoryMarshal.Cast<byte, VertexPositionTextureColor>(backend.LastBufferUpdate!.Value.Data).ToArray();
         Vector2 kernedTopLeft = new(15f / 64 - 1, 1 - 12f / 64);
-        Assert.IsTrue(vertices.Any(vertex => vertex.Position == kernedTopLeft && vertex.Color == new Vector4(1, 0, 0, 1)));
+        Assert.IsTrue(vertices.Any(vertex => vertex.Position == kernedTopLeft && vertex.Color == new Color(1, 0, 0, 1)));
     }
 
     [TestMethod]
@@ -139,7 +139,7 @@ public sealed class BitmapFontTests
         using (RenderFrame frame = renderer.BeginFrame(128, 128))
         using (RenderPass pass = frame.BeginPass(frame.Output, ClearColor.Transparent))
         {
-            pass.CreateCanvas().Text(font, " \U0001F642", Vector2.Zero, Vector4.One);
+            pass.CreateCanvas().Text(font, " \U0001F642", Vector2.Zero, Color.White);
         }
 
         Assert.IsFalse(backend.DrawListCalls.Contains("DrawIndexed"));

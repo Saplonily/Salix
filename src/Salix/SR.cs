@@ -32,6 +32,8 @@ internal static class SR
     internal static string IndexOffsetInvalid => Get(nameof(IndexOffsetInvalid));
     internal static string IndexWindowInvalid => Get(nameof(IndexWindowInvalid));
     internal static string TextureTypeMismatch => Get(nameof(TextureTypeMismatch));
+    internal static string InvalidHtmlColor => Get(nameof(InvalidHtmlColor));
+    internal static string InvalidHexColor => Get(nameof(InvalidHexColor));
 
     private static string Get(string key)
         => ResourceManager.GetString(key, null)

@@ -131,7 +131,7 @@ internal sealed class MyGame : Game
         using RenderFrame frame = _renderer.BeginFrame(width, height);
         using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0.05f, 0.07f, 0.09f, 1.0f));
         Canvas2D canvas = pass.CreateCanvas();
-        canvas.Rectangle(new Vector2(80, 80), new Vector2(120, 80), new Vector4(0.2f, 0.8f, 1, 1));
+        canvas.Rectangle(new Vector2(80, 80), new Vector2(120, 80), new Color(0.2f, 0.8f, 1, 1));
     }
 
     protected override void OnUnload()

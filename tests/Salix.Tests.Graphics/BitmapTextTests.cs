@@ -91,7 +91,7 @@ public sealed class BitmapTextTests
         {
             using RenderFrame frame = renderer.BeginFrame(width, height);
             using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0, 0, 0, 1));
-            pass.CreateCanvas().Text(font, text, new Vector2(8, 8), Vector4.One);
+            pass.CreateCanvas().Text(font, text, new Vector2(8, 8), Color.White);
         });
     }
 }

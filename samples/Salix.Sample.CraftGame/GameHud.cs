@@ -7,10 +7,10 @@ namespace Salix.Sample.CraftGame;
 
 internal sealed class GameHud : IDisposable
 {
-    private static readonly Vector4 Text = new(0.92f, 0.96f, 0.95f, 1);
-    private static readonly Vector4 Muted = new(0.58f, 0.70f, 0.66f, 1);
-    private static readonly Vector4 Dark = new(0.015f, 0.025f, 0.023f, 0.88f);
-    private static readonly Vector4 Accent = new(0.46f, 0.76f, 0.23f, 1);
+    private static readonly Color Text = new(0.92f, 0.96f, 0.95f, 1);
+    private static readonly Color Muted = new(0.58f, 0.70f, 0.66f, 1);
+    private static readonly Color Dark = new(0.015f, 0.025f, 0.023f, 0.88f);
+    private static readonly Color Accent = new(0.46f, 0.76f, 0.23f, 1);
     private static readonly string[] BlockNames = ["GRASS", "DIRT", "COBBLESTONE"];
     private static readonly int[] Tiles = [BlockTiles.GrassTop, BlockTiles.Dirt, BlockTiles.Stone];
     private static readonly string[] ShortcutLabels = ["1", "2", "3"];
@@ -70,7 +70,7 @@ internal sealed class GameHud : IDisposable
     private void DrawMenu(Canvas2D canvas, Layout layout, Screen screen, int hover)
     {
         Vector2 center = layout.Center;
-        canvas.Rectangle(Vector2.Zero, layout.Size, new Vector4(0.015f, 0.032f, 0.024f, 0.49f));
+        canvas.Rectangle(Vector2.Zero, layout.Size, new Color(0.015f, 0.032f, 0.024f, 0.49f));
         canvas.Rectangle(new(center.X - 170, center.Y - 115, 340, 254), Dark);
         canvas.Rectangle(new(center.X - 170, center.Y - 115, 340, 3), Accent);
         CenterText(canvas, screen == Screen.Title ? "CraftGame" : "Paused", center.X, center.Y - 84, Text, 1.45f);
@@ -81,7 +81,7 @@ internal sealed class GameHud : IDisposable
     private void DrawPlayHud(Canvas2D canvas, Layout layout, int selected, bool targeting)
     {
         Vector2 c = layout.Center;
-        Vector4 reticle = targeting ? Accent : Text;
+        Color reticle = targeting ? Accent : Text;
         canvas.Rectangle(new(c.X - 9, c.Y - 2, 18, 4), Dark);
         canvas.Rectangle(new(c.X - 2, c.Y - 9, 4, 18), Dark);
         canvas.Rectangle(new(c.X - 7, c.Y - 1, 14, 2), reticle);
@@ -93,9 +93,9 @@ internal sealed class GameHud : IDisposable
         for (int i = 0; i < Tiles.Length; i++)
         {
             float x = c.X - 83 + i * 57;
-            canvas.Rectangle(new(x, y, 52, 52), i == selected ? Accent : new Vector4(0.18f, 0.23f, 0.21f, 1));
+            canvas.Rectangle(new(x, y, 52, 52), i == selected ? Accent : new Color(0.18f, 0.23f, 0.21f, 1));
             canvas.Rectangle(new(x + 2, y + 2, 48, 48), Dark);
-            canvas.Sprite(_tiles, new Vector2(x + 10, y + 10), new Vector2(32), Vector4.One, BlockTiles.Region(Tiles[i]));
+            canvas.Sprite(_tiles, new Vector2(x + 10, y + 10), new Vector2(32), Color.White, BlockTiles.Region(Tiles[i]));
             canvas.Text(_font, ShortcutLabels[i], new Vector2(x + 5, y + 2), Text, 0.45f);
         }
 
@@ -107,14 +107,14 @@ internal sealed class GameHud : IDisposable
 
     private void Button(Canvas2D canvas, RectangleF box, string text, bool primary, bool hovered)
     {
-        Vector4 fill = primary ? (hovered ? new Vector4(0.62f, 0.88f, 0.35f, 1) : Accent)
-            : (hovered ? new Vector4(0.14f, 0.24f, 0.18f, 1) : new Vector4(0.075f, 0.12f, 0.10f, 1));
+        Color fill = primary ? (hovered ? new Color(0.62f, 0.88f, 0.35f, 1) : Accent)
+            : (hovered ? new Color(0.14f, 0.24f, 0.18f, 1) : new Color(0.075f, 0.12f, 0.10f, 1));
         canvas.Rectangle(box, fill);
         CenterText(canvas, text, box.X + box.Width * 0.5f, box.Y + (box.Height - _font.LineHeight * 0.67f) * 0.5f,
-            primary ? new Vector4(0.018f, 0.035f, 0.012f, 1) : Text, 0.67f);
+            primary ? new Color(0.018f, 0.035f, 0.012f, 1) : Text, 0.67f);
     }
 
-    private void CenterText(Canvas2D canvas, string text, float x, float y, Vector4 tint, float scale) =>
+    private void CenterText(Canvas2D canvas, string text, float x, float y, Color tint, float scale) =>
         canvas.Text(_font, text, new Vector2(x - _font.Measure(text, scale).X * 0.5f, y), tint, scale);
 
     public void Dispose() => _font.Dispose();

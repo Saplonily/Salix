@@ -6,9 +6,9 @@ namespace Salix.Sample.Skytrail;
 
 internal sealed partial class Artwork
 {
-    private static readonly Vector4 SummitSky = Rgb(0xacaaff);
-    private static readonly Vector4 StarGlowTint = new(3.0f, 2.2f, 0.55f, 1);
-    private static readonly Vector4 BeaconGlowTint = new(1.8f, 2.4f, 3.0f, 1);
+    private static readonly Color SummitSky = Color.FromSrgb(0xACAAFFFF);
+    private static readonly Color StarGlowTint = new(3.0f, 2.2f, 0.55f, 1);
+    private static readonly Color BeaconGlowTint = new(1.8f, 2.4f, 3.0f, 1);
     private readonly Sprite _sky;
     private readonly Sprite _sun;
     private readonly Sprite _twinkle;
@@ -81,14 +81,14 @@ internal sealed partial class Artwork
 
     public void Sky(Canvas2D canvas, float time, Vector2 camera, float ascent)
     {
-        canvas.Sprite(_sky, Vector2.Zero, _sky.Size, Vector4.Lerp(Vector4.One, SummitSky, ascent));
+        canvas.Sprite(_sky, Vector2.Zero, _sky.Size, Color.Lerp(Color.White, SummitSky, ascent));
         for (int i = 0; i < 62; i++)
         {
             int x = (i * 239) % Trail.ViewWidth;
             int y = (i * i * 7 + 13) % 129;
             int size = i % 7 == 0 ? 2 : 1;
             canvas.WithOpacity(0.55f + 0.35f * MathF.Sin(i + time * 2))
-                .Sprite(_twinkle, new Vector2(x, y), new Vector2(size), Vector4.One);
+                .Sprite(_twinkle, new Vector2(x, y), new Vector2(size), Color.White);
         }
 
         canvas.Sprite(_sun, new Vector2(133 - camera.X * 0.04f, 145 + ascent * 66) - _sun.Size * 0.5f);
@@ -100,7 +100,7 @@ internal sealed partial class Artwork
 
         Vector2 ridge = new(-camera.X * 0.25f, Trail.ViewHeight - _ridges.Height + ascent * 80);
         canvas.Sprite(_ridges, ridge);
-        canvas.Sprite(_ridges, ridge + new Vector2(2 * _ridges.Width, 0), new Vector2(-_ridges.Width, _ridges.Height), Vector4.One);
+        canvas.Sprite(_ridges, ridge + new Vector2(2 * _ridges.Width, 0), new Vector2(-_ridges.Width, _ridges.Height), Color.White);
     }
 
     public void Glow(Canvas2D canvas, QueryView<Star> stars, QueryView<Checkpoint> checkpoints,
@@ -135,7 +135,7 @@ internal sealed partial class Artwork
     public void Lantern(Canvas2D canvas, Vector2 position, float time)
     {
         float pulse = 0.86f + 0.14f * MathF.Sin(time * 4 + position.X * 0.02f);
-        canvas.Sprite(LitBeacon, position + new Vector2(-18, -42), LitBeacon.Size, new Vector4(1, 1, 1, pulse));
+        canvas.Sprite(LitBeacon, position + new Vector2(-18, -42), LitBeacon.Size, new Color(1, 1, 1, pulse));
     }
 
     public void Star(Canvas2D canvas, float x, float y)

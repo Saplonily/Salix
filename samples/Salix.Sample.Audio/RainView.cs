@@ -6,12 +6,12 @@ namespace Salix.Sample.Audio;
 
 internal sealed class RainView
 {
-    private static readonly Vector4 Ink = new(0.005f, 0.012f, 0.029f, 1);
-    private static readonly Vector4 Sky = new(0.055f, 0.15f, 0.26f, 1);
-    private static readonly Vector4 Sea = new(0.012f, 0.04f, 0.083f, 1);
-    private static readonly Vector4 Mist = new(0.43f, 0.59f, 0.72f, 1);
-    private static readonly Vector4 Aqua = new(0.2f, 0.88f, 0.92f, 1);
-    private static readonly Vector4 Gold = new(1, 0.59f, 0.21f, 1);
+    private static readonly Color Ink = new(0.005f, 0.012f, 0.029f, 1);
+    private static readonly Color Sky = new(0.055f, 0.15f, 0.26f, 1);
+    private static readonly Color Sea = new(0.012f, 0.04f, 0.083f, 1);
+    private static readonly Color Mist = new(0.43f, 0.59f, 0.72f, 1);
+    private static readonly Color Aqua = new(0.2f, 0.88f, 0.92f, 1);
+    private static readonly Color Gold = new(1, 0.59f, 0.21f, 1);
     private static readonly CanvasMaterial Smooth = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
     private readonly BitmapFont _font;
 
@@ -25,7 +25,7 @@ internal sealed class RainView
         bool indoors = mix.Indoors.IsActive;
         if (indoors)
         {
-            canvas.Rectangle(new(0, 0), new(960, 384), new Vector4(0.11f, 0.045f, 0.013f, 0.35f));
+            canvas.Rectangle(new(0, 0), new(960, 384), new Color(0.11f, 0.045f, 0.013f, 0.35f));
             for (int x = 0; x < 960; x += 316) canvas.Rectangle(new(x, 0), new(12, 384), Ink);
             canvas.Rectangle(new(0, 374), new(960, 10), Ink);
         }
@@ -48,7 +48,7 @@ internal sealed class RainView
         Key(732, "P", paused ? "Resume" : "Pause");
         Key(845, "ESC", "Exit");
 
-        void Meter(int x, string label, int count, int max, string mode, Vector4 tint)
+        void Meter(int x, string label, int count, int max, string mode, Color tint)
         {
             canvas.Text(_font, label, new(x, 404), tint, 24 / _font.LineHeight);
             canvas.Text(_font, mode, new(x + 178, 406), Mist, 20 / _font.LineHeight);
@@ -69,7 +69,7 @@ internal sealed class RainView
     private static void DrawHarbor(Canvas2D canvas, float seconds)
     {
         for (int row = 0; row < 72; row++)
-            canvas.Rectangle(new(0, row * 4), new(960, 4), Vector4.Lerp(Ink, Sky, row / 72f));
+            canvas.Rectangle(new(0, row * 4), new(960, 4), Color.Lerp(Ink, Sky, row / 72f));
         canvas.Circle(new(723, 102), 36, 72, Mist);
         for (int i = 0; i < 24; i++)
         {
@@ -93,16 +93,16 @@ internal sealed class RainView
         {
             float y = (i * 79 + seconds * (275 + i % 7 * 39)) % 395 - 14;
             float x = i * 307 % 1000 - y * 0.12f;
-            canvas.Line(new(x, y), new(x - 1.5f, y + 12), new Vector4(0.4f, 0.8f, 1, 0.24f));
+            canvas.Line(new(x, y), new(x - 1.5f, y + 12), new Color(0.4f, 0.8f, 1, 0.24f));
         }
     }
 
-    private static void Ripple(Canvas2D canvas, AudioVoice voice, float y, Vector4 tint)
+    private static void Ripple(Canvas2D canvas, AudioVoice voice, float y, Color tint)
     {
         if (!voice.IsValid) return;
         float progress = Math.Min(1, (float)voice.Position.TotalSeconds / 0.46f);
         float x = (voice.Pan + 1) * RainApplication.Width / 2;
-        tint.W *= 1 - progress;
+        tint.A *= 1 - progress;
         Vector2 radius = new(10 + 80 * progress, 2 + 12 * progress);
         canvas.Ring(new(x, y), radius, 2, tint);
     }

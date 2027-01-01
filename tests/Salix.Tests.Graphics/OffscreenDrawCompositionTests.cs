@@ -345,7 +345,7 @@ public sealed class OffscreenDrawCompositionTests
         MemoryMarshal.Write(data[16..], 7);
         MemoryMarshal.Write(data[32..], new Vector3(0.5f, 1, 0.25f));
         MemoryMarshal.Write(data[44..], 0.75f);
-        MemoryMarshal.Write(data[48..], new Vector4(1, 0.5f, 1, 0.5f));
+        MemoryMarshal.Write(data[48..], new Color(1, 0.5f, 1, 0.5f));
 
         // Clamp selects magenta from t0, repeat selects cyan from t1.
         byte[] pixels = DrawWithTexturePairs(backend, fragment, data);

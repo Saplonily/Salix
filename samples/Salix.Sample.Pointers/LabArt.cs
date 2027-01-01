@@ -5,11 +5,11 @@ namespace Salix.Sample.Pointers;
 
 internal sealed class LabArt
 {
-    public static readonly Vector4 Panel = new(0.012f, 0.021f, 0.043f, 1);
-    public static readonly Vector4 Rule = new(0.044f, 0.077f, 0.125f, 1);
-    public static readonly Vector4 Muted = new(0.35f, 0.48f, 0.63f, 1);
-    public static readonly Vector4 Coral = new(1, 0.19f, 0.16f, 1);
-    public static readonly Vector4[] Palette =
+    public static readonly Color Panel = new(0.012f, 0.021f, 0.043f, 1);
+    public static readonly Color Rule = new(0.044f, 0.077f, 0.125f, 1);
+    public static readonly Color Muted = new(0.35f, 0.48f, 0.63f, 1);
+    public static readonly Color Coral = new(1, 0.19f, 0.16f, 1);
+    public static readonly Color[] Palette =
     [
         new(0.05f, 0.95f, 0.68f, 1), new(0.63f, 0.36f, 1, 1), new(1, 0.57f, 0.09f, 1),
         new(0.09f, 0.56f, 1, 1), new(1, 0.23f, 0.55f, 1), new(0.55f, 0.94f, 0.15f, 1),
@@ -20,7 +20,7 @@ internal sealed class LabArt
 
     public LabArt(BitmapFont font) => _font = font;
 
-    public void Label(Canvas2D canvas, string text, float x, float y, float height, Vector4 color,
+    public void Label(Canvas2D canvas, string text, float x, float y, float height, Color color,
         float maxWidth = float.PositiveInfinity, bool centered = false)
     {
         float scale = height / _font.LineHeight;
@@ -36,8 +36,8 @@ internal sealed class LabArt
     public void Hint(Canvas2D canvas, Vector2 size, string text)
         => Label(canvas, text, size.X / 2, size.Y - 32, 21, Muted, size.X - 36, true);
 
-    public static Vector4 Color(PointerContact contact) => Color(contact.Id);
-    public static Vector4 Color(PointerContactId id) => Palette[id.Value % Palette.Length];
+    public static Color Color(PointerContact contact) => ColorFor(contact.Id);
+    public static Color ColorFor(PointerContactId id) => Palette[id.Value % Palette.Length];
 
     public static void Grid(Canvas2D canvas, Vector2 size)
     {
@@ -46,9 +46,9 @@ internal sealed class LabArt
                 canvas.Rectangle(new(x, y), new(2), Rule);
     }
 
-    public static void Marker(Canvas2D canvas, float radius, Vector4 color)
+    public static void Marker(Canvas2D canvas, float radius, Color color)
     {
-        canvas.Ring(Vector2.Zero, radius + 5, 10, color with { W = 0.12f });
+        canvas.Ring(Vector2.Zero, radius + 5, 10, color with { A = 0.12f });
         canvas.Ring(Vector2.Zero, radius, 2.5f, color);
         canvas.Ring(Vector2.Zero, 6, 6, color);
     }

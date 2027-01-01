@@ -6,8 +6,8 @@ namespace Salix.Sample.FlappyBird;
 
 internal sealed class FlightHud : FlightEntity
 {
-    private static readonly Vector4 Shadow = new(0.02f, 0.05f, 0.09f, 0.55f);
-    private static readonly Vector4 Overlay = new(0.02f, 0.05f, 0.09f, 0.55f);
+    private static readonly Color Shadow = new(0.02f, 0.05f, 0.09f, 0.55f);
+    private static readonly Color Overlay = new(0.02f, 0.05f, 0.09f, 0.55f);
     private static readonly CanvasMaterial FontMaterial = new(SamplerState.LinearClamp, CanvasMaterial.Default.Blend);
 
     public override void Draw(Canvas2D canvas)

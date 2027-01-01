@@ -1,0 +1,84 @@
+namespace Salix;
+
+public partial struct Color
+{
+    public static class KnownLinear
+    {
+        public static Color Transparent => new(0, 0, 0, 0);
+        public static Color TransparentWhite => new(1, 1, 1, 0);
+        public static Color AliceBlue => new(0.871367097f, 0.938685715f, 1, 1);
+        public static Color AntiqueWhite => new(0.955973327f, 0.830769897f, 0.679542482f, 1);
+        public static Color Aqua => new(0, 1, 1, 1);
+        public static Color Aquamarine => new(0.212230757f, 1, 0.658374846f, 1);
+        public static Color Azure => new(0.871367097f, 1, 1, 1);
+        public static Color Beige => new(0.913098633f, 0.913098633f, 0.715693474f, 1);
+        public static Color Bisque => new(1, 0.775822222f, 0.55201143f, 1);
+        public static Color Black => new(0, 0, 0, 1);
+        public static Color Blue => new(0, 0, 1, 1);
+        public static Color BlueViolet => new(0.254152089f, 0.0241576321f, 0.760524511f, 1);
+        public static Color Brown => new(0.376262128f, 0.0231533665f, 0.0231533665f, 1);
+        public static Color CadetBlue => new(0.114435375f, 0.341914415f, 0.351532608f, 1);
+        public static Color Chartreuse => new(0.212230757f, 1, 0, 1);
+        public static Color Chocolate => new(0.644479692f, 0.141263291f, 0.0129830325f, 1);
+        public static Color Coral => new(1, 0.212230757f, 0.0802198201f, 1);
+        public static Color CornflowerBlue => new(0.127437681f, 0.300543785f, 0.846873224f, 1);
+        public static Color Crimson => new(0.715693474f, 0.00699541019f, 0.045186203f, 1);
+        public static Color Cyan => new(0, 1, 1, 1);
+        public static Color DarkBlue => new(0, 0, 0.258182853f, 1);
+        public static Color DarkGray => new(0.396755219f, 0.396755219f, 0.396755219f, 1);
+        public static Color DarkGreen => new(0, 0.127437681f, 0, 1);
+        public static Color DarkRed => new(0.258182853f, 0, 0, 1);
+        public static Color DeepPink => new(1, 0.00699541019f, 0.291770637f, 1);
+        public static Color DeepSkyBlue => new(0, 0.520995557f, 1, 1);
+        public static Color DodgerBlue => new(0.0129830325f, 0.278894275f, 1, 1);
+        public static Color Firebrick => new(0.445201188f, 0.0159962941f, 0.0159962941f, 1);
+        public static Color ForestGreen => new(0.0159962941f, 0.258182853f, 0.0159962941f, 1);
+        public static Color Fuchsia => new(1, 0, 1, 1);
+        public static Color Gold => new(1, 0.679542482f, 0, 1);
+        public static Color Goldenrod => new(0.701101899f, 0.376262128f, 0.0144438436f, 1);
+        public static Color Gray => new(0.215860501f, 0.215860501f, 0.215860501f, 1);
+        public static Color Green => new(0, 0.215860501f, 0, 1);
+        public static Color GreenYellow => new(0.417885065f, 1, 0.02842604f, 1);
+        public static Color HotPink => new(1, 0.141263291f, 0.456411034f, 1);
+        public static Color Indigo => new(0.0703600943f, 0, 0.223227963f, 1);
+        public static Color Ivory => new(1, 1, 0.871367097f, 1);
+        public static Color Khaki => new(0.871367097f, 0.791297913f, 0.262250662f, 1);
+        public static Color Lavender => new(0.791297913f, 0.791297913f, 0.955973327f, 1);
+        public static Color LightBlue => new(0.417885065f, 0.686685324f, 0.791297913f, 1);
+        public static Color LightGray => new(0.651405632f, 0.651405632f, 0.651405632f, 1);
+        public static Color LightGreen => new(0.278894275f, 0.854992628f, 0.278894275f, 1);
+        public static Color Lime => new(0, 1, 0, 1);
+        public static Color Magenta => new(1, 0, 1, 1);
+        public static Color Maroon => new(0.215860501f, 0, 0, 1);
+        public static Color MidnightBlue => new(0.00972121768f, 0.00972121768f, 0.162029371f, 1);
+        public static Color Navy => new(0, 0, 0.215860501f, 1);
+        public static Color Olive => new(0.215860501f, 0.215860501f, 0, 1);
+        public static Color Orange => new(1, 0.376262128f, 0, 1);
+        public static Color OrangeRed => new(1, 0.0595112368f, 0, 1);
+        public static Color Orchid => new(0.701101899f, 0.162029371f, 0.672443151f, 1);
+        public static Color Pink => new(1, 0.527115107f, 0.597201765f, 1);
+        public static Color Plum => new(0.723055124f, 0.351532608f, 0.723055124f, 1);
+        public static Color Purple => new(0.215860501f, 0, 0.215860501f, 1);
+        public static Color Red => new(1, 0, 0, 1);
+        public static Color RoyalBlue => new(0.0528606474f, 0.141263291f, 0.752942204f, 1);
+        public static Color Salmon => new(0.955973327f, 0.215860501f, 0.168269396f, 1);
+        public static Color SeaGreen => new(0.0273208916f, 0.258182853f, 0.0953074694f, 1);
+        public static Color Silver => new(0.527115107f, 0.527115107f, 0.527115107f, 1);
+        public static Color SkyBlue => new(0.242281124f, 0.617206573f, 0.830769897f, 1);
+        public static Color SlateBlue => new(0.144128472f, 0.102241732f, 0.610495567f, 1);
+        public static Color SlateGray => new(0.162029371f, 0.215860501f, 0.278894275f, 1);
+        public static Color Snow => new(1, 0.955973327f, 0.955973327f, 1);
+        public static Color SpringGreen => new(0, 1, 0.212230757f, 1);
+        public static Color SteelBlue => new(0.0612460524f, 0.223227963f, 0.456411034f, 1);
+        public static Color Tan => new(0.644479692f, 0.456411034f, 0.262250662f, 1);
+        public static Color Teal => new(0, 0.215860501f, 0.215860501f, 1);
+        public static Color Tomato => new(1, 0.124771819f, 0.0630100146f, 1);
+        public static Color Turquoise => new(0.0512694567f, 0.745404184f, 0.630757153f, 1);
+        public static Color Violet => new(0.854992628f, 0.223227963f, 0.854992628f, 1);
+        public static Color Wheat => new(0.913098633f, 0.730460763f, 0.450785786f, 1);
+        public static Color White => new(1, 1, 1, 1);
+        public static Color WhiteSmoke => new(0.913098633f, 0.913098633f, 0.913098633f, 1);
+        public static Color Yellow => new(1, 1, 0, 1);
+        public static Color YellowGreen => new(0.323143214f, 0.610495567f, 0.0318960324f, 1);
+    }
+}

@@ -69,7 +69,7 @@
 
 ## 共享顶点 `VertexPositionTextureColor`
 
-`readonly record struct`，依次存放 `Vector2 Position`（偏移 `0`）、`Vector2 TextureCoordinate`（偏移 `8`）、`Vector4 Color`（偏移 `16`），`Stride` 为 `32` 字节。`Format` 将三项属性分别绑定到输入位置 `0`、`1`、`2`。核心层不规定坐标空间与投影；该 ABI 由 `tests/Salix.Tests/VertexPositionTextureColorTests.cs` 固定。
+`readonly record struct`，依次存放 `Vector2 Position`（偏移 `0`）、`Vector2 TextureCoordinate`（偏移 `8`）、四个 `float` 的 `Color`（偏移 `16`），`Stride` 为 `32` 字节。`Format` 将三项属性分别绑定到输入位置 `0`、`1`、`2`。核心层不规定坐标空间与投影；该 ABI 由 `tests/Salix.Tests/VertexPositionTextureColorTests.cs` 固定。
 
 ## `RenderingDevice` 与资源包装类
 

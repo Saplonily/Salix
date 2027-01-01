@@ -29,7 +29,7 @@ protected override void OnRender(in FrameTime frameTime)
     using RenderFrame frame = _renderer.BeginFrame(width, height);
     using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0.03f, 0.05f, 0.07f, 1));
     Canvas2D canvas = pass.CreateCanvas();
-    canvas.Sprite(texture, new Vector2(24, 32), new Vector2(128, 64), Vector4.One);
+    canvas.Sprite(texture, new Vector2(24, 32), new Vector2(128, 64), Color.White);
 }
 
 protected override void OnUnload() => _renderer?.Dispose();
@@ -43,8 +43,8 @@ protected override void OnUnload() => _renderer?.Dispose();
 
 ```csharp
 var panel = new System.Drawing.RectangleF(20, 20, 160, 80);
-var accent = new Vector4(0.2f, 0.8f, 1, 1);
-canvas.Rectangle(panel, new Vector4(0, 0, 0, 0.6f));
+var accent = new Color(0.2f, 0.8f, 1, 1);
+canvas.Rectangle(panel, new Color(0, 0, 0, 0.6f));
 canvas.RectangleOutline(panel, accent, thickness: 2);
 canvas.Line(new(32, 48.5f), new(168, 48.5f), accent);
 canvas.Triangle(new(36, 60), new(56, 72), new(36, 84), accent);
@@ -120,8 +120,8 @@ DrawGame(pass.CreateCanvas(layout));
 
 ```csharp
 Canvas2D actor = canvas.Translated(position).Rotated(angle).Scaled(scale);
-actor.Sprite(body, Vector2.Zero, bodySize, Vector4.One);
-actor.Sprite(hat, new Vector2(0, -16), hatSize, Vector4.One);
+actor.Sprite(body, Vector2.Zero, bodySize, Color.White);
+actor.Sprite(hat, new Vector2(0, -16), hatSize, Color.White);
 ```
 
 分屏可直接通过目标像素矩形创建多个 Canvas：
@@ -183,7 +183,7 @@ canvas.Text(font, "Score: 2048", new Vector2(24, 16));
 ```csharp
 TextLayout title = font.CreateLayout("Hello 世界！", scale: 1.5f);
 Vector2 origin = center - title.Size * 0.5f;
-canvas.Text(title, origin + new Vector2(2, 2), new Vector4(0, 0, 0, 0.6f));
+canvas.Text(title, origin + new Vector2(2, 2), new Color(0, 0, 0, 0.6f));
 canvas.Text(title, origin);
 ```
 
@@ -198,7 +198,7 @@ canvas.Text(title, origin);
 ```csharp
 TextPen pen = canvas.CreateTextPen(font, new Vector2(24, 16));
 pen.Write("Score: ");
-pen.Write("2048", new Vector4(1, 0.8f, 0.2f, 1));
+pen.Write("2048", new Color(1, 0.8f, 0.2f, 1));
 canvas.Sprite(icon, pen.Position);
 pen.NewLine();
 pen.Write("Next level");
@@ -257,7 +257,7 @@ screen.WithMaterial(haze, parameters).Sprite(target.Color, Vector2.Zero);
 
 ## 颜色与透明度
 
-精灵、纯色图形、文字与清除色均采用直通线性 RGBA（例如半透明红色为 `new Vector4(1, 0, 0, 0.5f)`）。`WithOpacity` 取值 `[0, 1]`，嵌套时相乘。对一组重叠精灵整体淡出时，应先绘制至透明 `RenderTarget2D`，再以 `WithOpacity` 一次合成。
+精灵、纯色图形与文字颜色使用 `Salix.Color`，采用直通线性 RGBA（例如半透明红色为 `new Color(1, 0, 0, 0.5f)`）；清除色使用 `ClearColor`。`WithOpacity` 取值 `[0, 1]`，嵌套时相乘。对一组重叠精灵整体淡出时，应先绘制至透明 `RenderTarget2D`，再以 `WithOpacity` 一次合成。
 
 纹理采样前要求预乘 Alpha：`Texture2DLoader` 与 `TextureAtlasLoader` 默认在线性空间完成预乘，`RenderTarget2D.Color` 已为预乘格式。手动通过 `new Texture2D(...)` 上传直通像素时，需先调用一次 `TexturePixels.PremultiplyAlpha(pixels, format)`。
 

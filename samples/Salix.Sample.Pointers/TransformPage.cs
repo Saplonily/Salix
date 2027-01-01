@@ -42,12 +42,12 @@ internal sealed class TransformPage : LabPage
 
     private static void DrawCard(Canvas2D card, LabArt art)
     {
-        card.Rectangle(new(-144, -91), new(304, 204), new Vector4(0, 0, 0, 0.45f));
-        card.Rectangle(new(-152, -102), new(304, 204), Vector4.One);
-        card.Rectangle(new(-144, -94), new(288, 150), new Vector4(0.13f, 0.09f, 0.37f, 1));
+        card.Rectangle(new(-144, -91), new(304, 204), new Color(0, 0, 0, 0.45f));
+        card.Rectangle(new(-152, -102), new(304, 204), Color.White);
+        card.Rectangle(new(-144, -94), new(288, 150), new Color(0.13f, 0.09f, 0.37f, 1));
         card.Ring(new(65, -38), 37, 37, Palette[2]);
         for (int i = 0; i < 24; i++)
-            card.Rectangle(new(-137 + i * 11, -88 + i * 37 % 39), new(2), Vector4.One);
+            card.Rectangle(new(-137 + i * 11, -88 + i * 37 % 39), new(2), Color.White);
         card.Triangle(new(-144, 56), new(-45, -65), new(98, 56), Palette[1]);
         card.Triangle(new(-45, -65), new(-12, 56), new(98, 56), new(0.28f, 0.16f, 0.68f, 1));
         card.Triangle(new(-52, 56), new(62, -16), new(144, 56), Palette[3]);

@@ -17,7 +17,7 @@ public sealed class Canvas2DTests
         using Texture2D texture = new(new RenderingDevice(new FakeRenderingDeviceBackend()), 1, 1);
 
         Assert.ThrowsExactly<InvalidOperationException>(() => canvas.Sprite(texture, Vector2.Zero));
-        Assert.ThrowsExactly<InvalidOperationException>(() => canvas.Line(Vector2.Zero, Vector2.Zero, Vector4.One));
+        Assert.ThrowsExactly<InvalidOperationException>(() => canvas.Line(Vector2.Zero, Vector2.Zero, Color.White));
     }
 
     [TestMethod]
@@ -166,11 +166,11 @@ public sealed class Canvas2DTests
             {
                 Canvas2D canvas = pass.CreateCanvas();
                 canvas.Sprite(sprite, Vector2.Zero);
-                canvas.Rectangle(new(0, 0, 12, 12), Vector4.One);
+                canvas.Rectangle(new(0, 0, 12, 12), Color.White);
                 canvas.Line(new(1, 3), new(8, 6), new(1, 0, 0, 1), 2);
-                canvas.WithOpacity(0.5f).Triangle(new(0, 0), new(6, 0), new(0, 6), Vector4.One);
-                canvas.Quad(new(1, 1), new(9, 1), new(8, 8), new(2, 8), Vector4.One);
-                canvas.RectangleOutline(new(0, 0, 12, 12), Vector4.One);
+                canvas.WithOpacity(0.5f).Triangle(new(0, 0), new(6, 0), new(0, 6), Color.White);
+                canvas.Quad(new(1, 1), new(9, 1), new(8, 8), new(2, 8), Color.White);
+                canvas.RectangleOutline(new(0, 0, 12, 12), Color.White);
                 canvas.Sprite(sprite, Vector2.One);
                 shapeTexture = backend.LastUniformSet!.Value.Uniforms[0].ResourceId;
             }
@@ -192,22 +192,22 @@ public sealed class Canvas2DTests
         using (RenderPass pass = frame.BeginPass(frame.Output, ClearColor.Transparent))
         {
             canvas = pass.CreateCanvas();
-            canvas.Line(Vector2.Zero, Vector2.Zero, Vector4.One);
-            canvas.Line(Vector2.Zero, Vector2.One, Vector4.One, 0);
-            canvas.Rectangle(Vector2.Zero, new Vector2(0, 8), Vector4.One);
-            canvas.RectangleOutline(new(0, 0, 8, 8), Vector4.One, 0);
-            canvas.Triangle(Vector2.Zero, Vector2.One, new(2, 2), Vector4.One);
-            canvas.Quad(Vector2.Zero, Vector2.One, new(2, 2), new(3, 3), Vector4.One);
-            canvas.Clipped(new(20, 20, 1, 1)).Rectangle(new(0, 0, 8, 8), Vector4.One);
+            canvas.Line(Vector2.Zero, Vector2.Zero, Color.White);
+            canvas.Line(Vector2.Zero, Vector2.One, Color.White, 0);
+            canvas.Rectangle(Vector2.Zero, new Vector2(0, 8), Color.White);
+            canvas.RectangleOutline(new(0, 0, 8, 8), Color.White, 0);
+            canvas.Triangle(Vector2.Zero, Vector2.One, new(2, 2), Color.White);
+            canvas.Quad(Vector2.Zero, Vector2.One, new(2, 2), new(3, 3), Color.White);
+            canvas.Clipped(new(20, 20, 1, 1)).Rectangle(new(0, 0, 8, 8), Color.White);
 
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Line(Vector2.Zero, Vector2.One, Vector4.One, -1));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.RectangleOutline(new(0, 0, 8, 8), Vector4.One, float.NaN));
-            Assert.ThrowsExactly<ArgumentException>(() => canvas.Quad(new(0, 0), new(5, 5), new(0, 5), new(5, 0), Vector4.One));
-            Assert.ThrowsExactly<ArgumentException>(() => canvas.Quad(new(0, 0), new(5, 0), new(1, 1), new(0, 5), Vector4.One));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Line(Vector2.Zero, Vector2.One, Color.White, -1));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.RectangleOutline(new(0, 0, 8, 8), Color.White, float.NaN));
+            Assert.ThrowsExactly<ArgumentException>(() => canvas.Quad(new(0, 0), new(5, 5), new(0, 5), new(5, 0), Color.White));
+            Assert.ThrowsExactly<ArgumentException>(() => canvas.Quad(new(0, 0), new(5, 0), new(1, 1), new(0, 5), Color.White));
         }
 
         Assert.IsNull(backend.LastIndexedDraw);
-        Assert.ThrowsExactly<ObjectDisposedException>(() => canvas.Rectangle(default, Vector4.One));
+        Assert.ThrowsExactly<ObjectDisposedException>(() => canvas.Rectangle(default, Color.White));
     }
 
     [TestMethod]
@@ -219,20 +219,20 @@ public sealed class Canvas2DTests
         using (RenderPass pass = frame.BeginPass(frame.Output, ClearColor.Transparent))
         {
             Canvas2D canvas = pass.CreateCanvas();
-            canvas.Circle(new(8, 8), 4, Vector4.One);
-            canvas.Ring(new(16, 16), 8, 2, Vector4.One, 0.5f);
-            canvas.Ring(new(16, 16), new Vector2(8, 4), 2, Vector4.One);
-            canvas.Circle(new(4, 4), 3, 12, Vector4.One);
-            canvas.Ring(new(16, 16), 8, 2, 20, Vector4.One, 0.5f);
-            canvas.Circle(Vector2.Zero, 0, Vector4.One);
-            canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, 0);
+            canvas.Circle(new(8, 8), 4, Color.White);
+            canvas.Ring(new(16, 16), 8, 2, Color.White, 0.5f);
+            canvas.Ring(new(16, 16), new Vector2(8, 4), 2, Color.White);
+            canvas.Circle(new(4, 4), 3, 12, Color.White);
+            canvas.Ring(new(16, 16), 8, 2, 20, Color.White, 0.5f);
+            canvas.Circle(Vector2.Zero, 0, Color.White);
+            canvas.Ring(Vector2.Zero, 8, 2, Color.White, 0);
 
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Circle(Vector2.Zero, -1, Vector4.One));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, -1, Vector4.One));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Circle(Vector2.Zero, 8, 2, Vector4.One));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, new Vector2(8), 2, 2, Vector4.One));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, float.NaN));
-            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, 1.1f));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Circle(Vector2.Zero, -1, Color.White));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, -1, Color.White));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Circle(Vector2.Zero, 8, 2, Color.White));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, new Vector2(8), 2, 2, Color.White));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, 2, Color.White, float.NaN));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, 2, Color.White, 1.1f));
         }
 
         Assert.AreEqual(1, backend.DrawListCalls.Count(call => call == "DrawIndexed"));
@@ -294,7 +294,7 @@ public sealed class Canvas2DTests
         using (RenderPass pass = frame.BeginPass(frame.Output, ClearColor.Transparent))
         {
             pass.CreateCanvas().Translated(32, 16).Scaled(2).Sprite(texture, Vector2.Zero,
-                new Vector2(8, 4), new Vector4(1, 0.5f, 0.25f, 0.75f),
+                new Vector2(8, 4), new Color(1, 0.5f, 0.25f, 0.75f),
                 source: new TextureAtlasRegion(2, 1, 4, 2));
         }
 
@@ -304,7 +304,7 @@ public sealed class Canvas2DTests
         Assert.AreEqual(new Vector2(-0.25f, 0.5f), vertices[1].Position);
         Assert.AreEqual(new Vector2(0.25f, 0.25f), vertices[0].TextureCoordinate);
         Assert.AreEqual(new Vector2(0.75f, 0.75f), vertices[2].TextureCoordinate);
-        Assert.AreEqual(new Vector4(0.75f, 0.375f, 0.1875f, 0.75f), vertices[0].Color);
+        Assert.AreEqual(new Color(0.75f, 0.375f, 0.1875f, 0.75f), vertices[0].Color);
     }
 
     [TestMethod]
@@ -347,7 +347,7 @@ public sealed class Canvas2DTests
             Canvas2D canvas = pass.CreateCanvas();
             canvas.Sprite(tile, Vector2.Zero);
             Vector2 size = new(-6, 12);
-            Vector4 tint = new(1, 0.5f, 0, 0.5f);
+            Color tint = new(1, 0.5f, 0, 0.5f);
             canvas.Sprite(tile, Vector2.One, size, tint, 0.75f, Vector2.Zero);
             canvas.Sprite(atlas, "tile", Vector2.One, size, tint, 0.75f, Vector2.Zero);
         }
@@ -398,14 +398,14 @@ public sealed class Canvas2DTests
         {
             Canvas2D canvas = pass.CreateCanvas();
             canvas.WithOpacity(0.5f).WithMaterial(opaque).Sprite(texture, Vector2.Zero,
-                Vector2.One, new Vector4(1, 1, 1, 0.8f));
-            canvas.Sprite(texture, Vector2.One, Vector2.One, new Vector4(1, 1, 1, 0.8f));
+                Vector2.One, new Color(1, 1, 1, 0.8f));
+            canvas.Sprite(texture, Vector2.One, Vector2.One, new Color(1, 1, 1, 0.8f));
         }
 
         Assert.IsTrue(backend.LastRenderPipeline!.ColorBlend.Attachments[0].EnableBlend);
         VertexPositionTextureColor[] vertices = MemoryMarshal.Cast<byte, VertexPositionTextureColor>(
             backend.LastBufferUpdate!.Value.Data.AsSpan()).ToArray();
-        Assert.AreEqual(0.8f, vertices[0].Color.W, 0.00001f);
+        Assert.AreEqual(0.8f, vertices[0].Color.A, 0.00001f);
     }
 
     [TestMethod]

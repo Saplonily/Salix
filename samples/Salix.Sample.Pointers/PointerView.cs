@@ -12,7 +12,7 @@ internal sealed class PointerView : LabPage
     private readonly PointerTracker<PointerContactId> _trails = new();
     private readonly List<PointerContact> _active = [];
     private double _time;
-    private readonly Queue<(Vector2 From, Vector2 To, Vector4 Color, double Time)> _trail = new();
+    private readonly Queue<(Vector2 From, Vector2 To, Color Color, double Time)> _trail = new();
     private readonly Queue<(PointerContact Contact, double Time)> _echoes = new();
     private PointerContact? _lastEnded;
 
@@ -35,7 +35,7 @@ internal sealed class PointerView : LabPage
             // A shared mouse move draws one segment in the oldest held button's color.
             if (pointer.Delta == Vector2.Zero || lastSegment == pointer.Sample.EventIndex) continue;
             lastSegment = pointer.Sample.EventIndex;
-            _trail.Enqueue((pointer.Position - pointer.Delta, pointer.Position, Color(pointer.ContactId), now));
+            _trail.Enqueue((pointer.Position - pointer.Delta, pointer.Position, LabArt.ColorFor(pointer.ContactId), now));
         }
         _active.Clear();
         foreach (var (_, contact) in _trails.Active) _active.Add(contact);
@@ -54,8 +54,8 @@ internal sealed class PointerView : LabPage
         foreach (var (from, to, color, time) in _trail)
         {
             float fade = 1 - (float)((now - time) / TrailSeconds);
-            canvas.Line(from, to, color with { W = fade * 0.13f }, 10 * fade);
-            canvas.Line(from, to, color with { W = fade }, 4 * fade);
+            canvas.Line(from, to, color with { A = fade * 0.13f }, 10 * fade);
+            canvas.Line(from, to, color with { A = fade }, 4 * fade);
         }
         foreach (var (contact, time) in _echoes)
         {
@@ -71,9 +71,9 @@ internal sealed class PointerView : LabPage
         }
         foreach (PointerContact contact in _active)
         {
-            Vector4 color = Color(contact);
+            Color color = Color(contact);
             Vector2 start = contact.StartPosition;
-            canvas.Line(start, contact.Position, color with { W = 0.4f }, 1.5f);
+            canvas.Line(start, contact.Position, color with { A = 0.4f }, 1.5f);
             canvas.Line(start - new Vector2(7, 0), start + new Vector2(7, 0), color, 2);
             canvas.Line(start - new Vector2(0, 7), start + new Vector2(0, 7), color, 2);
             float radius = contact.Button is MouseButton button
@@ -107,7 +107,7 @@ internal sealed class PointerView : LabPage
         {
             string source = contact.Button?.ToString() ?? $"{contact.Tool} {contact.Pointer.Id}";
             string state = contact.Active ? "HELD" : contact.Canceled ? "CANCEL" : "UP";
-            Vector4 color = contact.Active ? Vector4.One : Muted;
+            Color color = contact.Active ? Color.White : Muted;
             art.Label(canvas, $"#{contact.Id.Value}  {source}", 32, y, 20, Color(contact), w * 0.26f);
             art.Label(canvas, state, 32 + w * 0.28f, y, 20, contact.Canceled ? Coral : color, w * 0.15f);
             art.Label(canvas, $"{contact.DurationSeconds:F2}s", 32 + w * 0.45f, y, 20, color, w * 0.15f);
@@ -126,12 +126,12 @@ internal sealed class PointerView : LabPage
             {
                 float t = step / 48f;
                 Vector2 next = new(-100 + 190 * t, -40 - height * MathF.Cos(t * MathF.PI));
-                canvas.Line(point, next, Palette[i] with { W = t }, 4 * t);
+                canvas.Line(point, next, Palette[i] with { A = t }, 4 * t);
                 point = next;
             }
             Marker(canvas.Translated(point), 17, Palette[i]);
         }
-        art.Label(canvas, "Drag anywhere", 0, 22, 36, Vector4.One, centered: true);
+        art.Label(canvas, "Drag anywhere", 0, 22, 36, Color.White, centered: true);
         art.Label(canvas, "Try multiple fingers or mouse buttons", 0, 66, 21, Muted, centered: true);
     }
 }

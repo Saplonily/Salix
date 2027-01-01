@@ -86,7 +86,7 @@ internal sealed class RotatingQuadApplication : Game
         using RenderFrame frame = _renderer.BeginFrame(width, height);
         using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0.06f, 0.07f, 0.09f, 1.0f));
         Canvas2D canvas = pass.CreateCanvas(layout);
-        canvas.Sprite(_texture, center - size * 0.5f, size, Vector4.One, rotation: rotation, pivot: center);
+        canvas.Sprite(_texture, center - size * 0.5f, size, Color.White, rotation: rotation, pivot: center);
 
         _renderedFrames++;
     }

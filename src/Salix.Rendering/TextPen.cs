@@ -28,7 +28,7 @@ public ref struct TextPen
         Origin = position;
     }
 
-    public void Write(string text, Vector4? tint = null)
+    public void Write(string text, Color? tint = null)
     {
         _canvas.RequireActive();
         ArgumentNullException.ThrowIfNull(text);

@@ -8,7 +8,7 @@ namespace Salix;
 /// <param name="TextureCoordinate">Texture coordinates, typically normalized UVs.</param>
 /// <param name="Color">Linear RGBA color.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct VertexPositionTextureColor(Vector2 Position, Vector2 TextureCoordinate, Vector4 Color)
+public readonly record struct VertexPositionTextureColor(Vector2 Position, Vector2 TextureCoordinate, Color Color)
 {
     /// <summary>Number of bytes between consecutive vertices.</summary>
     public const int Stride = 8 * sizeof(float);

@@ -13,14 +13,14 @@ internal sealed class PhysicsShowcase : Game
     internal const int FixedRate = 120;
 
     private static readonly int[] BodyPresets = [1_000, 5_000, 10_000, 25_000, 50_000, 100_000];
-    private static readonly Vector4[] ParticleColors =
+    private static readonly Color[] ParticleColors =
     [
         new(0.12f, 0.65f, 0.85f, 1), new(0.22f, 0.81f, 0.61f, 1),
         new(0.47f, 0.32f, 0.83f, 1), new(0.93f, 0.51f, 0.21f, 1)
     ];
-    private static readonly Vector4 Muted = new(0.45f, 0.57f, 0.70f, 1);
-    private static readonly Vector4 Mint = new(0.22f, 0.9f, 0.72f, 1);
-    private static readonly Vector4 Panel = new(0.024f, 0.038f, 0.063f, 1);
+    private static readonly Color Muted = new(0.45f, 0.57f, 0.70f, 1);
+    private static readonly Color Mint = new(0.22f, 0.9f, 0.72f, 1);
+    private static readonly Color Panel = new(0.024f, 0.038f, 0.063f, 1);
     private static readonly CanvasMaterial SmoothText = CanvasMaterial.Default.WithSampler(SamplerState.LinearClamp);
 
     private readonly ParticleField _field = new(BodyPresets[^1]);
@@ -188,7 +188,7 @@ internal sealed class PhysicsShowcase : Game
         }
 
         Canvas2D text = canvas.WithMaterial(SmoothText);
-        Label(text, "Physics Bench", 24, 14, 36, Vector4.One);
+        Label(text, "Physics Bench", 24, 14, 36, Color.White);
         Label(text, _status, 442, 30, 21, Muted);
         Metric(text, "Bodies", _bodies, 24);
         Metric(text, "Frame rate", _fps, 246);
@@ -203,6 +203,6 @@ internal sealed class PhysicsShowcase : Game
         Label(canvas, value, x, 98, 27, Mint);
     }
 
-    private void Label(Canvas2D canvas, string text, float x, float y, float height, Vector4 color)
+    private void Label(Canvas2D canvas, string text, float x, float y, float height, Color color)
         => canvas.Text(_font, text, new(x, y), color, height / _font.LineHeight);
 }

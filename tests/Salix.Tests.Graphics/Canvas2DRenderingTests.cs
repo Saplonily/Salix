@@ -127,7 +127,7 @@ public sealed class Canvas2DRenderingTests
         using (RenderPass pass = frame.BeginPass(result, ClearColor.Transparent))
         {
             Canvas2D canvas = pass.CreateCanvas();
-            Vector4 red = new(1, 0, 0, 1);
+            Color red = new(1, 0, 0, 1);
             canvas.WithMaterial(CanvasMaterial.Default.WithShader(shader)).Sprite(white, Vector2.Zero, Vector2.One, red);
             canvas.Sprite(white, Vector2.UnitX, Vector2.One, red);
         }
@@ -150,7 +150,7 @@ public sealed class Canvas2DRenderingTests
         {
             Canvas2D canvas = pass.CreateCanvas();
             canvas.WithOpacity(0.5f).RectangleOutline(new(12, 12, -12, -12), new(1, 0, 0, 0.5f), 3);
-            canvas.RectangleOutline(new(4, 4, 4, 4), Vector4.One, 2);
+            canvas.RectangleOutline(new(4, 4, 4, 4), Color.White, 2);
             canvas.Clipped(new(12, 0, 14, 12)).Scaled(new Vector2(2, 3))
                 .Line(new(8, 2), new(15, 2), new(0, 0, 1, 1), 2);
             canvas.Rectangle(new Vector2(32, 6), new Vector2(-4, -6), new(1, 0, 0, 1));
@@ -193,13 +193,13 @@ public sealed class Canvas2DRenderingTests
             using RenderFrame frame = renderer.BeginFrame(width, height);
             using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0, 0, 0, 1));
             Canvas2D canvas = pass.CreateCanvas().Scaled(new Vector2(width / 160f, height / 160f));
-            canvas.Sprite(red, new Vector2(12, 12), new Vector2(90, 112), Vector4.One);
-            canvas.Sprite(green, new Vector2(42, 12), new Vector2(90, 112), Vector4.One);
+            canvas.Sprite(red, new Vector2(12, 12), new Vector2(90, 112), Color.White);
+            canvas.Sprite(green, new Vector2(42, 12), new Vector2(90, 112), Color.White);
             for (int i = 0; i < 128 * 32; i++)
             {
                 canvas.Sprite(red, new Vector2(16 + i % 128, 128 + i / 128));
             }
-            canvas.Sprite(red, new Vector2(72, 12), new Vector2(32, 112), Vector4.One);
+            canvas.Sprite(red, new Vector2(72, 12), new Vector2(32, 112), Color.White);
         });
 
         Verify(24, 255, 0, "first red sprite");
@@ -237,12 +237,12 @@ public sealed class Canvas2DRenderingTests
             using RenderFrame frame = renderer.BeginFrame(width, height);
             using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0, 0, 0, 1));
             Canvas2D canvas = pass.CreateCanvas().Scaled(new Vector2(width / 256f, height / 192f));
-            canvas.Sprite(quadrants, new Vector2(16, 80), new Vector2(64, -64), Vector4.One,
+            canvas.Sprite(quadrants, new Vector2(16, 80), new Vector2(64, -64), Color.White,
                 rotation: MathF.PI / 2, pivot: new Vector2(48, 48));
-            canvas.Sprite(red, new Vector2(104, 16), new Vector2(64), Vector4.One);
-            canvas.Sprite(quadrants, new Vector2(120, 24), new Vector2(32, 48), new Vector4(1, 1, 1, 0.5f),
+            canvas.Sprite(red, new Vector2(104, 16), new Vector2(64), Color.White);
+            canvas.Sprite(quadrants, new Vector2(120, 24), new Vector2(32, 48), new Color(1, 1, 1, 0.5f),
                 source: new TextureAtlasRegion(1, 0, 1, 2));
-            canvas.Sprite(quadrants, new Vector2(16, 104), new Vector2(192, 48), Vector4.One,
+            canvas.Sprite(quadrants, new Vector2(16, 104), new Vector2(192, 48), Color.White,
                 new Vector2(-1, 0), new Vector2(2, 1), material: repeat);
         });
 
@@ -268,7 +268,7 @@ public sealed class Canvas2DRenderingTests
             using RenderFrame frame = renderer.BeginFrame(width, height);
             using RenderPass pass = frame.BeginPass(frame.Output, RenderPassOptions.Load);
             pass.CreateCanvas().Scaled(new Vector2(width / 160f, height / 160f))
-                .Sprite(texture, Vector2.Zero, size, Vector4.One, new Vector2(-1, 0), Vector2.One, material: repeat);
+                .Sprite(texture, Vector2.Zero, size, Color.White, new Vector2(-1, 0), Vector2.One, material: repeat);
         });
 
         for (int column = 0; column < 4; column++)
@@ -305,7 +305,7 @@ public sealed class Canvas2DRenderingTests
             Canvas2D canvas = pass.CreateCanvas();
             canvas.Sprite(layer.Color, new Vector2(0, 1));
             canvas.WithOpacity(0.5f).WithOpacity(0.5f).Sprite(layer.Color, new Vector2(0, 2), new Vector2(4, 1),
-                new Vector4(0.5f, 1, 1, 0.5f));
+                new Color(0.5f, 1, 1, 0.5f));
         }
 
         byte[] pixels = readback.ReadColor();
@@ -324,8 +324,8 @@ public sealed class Canvas2DRenderingTests
 
         void DrawPair(Canvas2D canvas)
         {
-            canvas.Sprite(halfRed, Vector2.Zero, new Vector2(2, 1), Vector4.One);
-            canvas.Sprite(white, new Vector2(1, 0), new Vector2(2, 1), new Vector4(0, 1, 0, 0.5f));
+            canvas.Sprite(halfRed, Vector2.Zero, new Vector2(2, 1), Color.White);
+            canvas.Sprite(white, new Vector2(1, 0), new Vector2(2, 1), new Color(0, 1, 0, 0.5f));
         }
     }
 
@@ -350,8 +350,8 @@ public sealed class Canvas2DRenderingTests
         {
             CanvasMaterial linear = new(SamplerState.LinearClamp, CanvasMaterial.Default.Blend);
             Canvas2D canvas = pass.CreateCanvas();
-            canvas.Sprite(edge, Vector2.Zero, new Vector2(6, 1), Vector4.One, material: linear);
-            canvas.Sprite(edge, new Vector2(0, 1), new Vector2(6, 1), Vector4.One);
+            canvas.Sprite(edge, Vector2.Zero, new Vector2(6, 1), Color.White, material: linear);
+            canvas.Sprite(edge, new Vector2(0, 1), new Vector2(6, 1), Color.White);
         }
 
         byte[] pixels = readback.ReadColor();
@@ -376,8 +376,8 @@ public sealed class Canvas2DRenderingTests
         {
             Canvas2D left = pass.CreateCanvas(ViewportLayout.Fit(2, 4, new Rectangle(0, 0, 8, 8)));
             Canvas2D right = pass.CreateCanvas(ViewportLayout.Cover(4, 2, new Rectangle(8, 0, 8, 8)));
-            left.Sprite(white, new Vector2(-1, 0), new Vector2(4, 4), new Vector4(1, 0, 0, 1));
-            right.Sprite(white, Vector2.Zero, new Vector2(2, 2), new Vector4(0, 1, 0, 1));
+            left.Sprite(white, new Vector2(-1, 0), new Vector2(4, 4), new Color(1, 0, 0, 1));
+            right.Sprite(white, Vector2.Zero, new Vector2(2, 2), new Color(0, 1, 0, 1));
         }
 
         byte[] pixels = readback.ReadColor();
@@ -411,11 +411,11 @@ public sealed class Canvas2DRenderingTests
                 .Clipped(new RectangleF(1.5f, 0.5f, 8, 5)).Translated(-2, -1);
             Canvas2D right = pass.CreateCanvas(new Rectangle(6, 4, 8, 6));
             Vector2 size = new(16, 12);
-            left.Sprite(white, Vector2.Zero, size, new Vector4(1, 0, 0, 1));
-            right.Sprite(white, Vector2.Zero, size, new Vector4(0, 1, 0, 1));
-            left.Sprite(white, new Vector2(6, 4), size, new Vector4(0, 0, 1, 1));
-            left.Clipped(new RectangleF(10, 0, 5, 8)).Sprite(white, Vector2.Zero, size, Vector4.One);
-            root.Sprite(white, new Vector2(0, 11), new Vector2(16, 1), Vector4.One);
+            left.Sprite(white, Vector2.Zero, size, new Color(1, 0, 0, 1));
+            right.Sprite(white, Vector2.Zero, size, new Color(0, 1, 0, 1));
+            left.Sprite(white, new Vector2(6, 4), size, new Color(0, 0, 1, 1));
+            left.Clipped(new RectangleF(10, 0, 5, 8)).Sprite(white, Vector2.Zero, size, Color.White);
+            root.Sprite(white, new Vector2(0, 11), new Vector2(16, 1), Color.White);
         }
 
         byte[] pixels = readback.ReadColor();
@@ -453,12 +453,12 @@ public sealed class Canvas2DRenderingTests
             using (RenderPass world = frame.BeginPass(target, new ClearColor(0, 0, 0, 1)))
             {
                 Canvas2D canvas = world.CreateCanvas();
-                canvas.Sprite(red, Vector2.Zero, new Vector2(64, 32), Vector4.One);
-                canvas.Sprite(blue, new Vector2(0, 32), new Vector2(64, 32), Vector4.One);
+                canvas.Sprite(red, Vector2.Zero, new Vector2(64, 32), Color.White);
+                canvas.Sprite(blue, new Vector2(0, 32), new Vector2(64, 32), Color.White);
             }
 
             using RenderPass output = frame.BeginPass(frame.Output, new ClearColor(0, 0, 0, 1));
-            output.CreateCanvas().Sprite(target.Color, Vector2.Zero, new Vector2(width, height), Vector4.One);
+            output.CreateCanvas().Sprite(target.Color, Vector2.Zero, new Vector2(width, height), Color.White);
         });
 
         PixelAssert.Matches(image, image.Width / 2, image.Height / 4, 255, 0, 0, "top half of offscreen image");
