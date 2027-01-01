@@ -32,27 +32,36 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
 
     public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
     {
-        // Validate both stages now. Pipelines with vertex attributes need a semantic remap later.
-        byte[] vertexBytecode = CompileSpirvToBytecode(ExecutionModel.Vertex, vertex.Code, vertex.EntryPoint, []);
-        byte[] pixelBytecode = CompileSpirvToBytecode(ExecutionModel.Fragment, fragment.Code, fragment.EntryPoint, []);
-        DirectX11ShaderProgramResource program = new()
+        byte[] vertexBytecode = CompileSpirvToBytecode(ExecutionModel.Vertex, vertex);
+        byte[] pixelBytecode = CompileSpirvToBytecode(ExecutionModel.Fragment, fragment);
+        DirectX11ShaderProgramResource program = new() { VertexShaderBytecode = vertexBytecode };
+        try
         {
-            VertexShaderBytecode = vertexBytecode,
-            VertexSpirv = vertex.Code.ToArray(),
-            VertexEntryPoint = vertex.EntryPoint
-        };
-        ComPtr<ID3D11PixelShader> pixelShader = default;
-        fixed (byte* pointer = pixelBytecode)
-        {
-            SilkMarshal.ThrowHResult(_device->CreatePixelShader(pointer, (nuint)pixelBytecode.Length, null, pixelShader.GetAddressOf()));
+            ComPtr<ID3D11VertexShader> vertexShader = default;
+            fixed (byte* pointer = vertexBytecode)
+            {
+                SilkMarshal.ThrowHResult(_device->CreateVertexShader(pointer, (nuint)vertexBytecode.Length, null, vertexShader.GetAddressOf()));
+            }
+            program.VertexShader = vertexShader;
+
+            ComPtr<ID3D11PixelShader> pixelShader = default;
+            fixed (byte* pointer = pixelBytecode)
+            {
+                SilkMarshal.ThrowHResult(_device->CreatePixelShader(pointer, (nuint)pixelBytecode.Length, null, pixelShader.GetAddressOf()));
+            }
+            program.PixelShader = pixelShader;
+            return _resources.Add(program);
         }
-        program.PixelShader = pixelShader;
-        return _resources.Add(program);
+        catch
+        {
+            program.Destroy();
+            throw;
+        }
     }
 
-    private byte[] CompileSpirvToBytecode(ExecutionModel stage, ReadOnlySpan<byte> spirv, string entryPoint, ReadOnlySpan<VertexAttribute> vertexAttributes)
+    private static byte[] CompileSpirvToBytecode(ExecutionModel stage, in ShaderCode code)
     {
-        string source = SpirvTranspiler.TranspileToHlsl(spirv, stage, entryPoint, vertexAttributes);
+        string source = SpirvTranspiler.TranspileToHlsl(code.Code, stage, code.EntryPoint);
         byte[] sourceBytes = Encoding.UTF8.GetBytes(source);
         string profile = stage == ExecutionModel.Vertex ? "vs_5_0" : "ps_5_0";
 
@@ -108,41 +117,31 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
 
     private ComPtr<ID3D11InputLayout> CreateInputLayout(ReadOnlySpan<VertexAttribute> attributes, byte[] bytecode)
     {
-        InputElementDesc[] elements = new InputElementDesc[attributes.Length];
-        uint[] nameOffsets = new uint[attributes.Length];
-        byte[] semanticNames = BuildSemanticNameTable(attributes, nameOffsets);
-
-        for (int index = 0; index < attributes.Length; index++)
-        {
-            VertexAttribute attribute = attributes[index];
-            bool isInstance = attribute.Frequency == VertexFrequency.Instance;
-
-            elements[index] = new InputElementDesc
-            {
-                SemanticIndex = attribute.SemanticIndex,
-                Format = DirectX11Conversions.ToDxgiFormat(attribute.Format),
-                InputSlot = isInstance ? 1u : 0u,
-                AlignedByteOffset = attribute.OffsetInBytes,
-                InputSlotClass = isInstance ? InputClassification.PerInstanceData : InputClassification.PerVertexData,
-                InstanceDataStepRate = isInstance ? 1u : 0u
-            };
-        }
-
         ComPtr<ID3D11InputLayout> inputLayout = default;
-
-        fixed (byte* names = semanticNames)
-        fixed (InputElementDesc* descriptors = elements)
+        // SPIRV-Cross emits TEXCOORDn for user vertex inputs at location n.
+        fixed (byte* semantic = "TEXCOORD"u8)
+        fixed (InputElementDesc* descriptors = new InputElementDesc[attributes.Length])
         fixed (byte* shaderBytecode = bytecode)
         {
-            // The semantic names live in the pinned table, so the descriptors have to be pointed at it after pinning.
-            for (int index = 0; index < elements.Length; index++)
+            for (int index = 0; index < attributes.Length; index++)
             {
-                descriptors[index].SemanticName = names + nameOffsets[index];
+                VertexAttribute attribute = attributes[index];
+                bool isInstance = attribute.Frequency == VertexFrequency.Instance;
+                descriptors[index] = new InputElementDesc
+                {
+                    SemanticName = semantic,
+                    SemanticIndex = attribute.Location,
+                    Format = DirectX11Conversions.ToDxgiFormat(attribute.Format),
+                    InputSlot = isInstance ? 1u : 0u,
+                    AlignedByteOffset = attribute.OffsetInBytes,
+                    InputSlotClass = isInstance ? InputClassification.PerInstanceData : InputClassification.PerVertexData,
+                    InstanceDataStepRate = isInstance ? 1u : 0u
+                };
             }
 
             SilkMarshal.ThrowHResult(_device->CreateInputLayout(
                 descriptors,
-                (uint)elements.Length,
+                (uint)attributes.Length,
                 shaderBytecode,
                 (nuint)bytecode.Length,
                 inputLayout.GetAddressOf()));
@@ -150,19 +149,4 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
 
         return inputLayout;
     }
-
-    private static byte[] BuildSemanticNameTable(ReadOnlySpan<VertexAttribute> attributes, Span<uint> nameOffsets)
-    {
-        List<byte> table = [];
-
-        for (int index = 0; index < attributes.Length; index++)
-        {
-            nameOffsets[index] = (uint)table.Count;
-            table.AddRange(Encoding.UTF8.GetBytes(attributes[index].SemanticName));
-            table.Add(0);
-        }
-
-        return [.. table];
-    }
-
 }

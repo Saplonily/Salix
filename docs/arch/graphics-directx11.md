@@ -33,9 +33,9 @@
 
 - `UniformBuffer` 大小向上对齐至 16 字节；局部更新先写入 CPU 副本再整块上传。
 - `TextureCreate`：默认用途的 2D 纹理按 D3D11 要求补全子资源描述（较粗级别临时填入 mip `0`，实际内容由 `TextureUpdate` 写入）。立方体贴图使用 `ArraySize = 6` 与 `TextureCube` 标志。
-- `ShaderProgramCreate` 将两份 SPIR-V 转译为 HLSL 并编译为 `vs_5_0` / `ps_5_0`（转译后入口统一为 `main`）。程序持有像素着色器，并保留顶点 SPIR-V 副本、入口名与未重映射的顶点字节码。
-- `RenderPipelineCreate` 为管线创建顶点着色器。空顶点布局直接使用程序中的字节码，否则按顶点属性语义重映射并编译。
-- `VertexArrayCreate` 仅记录绑定信息，输入布局在 `RenderPipelineCreate` 中生成；空 `VertexFormat` 不创建输入布局。
+- `ShaderProgramCreate` 将两份 SPIR-V 转译为 HLSL 并编译为 `vs_5_0` / `ps_5_0`（转译后入口统一为 `main`）。程序拥有顶点和像素着色器，保留顶点字节码供不同管线创建输入布局。
+- `RenderPipelineCreate` 使用程序的顶点字节码创建输入布局，按 `VertexAttribute.Location` 匹配 SPIRV-Cross 生成的 `TEXCOORDn` 语义。空 `VertexFormat` 不创建输入布局。管线通过程序句柄借用两个着色器。
+- `VertexArrayCreate` 记录顶点和实例缓冲区的绑定、步幅与偏移。
 
 ## DrawList 与 Uniform 槽位
 

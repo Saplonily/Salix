@@ -29,7 +29,7 @@ internal sealed class CullingScene : VisualScene
         }.AsSpan()).ToArray();
 
         VertexBuffer buffer = Track(new VertexBuffer(device, (uint)vertices.Length, vertices));
-        VertexFormat vertexFormat = new(new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 8));
+        VertexFormat vertexFormat = new(new VertexAttribute(0, DataFormat.R32G32Float, 0, 8));
         _vertexArray = Track(new VertexArray(device, 6, vertexFormat, [buffer]));
 
         ShaderProgram program = Program(

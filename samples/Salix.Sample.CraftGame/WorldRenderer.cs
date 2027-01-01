@@ -36,9 +36,9 @@ internal sealed class WorldRenderer : IDisposable
         try
         {
             _vertexFormat = new VertexFormat(
-                new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32B32Float, 0, 24),
-                new VertexAttribute(1, "TEXCOORD", 0, DataFormat.R32G32Float, 12, 24),
-                new VertexAttribute(2, "TEXCOORD", 1, DataFormat.R32Float, 20, 24));
+                new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 24),
+                new VertexAttribute(1, DataFormat.R32G32Float, 12, 24),
+                new VertexAttribute(2, DataFormat.R32Float, 20, 24));
             _pipeline = new RenderPipeline(device, _program, device.ScreenFormat, _vertexFormat,
                 RenderPrimitive.Triangles, new PipelineRasterizationState(CullMode: PolygonCullMode.Disabled),
                 new PipelineMultisampleState(), new PipelineDepthStencilState(EnableDepthTest: true, EnableDepthWrite: true),

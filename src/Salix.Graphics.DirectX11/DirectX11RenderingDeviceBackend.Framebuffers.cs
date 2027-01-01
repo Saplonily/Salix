@@ -1,12 +1,9 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using Silk.NET.Core.Native;
-using Silk.NET.Direct3D.Compilers;
 using Silk.NET.Direct3D11;
 using Silk.NET.Maths;
 using DxgiFormat = Silk.NET.DXGI.Format;
 using DxgiSampleDesc = Silk.NET.DXGI.SampleDesc;
-using ExecutionModel = Silk.NET.SPIRV.ExecutionModel;
 
 namespace Salix.Graphics.DirectX11;
 
@@ -389,28 +386,18 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
             };
         }
 
-        ReadOnlySpan<VertexAttribute> attributes = vertexFormat.Attributes;
-        byte[] vertexBytecode = attributes.IsEmpty ? program.VertexShaderBytecode
-            : CompileSpirvToBytecode(ExecutionModel.Vertex, program.VertexSpirv, program.VertexEntryPoint, attributes);
         DirectX11RenderPipelineResource pipeline = new()
         {
             Program = shaderProgram,
             FramebufferFormat = framebufferFormat,
-            PixelShader = program.PixelShader.Handle,
             PrimitiveTopology = DirectX11Conversions.ToPrimitiveTopology(primitive)
         };
         try
         {
-            if (!attributes.IsEmpty)
+            if (!vertexFormat.Attributes.IsEmpty)
             {
-                pipeline.InputLayout = CreateInputLayout(attributes, vertexBytecode);
+                pipeline.InputLayout = CreateInputLayout(vertexFormat.Attributes, program.VertexShaderBytecode);
             }
-            ComPtr<ID3D11VertexShader> vertexShader = default;
-            fixed (byte* pointer = vertexBytecode)
-            {
-                SilkMarshal.ThrowHResult(_device->CreateVertexShader(pointer, (nuint)vertexBytecode.Length, null, vertexShader.GetAddressOf()));
-            }
-            pipeline.VertexShader = vertexShader;
 
             ComPtr<ID3D11RasterizerState> rasterizerState = default;
             SilkMarshal.ThrowHResult(_device->CreateRasterizerState(&rasterizerDescription, rasterizerState.GetAddressOf()));

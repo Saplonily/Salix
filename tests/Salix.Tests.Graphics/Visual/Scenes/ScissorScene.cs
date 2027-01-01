@@ -28,8 +28,8 @@ internal sealed class ScissorScene : VisualScene
         IndexBuffer indexBuffer = Track(new IndexBuffer(device, (uint)(indices.Length * sizeof(uint)), IndexBufferFormat.UInt32, MemoryMarshal.AsBytes(indices.AsSpan())));
 
         VertexFormat vertexFormat = new(
-            new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 16),
-            new VertexAttribute(1, "TEXCOORD", 0, DataFormat.R32G32Float, 8, 16));
+            new VertexAttribute(0, DataFormat.R32G32Float, 0, 16),
+            new VertexAttribute(1, DataFormat.R32G32Float, 8, 16));
 
         _vertexArray = Track(new VertexArray(device, 4, vertexFormat, [vertexBuffer]));
         _indexArray = Track(new IndexArray(device, indexBuffer, 0, (uint)indices.Length));

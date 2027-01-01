@@ -46,7 +46,7 @@ internal sealed class DepthScene : VisualScene
 
     private DepthScene(RenderingDevice device)
     {
-        VertexFormat vertexFormat = new(new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32B32Float, 0, 12));
+        VertexFormat vertexFormat = new(new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 12));
         ShaderProgram nearProgram = Program(device, PositionVertexShader, ConstantPixelShader(0.2f, 0.85f, 0.3f));
         ShaderProgram farProgram = Program(device, PositionVertexShader, ConstantPixelShader(0.9f, 0.25f, 0.2f));
 

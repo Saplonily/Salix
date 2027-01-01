@@ -17,8 +17,8 @@ public sealed partial class TextureSamplingTests
             float[] vertices = [-1, 1, 0, 0, 1, 1, 1, 0, -1, -1, 0, 1, 1, -1, 1, 1];
             VertexBuffer buffer = Track(new VertexBuffer(device, (uint)(vertices.Length * sizeof(float)), MemoryMarshal.AsBytes(vertices.AsSpan())));
             VertexFormat vertexFormat = new(
-                new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 16),
-                new VertexAttribute(1, "TEXCOORD", 0, DataFormat.R32G32Float, 8, 16));
+                new VertexAttribute(0, DataFormat.R32G32Float, 0, 16),
+                new VertexAttribute(1, DataFormat.R32G32Float, 8, 16));
             _array = Track(new VertexArray(device, 4, vertexFormat, [buffer]));
             Sampler sampler = Track(new Sampler(device, samplerState ?? SamplerState.NearestClamp));
             ShaderProgram program = Program(device, QuadrantScene.TexturedQuadVertexShader, fragmentSource ?? QuadrantScene.TexturedPixelShader);

@@ -5,13 +5,14 @@ namespace Salix.Graphics.DirectX11;
 
 internal sealed class DirectX11ShaderProgramResource : DirectX11Resource
 {
+    public ComPtr<ID3D11VertexShader> VertexShader;
     public ComPtr<ID3D11PixelShader> PixelShader;
     public required byte[] VertexShaderBytecode;
-    public required byte[] VertexSpirv;
-    public required string VertexEntryPoint;
 
     public override void Destroy()
     {
+        VertexShader.Dispose();
+        VertexShader = default;
         PixelShader.Dispose();
         PixelShader = default;
     }

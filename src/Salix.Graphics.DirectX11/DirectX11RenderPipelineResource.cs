@@ -4,17 +4,11 @@ using D3DPrimitiveTopology = Silk.NET.Core.Native.D3DPrimitiveTopology;
 
 namespace Salix.Graphics.DirectX11;
 
-internal sealed unsafe class DirectX11RenderPipelineResource : DirectX11Resource
+internal sealed class DirectX11RenderPipelineResource : DirectX11Resource
 {
-    public ResourceId Program;
+    public required ResourceId Program;
     public required FramebufferFormat FramebufferFormat;
     public ComPtr<ID3D11InputLayout> InputLayout;
-
-    // The pixel shader belongs to the shader program, which outlives every pipeline created from it.
-    // The vertex shader is owned here because its bytecode depends on the pipeline's vertex format.
-    public ComPtr<ID3D11VertexShader> VertexShader;
-    public ID3D11PixelShader* PixelShader;
-
     public ComPtr<ID3D11RasterizerState> RasterizerState;
     public ComPtr<ID3D11DepthStencilState> DepthStencilState;
     public ComPtr<ID3D11BlendState> BlendState;
@@ -24,8 +18,6 @@ internal sealed unsafe class DirectX11RenderPipelineResource : DirectX11Resource
     {
         InputLayout.Dispose();
         InputLayout = default;
-        VertexShader.Dispose();
-        VertexShader = default;
         RasterizerState.Dispose();
         RasterizerState = default;
         DepthStencilState.Dispose();

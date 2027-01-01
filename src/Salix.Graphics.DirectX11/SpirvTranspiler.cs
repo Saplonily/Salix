@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using Silk.NET.SPIRV;
 using Silk.NET.SPIRV.Cross;
 
@@ -13,7 +12,7 @@ internal static unsafe class SpirvTranspiler
 {
     private static readonly Cross Cross = Cross.GetApi();
 
-    public static string TranspileToHlsl(ReadOnlySpan<byte> spirv, ExecutionModel stage, string entryPoint, ReadOnlySpan<VertexAttribute> vertexAttributes)
+    public static string TranspileToHlsl(ReadOnlySpan<byte> spirv, ExecutionModel stage, string entryPoint)
     {
         if (spirv.Length % 4 != 0)
         {
@@ -59,11 +58,6 @@ internal static unsafe class SpirvTranspiler
                 result = Cross.CompilerInstallCompilerOptions(compiler, options);
                 ThrowIfFailed(context, result);
 
-                if (stage == ExecutionModel.Vertex)
-                {
-                    ApplyVertexAttributeRemap(context, compiler, vertexAttributes);
-                }
-
                 byte* source = null;
                 result = Cross.CompilerCompile(compiler, &source);
                 ThrowIfFailed(context, result);
@@ -74,37 +68,6 @@ internal static unsafe class SpirvTranspiler
         finally
         {
             Cross.ContextDestroy(context);
-        }
-    }
-
-    private static void ApplyVertexAttributeRemap(Context* context, Compiler* compiler, ReadOnlySpan<VertexAttribute> attributes)
-    {
-        if (attributes.IsEmpty)
-        {
-            return;
-        }
-
-        HlslVertexAttributeRemap[] remaps = new HlslVertexAttributeRemap[attributes.Length];
-        byte[][] semanticBytes = new byte[attributes.Length][];
-
-        for (int index = 0; index < attributes.Length; index++)
-        {
-            VertexAttribute attribute = attributes[index];
-            semanticBytes[index] = Encoding.UTF8.GetBytes(attribute.SemanticName + attribute.SemanticIndex);
-            remaps[index] = new HlslVertexAttributeRemap { Location = (uint)index };
-        }
-
-        fixed (HlslVertexAttributeRemap* remapPointer = remaps)
-        {
-            for (int index = 0; index < remaps.Length; index++)
-            {
-                fixed (byte* semantic = semanticBytes[index])
-                {
-                    remapPointer[index].Semantic = semantic;
-                    Result result = Cross.CompilerHlslAddVertexAttributeRemap(compiler, &remapPointer[index], (UIntPtr)1);
-                    ThrowIfFailed(context, result);
-                }
-            }
         }
     }
 

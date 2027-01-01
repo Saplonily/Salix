@@ -43,10 +43,10 @@ internal sealed class InstancingScene : VisualScene
         IndexBuffer indexBuffer = Track(new IndexBuffer(device, (uint)(indices.Length * sizeof(uint)), IndexBufferFormat.UInt32, MemoryMarshal.AsBytes(indices.AsSpan())));
 
         VertexFormat vertexFormat = new(
-            new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 8),
-            new VertexAttribute(1, "INSTANCE_OFFSET", 0, DataFormat.R32G32Float, 0, 32, VertexFrequency.Instance),
-            new VertexAttribute(2, "INSTANCE_ROTATION_SCALE", 0, DataFormat.R32G32Float, 8, 32, VertexFrequency.Instance),
-            new VertexAttribute(3, "INSTANCE_COLOR", 0, DataFormat.R32G32B32A32Float, 16, 32, VertexFrequency.Instance));
+            new VertexAttribute(0, DataFormat.R32G32Float, 0, 8),
+            new VertexAttribute(1, DataFormat.R32G32Float, 0, 32, VertexFrequency.Instance),
+            new VertexAttribute(2, DataFormat.R32G32Float, 8, 32, VertexFrequency.Instance),
+            new VertexAttribute(3, DataFormat.R32G32B32A32Float, 16, 32, VertexFrequency.Instance));
 
         _vertexArray = Track(new VertexArray(device, 4, vertexFormat, [quadBuffer, instanceBuffer]));
         _indexArray = Track(new IndexArray(device, indexBuffer, 0, (uint)indices.Length));

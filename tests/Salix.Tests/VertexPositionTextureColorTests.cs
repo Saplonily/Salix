@@ -22,9 +22,9 @@ public sealed class VertexPositionTextureColorTests
             MemoryMarshal.Cast<byte, float>(bytes).ToArray());
         CollectionAssert.AreEqual(new[]
         {
-            new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 32),
-            new VertexAttribute(1, "TEXCOORD", 0, DataFormat.R32G32Float, 8, 32),
-            new VertexAttribute(2, "COLOR", 0, DataFormat.R32G32B32A32Float, 16, 32)
+            new VertexAttribute(0, DataFormat.R32G32Float, 0, 32),
+            new VertexAttribute(1, DataFormat.R32G32Float, 8, 32),
+            new VertexAttribute(2, DataFormat.R32G32B32A32Float, 16, 32)
         }, VertexPositionTextureColor.Format.Attributes.ToArray());
     }
 }

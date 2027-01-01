@@ -54,8 +54,8 @@ internal sealed class BlendScene : VisualScene
         IndexBuffer indexBuffer = Track(new IndexBuffer(device, (uint)(indices.Length * sizeof(uint)), IndexBufferFormat.UInt32, MemoryMarshal.AsBytes(indices.AsSpan())));
 
         VertexFormat backgroundFormat = new(
-            new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 16),
-            new VertexAttribute(1, "TEXCOORD", 0, DataFormat.R32G32Float, 8, 16));
+            new VertexAttribute(0, DataFormat.R32G32Float, 0, 16),
+            new VertexAttribute(1, DataFormat.R32G32Float, 8, 16));
 
         _backgroundVertexArray = Track(new VertexArray(device, 4, backgroundFormat, [backgroundBuffer]));
         _backgroundIndexArray = Track(new IndexArray(device, indexBuffer, 0, (uint)indices.Length));
@@ -69,7 +69,7 @@ internal sealed class BlendScene : VisualScene
         _backgroundPipeline = Pipeline(device, texturedProgram, backgroundFormat, RenderPrimitive.Triangles, NoCulling, NoDepth);
 
         ShaderProgram colorProgram = Program(device, ConstantColorVertexShader, ConstantColorPixelShader);
-        VertexFormat colorFormat = new(new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 8));
+        VertexFormat colorFormat = new(new VertexAttribute(0, DataFormat.R32G32Float, 0, 8));
 
         _bands = new (VertexArray, RenderPipeline)[BandCount];
 

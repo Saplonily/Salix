@@ -326,8 +326,8 @@ public sealed class RenderingDeviceTests
     {
         VertexAttribute[] attributes =
         [
-            new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32B32Float, 0, 12),
-            new VertexAttribute(1, "COLOR", 0, DataFormat.R32G32B32A32Float, 12, 12, VertexFrequency.Instance)
+            new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 12),
+            new VertexAttribute(1, DataFormat.R32G32B32A32Float, 12, 12, VertexFrequency.Instance)
         ];
 
         VertexFormat layout = new(attributes);

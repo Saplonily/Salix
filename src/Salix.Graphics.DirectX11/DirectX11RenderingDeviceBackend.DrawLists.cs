@@ -305,10 +305,11 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
 
     private void ApplyPipeline(DrawListState drawList, DirectX11RenderPipelineResource pipeline)
     {
+        DirectX11ShaderProgramResource program = Get<DirectX11ShaderProgramResource>(pipeline.Program);
         _context->IASetInputLayout(pipeline.InputLayout.Handle);
         _context->IASetPrimitiveTopology(pipeline.PrimitiveTopology);
-        _context->VSSetShader(pipeline.VertexShader.Handle, null, 0);
-        _context->PSSetShader(pipeline.PixelShader, null, 0);
+        _context->VSSetShader(program.VertexShader.Handle, null, 0);
+        _context->PSSetShader(program.PixelShader.Handle, null, 0);
         _context->RSSetState(pipeline.RasterizerState.Handle);
         _context->OMSetDepthStencilState(pipeline.DepthStencilState.Handle, drawList.StencilReference);
 

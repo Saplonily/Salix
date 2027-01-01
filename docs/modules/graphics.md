@@ -62,14 +62,15 @@ device.DrawListEnd();
 
 ## 顶点布局、着色器与 Uniform 绑定
 
-`VertexAttribute` 同时携带 OpenGL 与 DirectX 11 所需描述：
+`VertexAttribute.Location` 对应顶点着色器的输入位置，与属性在 `VertexFormat` 中的排列顺序无关。位置可以不连续；`OffsetInBytes` 和 `StrideInBytes` 描述数据在缓冲区中的布局。
 
 ```csharp
-new VertexAttribute(Location: 0, SemanticName: "POSITION", SemanticIndex: 0,
-    Format: DataFormat.R32G32Float, OffsetInBytes: 0, StrideInBytes: 16)
+VertexFormat format = new(
+    new VertexAttribute(Location: 0, Format: DataFormat.R32G32Float, OffsetInBytes: 0, StrideInBytes: 16),
+    new VertexAttribute(Location: 1, Format: DataFormat.R32G32Float, OffsetInBytes: 8, StrideInBytes: 16));
 ```
 
-- OpenGL 使用 `Location` 对应 `layout(location = N)`；DirectX 11 使用 `SemanticName` / `SemanticIndex` 对应 HLSL 输入语义。
+- HLSL 仍按常规编写输入语义。例如 `float2 position : POSITION, float2 uv : TEXCOORD0` 默认依次对应位置 `0`、`1`。需要固定位置时可在各输入前标注 `[[vk::location(N)]]`。`SV_VertexID` 等系统值不占用顶点属性位置。
 - `Frequency = VertexFrequency.Instance` 的属性取自 `vertexBuffers[1]` 并按实例步进。
 - 无顶点输入的程序化绘制可传入 `new VertexFormat()`。
 

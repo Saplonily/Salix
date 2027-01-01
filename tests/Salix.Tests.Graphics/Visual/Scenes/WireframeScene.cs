@@ -41,7 +41,7 @@ internal sealed class WireframeScene : VisualScene
 
     private WireframeScene(RenderingDevice device)
     {
-        VertexFormat vertexFormat = new(new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 8));
+        VertexFormat vertexFormat = new(new VertexAttribute(0, DataFormat.R32G32Float, 0, 8));
         ShaderProgram program = Program(device, PositionVertexShader, SolidPixelShader);
 
         VertexBuffer filledBuffer = Track(new VertexBuffer(device, (uint)(SolidTriangle.Length * 8), Flatten(SolidTriangle)));

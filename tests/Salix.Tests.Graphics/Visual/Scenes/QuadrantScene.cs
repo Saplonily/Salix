@@ -159,8 +159,8 @@ internal sealed class QuadrantScene : VisualScene
 
     private static readonly VertexAttribute[] PositionTexcoordAttributes =
     [
-        new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, 16),
-        new VertexAttribute(1, "TEXCOORD", 0, DataFormat.R32G32Float, 8, 16)
+        new VertexAttribute(0, DataFormat.R32G32Float, 0, 16),
+        new VertexAttribute(1, DataFormat.R32G32Float, 8, 16)
     ];
 
     internal static readonly ShaderSource TexturedVertexShader = new(

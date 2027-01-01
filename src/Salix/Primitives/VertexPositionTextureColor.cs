@@ -14,7 +14,7 @@ public readonly record struct VertexPositionTextureColor(Vector2 Position, Vecto
     public const int Stride = 8 * sizeof(float);
 
     public static VertexFormat Format { get; } = new(
-        new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32Float, 0, Stride),
-        new VertexAttribute(1, "TEXCOORD", 0, DataFormat.R32G32Float, 2 * sizeof(float), Stride),
-        new VertexAttribute(2, "COLOR", 0, DataFormat.R32G32B32A32Float, 4 * sizeof(float), Stride));
+        new VertexAttribute(0, DataFormat.R32G32Float, 0, Stride),
+        new VertexAttribute(1, DataFormat.R32G32Float, 2 * sizeof(float), Stride),
+        new VertexAttribute(2, DataFormat.R32G32B32A32Float, 4 * sizeof(float), Stride));
 }

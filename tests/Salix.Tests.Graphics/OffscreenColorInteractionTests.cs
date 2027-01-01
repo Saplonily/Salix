@@ -22,7 +22,7 @@ public sealed class OffscreenColorInteractionTests
         ShaderCode vertex = SpirvCompiler.Vertex(VertexSource.Hlsl);
         ShaderCode fragment = SpirvCompiler.Fragment(BlendFragment.Hlsl);
         using ShaderProgram program = new(device, vertex, fragment);
-        VertexFormat vertexFormat = new(new VertexAttribute(0, "POSITION", 0, DataFormat.R32G32B32Float, 0, 12));
+        VertexFormat vertexFormat = new(new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 12));
         ReadOnlySpan<byte> vertexData = MemoryMarshal.AsBytes(OversizedTriangle);
         using VertexBuffer buffer = new(device, (uint)vertexData.Length, vertexData);
         using VertexArray triangle = new(device, 3, vertexFormat, [buffer]);
