@@ -1,6 +1,4 @@
-using Silk.NET.OpenGL;
-
-namespace Salix.Graphics.OpenGL33;
+namespace Salix.Graphics.OpenGL;
 
 internal sealed class OpenGLIndexArrayResource : OpenGLResource
 {
@@ -15,4 +13,3 @@ internal sealed class OpenGLIndexArrayResource : OpenGLResource
         Handle = 0;
     }
 }
-

@@ -8,6 +8,7 @@
 | Linux 平台 | `Salix.Platform.Linux` | X11 窗口、事件泵、GLX 上下文 |
 | DirectX 11 图形 | `Salix.Graphics.DirectX11` | 仅 Windows；Flip Discard 双缓冲交换链 |
 | OpenGL 3.3 图形 | `Salix.Graphics.OpenGL33` | Core Profile；Windows 使用 WGL，Linux 使用 GLX |
+| OpenGL ES 3.0 图形 | `Salix.Graphics.OpenGLES30` | 需由宿主窗口提供 `IOpenGLESPlatformContext`，不参与桌面自动选择 |
 | Dummy 平台/图形 | `Salix.Platform.Dummy`、`Salix.Graphics.Dummy` | 无窗口、空操作后端，`SALIX_HEADLESS=1` 时启用 |
 
 ## 自动选择与显式配置
@@ -40,11 +41,19 @@ using SalixApplication application = SalixApplicationBuilder.Create()
     .Build();
 ```
 
-`Salix.Desktop` 静态引用所有内置后端，裁剪与 Native AOT 编译期可消除非目标平台分支，普通发布、裁剪与 AOT 共用同一入口。桌面阻塞循环 `application.Run(game)` 是该程序集提供的扩展方法；只引用核心库和选定后端时，使用 [Start 与 Tick 手动驱动](../guide/lifecycle-and-loop.md#桌面与手动驱动)。
+`Salix.Desktop` 静态引用桌面与 Dummy 后端，裁剪与 Native AOT 编译期可消除非目标平台分支，普通发布、裁剪与 AOT 共用同一入口。桌面阻塞循环 `application.Run(game)` 是该程序集提供的扩展方法；只引用核心库和选定后端时，使用 [Start 与 Tick 手动驱动](../guide/lifecycle-and-loop.md#桌面与手动驱动)。
+
+## OpenGL ES 3.0
+
+引用 `Salix.Graphics.OpenGLES30`，通过 `.UseGraphics(new OpenGLES30GraphicsBackend())` 显式装配。平台窗口必须通过 `GetFeature<IOpenGLESPlatformContext>()` 提供 ES 3.0 或更高版本的上下文。内置 Win32 与 Linux 窗口提供的是桌面 OpenGL 上下文，不能替代此特性。应用着色器须包含 [`GlslEs300` 变体](resources.md#着色器输出目标)。
+
+- 窗口表面必须为单采样 RGBA8，颜色编码须与 `GraphicsOptions.UseSrgbBackbuffer` 一致（默认 sRGB）。初始化或替换表面时编码不符会抛出 `SalixBackendException`，不自动改用线性表面。
+- 平台替换表面时须保留原上下文，在图形线程绑定新表面并报告 `OnWindowResized`，即使尺寸不变也要通知。上下文丢失后需重新建立会话和资源。
+- 不支持线框模式。深度夹紧、独立混合、边界色寻址和各向异性取决于设备。浮点纹理的线性过滤、颜色附件和混合支持相互独立；使用前按实际用途与采样数[查询设备能力](graphics.md#设备能力与纹理支持)。
 
 ## 后端约定差异
 
-两个图形后端对坐标系（左上角原点）、深度范围（`[0, 1]`）、纹理行序、离屏 MSAA 与 resolve、双面模板和独立 MRT 混合保持一致，主要差异如下：
+各图形后端统一使用左上角原点、`[0, 1]` 深度范围和顶行在前的纹理行序。两个桌面图形后端的主要差异如下：
 
 | 项目 | DirectX 11 | OpenGL 3.3 |
 | --- | --- | --- |

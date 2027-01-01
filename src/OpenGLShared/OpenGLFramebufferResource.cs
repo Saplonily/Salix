@@ -1,6 +1,4 @@
-using Silk.NET.OpenGL;
-
-namespace Salix.Graphics.OpenGL33;
+namespace Salix.Graphics.OpenGL;
 
 internal sealed class OpenGLFramebufferResource : OpenGLResource
 {
@@ -9,8 +7,10 @@ internal sealed class OpenGLFramebufferResource : OpenGLResource
     public int Width;
     public int Height;
     public int SampleCount = 1;
-    public bool HasStencil;
     public bool Srgb;
+
+    // GL row zero holds the public top row when the vertex shader reflects clip-space Y.
+    public required bool TopRowFirst;
 
     /// <summary>Color attachment resource ids in color-index order; depth and stencil attachments are not included.</summary>
     public ResourceId[] ColorAttachmentIds = [];
@@ -30,4 +30,3 @@ internal sealed class OpenGLFramebufferResource : OpenGLResource
         Handle = 0;
     }
 }
-

@@ -24,6 +24,7 @@
     <Project Path="src/Salix.Graphics.DirectX11/Salix.Graphics.DirectX11.csproj" />
     <Project Path="src/Salix.Graphics.Dummy/Salix.Graphics.Dummy.csproj" />
     <Project Path="src/Salix.Graphics.OpenGL33/Salix.Graphics.OpenGL33.csproj" />
+    <Project Path="src/Salix.Graphics.OpenGLES30/Salix.Graphics.OpenGLES30.csproj" />
     <Project Path="src/Salix.Actions/Salix.Actions.csproj" />
     <Project Path="src/Salix.Platform.Dummy/Salix.Platform.Dummy.csproj" />
     <Project Path="src/Salix.Platform.Linux/Salix.Platform.Linux.csproj" />

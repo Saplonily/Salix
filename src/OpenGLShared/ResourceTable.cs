@@ -1,4 +1,4 @@
-namespace Salix.Graphics.OpenGL33;
+namespace Salix.Graphics.OpenGL;
 
 /// <summary>
 /// Handle table encoded as slot plus generation. Released slots are reused, but the generation increment keeps stale handles from matching.

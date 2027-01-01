@@ -4,9 +4,9 @@
 
 ## 图形与平台
 
-- **窗口后备缓冲单采样**：两个图形后端的窗口交换链均为单采样；MSAA 需先渲染至离屏多采样目标再执行 `ResolveColorTo`。
+- **窗口后备缓冲单采样**：窗口后备缓冲仅支持单采样；MSAA 需先渲染至离屏多采样目标再执行 `ResolveColorTo`。
 - **自动 mip 生成**：暂无 `glGenerateMipmap` / `GenerateMips`，mipmap 数据需逐级提供。
-- **着色器报错行号**：运行时转译关闭了 `EmitLineDirectives`，GLSL / HLSL 编译错误仅报告转译后行号。
+- **着色器报错行号**：驱动编译 GLSL / HLSL 的错误行号对应构建期生成的目标源码。
 - **计算着色器与写掩码**：暂无公开的颜色写掩码、Storage Buffer、UAV 绑定与 Dispatch API（DirectX 11 仅保留 `Storage` 纹理创建标志）。
 - **单窗口、单线程**：多窗口或多线程渲染需先调整核心契约并同步各后端。
 - **平台能力缺口**：Win32 未处理 `WM_DPICHANGED`；Linux 缺乏原生 Wayland、EGL 与显示器级 DPI；双端均缺乏 IME、剪贴板、光标形状与手柄。macOS 后端尚未实现。

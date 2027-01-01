@@ -1,6 +1,4 @@
-using Silk.NET.OpenGL;
-
-namespace Salix.Graphics.OpenGL33;
+namespace Salix.Graphics.OpenGL;
 
 /// <summary>Base class for OpenGL objects managed by <see cref="ResourceTable{T}"/>.</summary>
 internal abstract class OpenGLResource

@@ -1,9 +1,22 @@
+using Salix.Graphics.OpenGLES30;
+
 namespace Salix.Tests.Graphics;
 
 [TestClass]
 [GraphicsEnvironment]
 public sealed class PlatformContractTests
 {
+    [TestMethod]
+    public void DesktopOpenGLContextCannotSubstituteForOpenGLES()
+    {
+        using IPlatformBackend platform = BackendSession.CreatePlatform();
+        platform.Initialize();
+        using IPlatformWindow window = platform.CreateWindow(new WindowOptions { StartVisible = false });
+        using OpenGLES30GraphicsBackend graphics = new();
+        SalixBackendException error = Assert.ThrowsExactly<SalixBackendException>(() => graphics.Initialize(window, new GraphicsOptions()));
+        StringAssert.Contains(error.Message, nameof(IOpenGLESPlatformContext));
+    }
+
     [TestMethod]
     [OSCondition(OperatingSystems.Windows)]
     public unsafe void Wgl_AdaptiveAfterOffUsesAdaptiveOrNormalSwapInterval()

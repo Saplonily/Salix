@@ -1,24 +1,12 @@
-using Silk.NET.OpenGL;
+namespace Salix.Graphics.OpenGL;
 
-namespace Salix.Graphics.OpenGL33;
-
-internal sealed unsafe partial class OpenGL33RenderingDeviceBackend
+internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
     private GraphicsCapabilities GetCapabilities(int version)
     {
         bool anisotropy = version >= 46 || _gl.IsExtensionPresent("GL_ARB_texture_filter_anisotropic")
             || _gl.IsExtensionPresent("GL_EXT_texture_filter_anisotropic");
-        int colorTargets = Math.Min(_gl.GetInteger(GLEnum.MaxColorAttachments), _gl.GetInteger(GLEnum.MaxDrawBuffers));
-        return new GraphicsCapabilities(
-            shaderFormat: ShaderFormat.Glsl330,
-            maximumTexture2DSize: _gl.GetInteger(GLEnum.MaxTextureSize),
-            maximumTexture3DSize: _gl.GetInteger(GLEnum.Max3DTextureSize),
-            maximumTextureCubeSize: _gl.GetInteger(GLEnum.MaxCubeMapTextureSize),
-            maximumTextureArrayLayers: _gl.GetInteger(GLEnum.MaxArrayTextureLayers),
-            maximumColorAttachments: Math.Min(8, colorTargets),
-            maximumVertexAttributes: _gl.GetInteger(GLEnum.MaxVertexAttribs),
-            maximumUniformBufferSize: _gl.GetInteger(GLEnum.MaxUniformBlockSize),
-            maximumFragmentTextureUnits: _gl.GetInteger(GLEnum.MaxTextureImageUnits),
+        return GetLimits(ShaderFormat.Glsl330,
             maximumAnisotropy: anisotropy ? _gl.GetFloat(GLEnum.MaxTextureMaxAnisotropy) : 1,
             supportsWireframe: true,
             supportsDepthClamp: true,

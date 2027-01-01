@@ -14,6 +14,8 @@
 | Linux | `Salix.Platform.Linux` | `OpenGL33` | X11 + GLX |
 | 无头模式 | `Salix.Platform.Dummy` | `Dummy` | 通过 `SALIX_HEADLESS=1` 启用，用于无窗口运行与测试 |
 
+自定义宿主可通过 `IOpenGLESPlatformContext` 接入 [OpenGL ES 3.0 图形后端](docs/modules/backends.md#opengl-es-30)。该后端不包含 Android 窗口与应用生命周期管理。
+
 音频由可选的 `Salix.Audio.MiniAudio`（miniaudio）和 `Salix.Audio.Dummy` 提供。
 
 ## 依赖

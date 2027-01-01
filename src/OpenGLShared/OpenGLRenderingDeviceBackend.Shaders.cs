@@ -1,11 +1,13 @@
-using Silk.NET.OpenGL;
+namespace Salix.Graphics.OpenGL;
 
-namespace Salix.Graphics.OpenGL33;
-
-internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRenderingDeviceBackend, IDisposable
+internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
     public ResourceId SamplerCreate(in SamplerState state)
     {
+        if (!Capabilities.SupportsClampToBorder && (state.RepeatU == SamplerRepeatMode.ClampToBorder
+            || state.RepeatV == SamplerRepeatMode.ClampToBorder || state.RepeatW == SamplerRepeatMode.ClampToBorder))
+            throw new SalixBackendException(SR.ClampToBorderUnsupported);
+        ValidateAnisotropy(state.AnisotropyMaximum);
         uint handle = CreateSamplerObject(state, useMipmaps: true);
         return _resources.Add(new OpenGLSamplerResource { Handle = handle, State = state });
     }
@@ -109,6 +111,8 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
 
         return _resources.Add(new OpenGLUniformSetResource { Uniforms = uniforms.ToArray(), SetIndex = setIndex });
     }
+
+    partial void ValidateAnisotropy(float maximum);
 
     private uint CreateSamplerObject(in SamplerState state, bool useMipmaps)
     {

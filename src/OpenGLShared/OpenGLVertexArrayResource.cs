@@ -1,11 +1,9 @@
-using Silk.NET.OpenGL;
+namespace Salix.Graphics.OpenGL;
 
-namespace Salix.Graphics.OpenGL33;
-
-internal sealed class OpenGLSamplerResource : OpenGLResource
+internal sealed class OpenGLVertexArrayResource : OpenGLResource
 {
     public uint Handle;
-    public SamplerState State;
+    public uint VertexCount;
 
     public override unsafe void Destroy(GL gl)
     {
@@ -15,8 +13,7 @@ internal sealed class OpenGLSamplerResource : OpenGLResource
         }
 
         uint handle = Handle;
-        gl.DeleteSamplers(1, &handle);
+        gl.DeleteVertexArrays(1, &handle);
         Handle = 0;
     }
 }
-

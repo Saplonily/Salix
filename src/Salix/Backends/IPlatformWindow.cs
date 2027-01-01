@@ -48,6 +48,6 @@ public interface IPlatformWindow : IDisposable
 
     void Show();
 
-    /// <summary>Queries a platform extension (for example <see cref="IOpenGLPlatformContext"/>); returns null when unsupported.</summary>
+    /// <summary>Queries a platform extension such as <see cref="IOpenGLPlatformContext"/> or <see cref="IOpenGLESPlatformContext"/>; returns null when unsupported.</summary>
     TFeature? GetFeature<TFeature>() where TFeature : class;
 }

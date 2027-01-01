@@ -1,6 +1,6 @@
 ---
 name: salix-graphics-backends
-description: Use for implementation changes in src/Salix.Graphics.OpenGL33, src/Salix.Graphics.DirectX11, or src/Salix.Graphics.Dummy, including their implementations of the core graphics contract.
+description: Use for implementation changes in src/OpenGLShared, src/Salix.Graphics.OpenGL33, src/Salix.Graphics.OpenGLES30, src/Salix.Graphics.DirectX11, or src/Salix.Graphics.Dummy, including their implementations of the core graphics contract.
 ---
 
 # Salix concrete graphics backends
@@ -9,7 +9,7 @@ description: Use for implementation changes in src/Salix.Graphics.OpenGL33, src/
 
 Each graphics backend implements `IGraphicsBackend` and `IRenderingDeviceBackend` and references `Salix` only. The backend owns its native device/context, swapchain or backbuffer, native resource tables, and backend state. The host owns the backend lifetime and calls initialization, resize, present, and disposal on the host thread.
 
-OpenGL 3.3 obtains `IOpenGLPlatformContext` from the platform window and uses Silk.NET OpenGL. DirectX 11 consumes the portable native window handle, creates a D3D11 device with hardware-to-WARP fallback, and uses Silk.NET Direct3D 11, DXGI and compiler packages. `ShaderProgramCreate` consumes `Glsl330` or `Hlsl50` program sources with entry point `main`; translation belongs to the asset pipeline. Dummy accepts any supported format for headless runs.
+OpenGL 3.3 obtains `IOpenGLPlatformContext` from the platform window; OpenGL ES 3.0 requires `IOpenGLESPlatformContext`. DirectX 11 consumes the portable native window handle, creates a D3D11 device with hardware-to-WARP fallback, and uses Silk.NET Direct3D 11, DXGI and compiler packages. `ShaderProgramCreate` consumes `Glsl330`, `GlslEs300` or `Hlsl50` program sources with entry point `main`; translation belongs to the asset pipeline. Dummy accepts any supported format for headless runs.
 
 ## Resource handles and release
 
@@ -21,7 +21,11 @@ DrawList calls execute in order. Begin binds the target and resets per-list stat
 
 ## OpenGL-specific details
 
-Use the Silk.NET `GL` instance created from the platform procedure resolver; do not create a second handwritten function table. Vertex attribute locations map to shader `layout(location = N)`. Vertex-frequency data uses buffer slot 0 and instance-frequency data uses slot 1. Screen viewport/scissor Y is converted from the public top-left origin to OpenGL’s bottom-left origin. The backend remaps public `[0, 1]` depth to OpenGL’s native range and keeps texture upload/readback row order consistent with the public contract.
+`src/OpenGLShared/` contains source files compiled directly into both backends, not a project. Use each backend's project-level Silk.NET import and `GL` instance; do not create a second function table. Keep context and presentation, capability queries, profile-specific state and native multisample operations in `src/Salix.Graphics.OpenGL33/` or `src/Salix.Graphics.OpenGLES30/`.
+
+ES requires a single-sampled surface with the requested native encoding. Check the default draw framebuffer on initialization and resize, including same-size surface replacement. Preserve the context and restore offscreen bindings. ES 3.0 multisample attachments use renderbuffers, with exact per-format sample counts and slot-preserving draw buffers during blits. Set `SALIX_TEST_GLES=1` with a compatible `libEGL` to run the optional pbuffer tests.
+
+Vertex attribute locations map to shader `layout(location = N)`. Vertex-frequency data uses buffer slot 0 and instance-frequency data uses slot 1. Use `OpenGLFramebufferResource.TopRowFirst` for viewport, scissor, vertex Y sign, winding and readback orientation. The native framebuffer handle tracks binding only.
 
 Use the program's named block and combined sampler bindings. `BoundUniform` entries populate buffer, texture and sampler slots independently in appearance order; GL active-uniform order is not a slot index. Multiple blocks may share the same `bN`; require buffers through the highest active slot. The generated vertex shader already converts depth and uses `salix_InternalTargetYSign` for target orientation. A texture with one mip level must not be sampled with an incomplete mipmapped sampler. Multisampled off-screen color requires explicit resolve; the default screen target is single-sampled.
 

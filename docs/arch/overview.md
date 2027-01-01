@@ -21,7 +21,7 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | 核心 | `Salix` | 宿主、输入、平台/图形 SPI、`RenderingDevice` 门面；零文件 IO、零解码、零反射序列化 |
 | 桌面入口 | `Salix.Desktop` | 阻塞帧驱动、计时与限帧；静态引用核心与内置后端，按 OS 分支选择默认实现以支持裁剪与 AOT |
 | 平台 | `Salix.Platform.Win32`、`Linux`、`Dummy` | 单向引用 `Salix` |
-| 图形 | `Salix.Graphics.OpenGL33`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
+| 图形 | `Salix.Graphics.OpenGL33`、`OpenGLES30`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
 | 资源 | `Salix.Resource`、`Salix.Resource.Basics` | `Salix.Resource` 仅额外引用 `Salix`（共享 `DataFormat` 等纯数据）；基础源与解码器位于 `Basics` |
 | 绘制 | `Salix.Rendering` | 可选 2D 层，单向引用 `Salix` 与 `Salix.Resource.Basics` |
 | 语义输入 | `Salix.Actions` | 仅引用 `Salix`，不依赖 EC |
@@ -31,7 +31,7 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | 场景与 EC | `Salix.EC`、`Salix.EC.2D` | `Salix.EC` 仅引用 `Salix`；`2D` 桥接 Rendering 与 Collision2D |
 | 工具 | `Salix.AssetPipeline` | 构建期工具，不被应用程序集引用 |
 
-图形后端获取平台能力仅通过 `IPlatformWindow.GetFeature<TFeature>()`（OpenGL 获取 `IOpenGLPlatformContext`），DirectX 11 仅读取 `NativeHandle`，不直接引用平台程序集。
+桌面 GL 和 GLES 通过 `IPlatformWindow.GetFeature<TFeature>()` 分别获取 `IOpenGLPlatformContext` 和 `IOpenGLESPlatformContext`。DirectX 11 仅读取 `NativeHandle`。图形后端不直接引用平台程序集。
 
 ## 启动、运行与销毁
 

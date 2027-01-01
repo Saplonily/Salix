@@ -105,7 +105,9 @@ dotnet publish tests\Salix.Tests.Audio -c Release -r win-x64 -p:PublishAot=true
 .\artifacts\publish\Salix.Tests.Audio\release_win-x64\Salix.Tests.Audio.exe
 ```
 
-`Salix.Tests.Graphics` 在隐藏窗口中运行并显式选择后端，不受 `SALIX_HEADLESS` 和 `SALIX_GRAPHICS` 影响。Linux 上 `DISPLAY` 未设置或为空白时跳过原生图形测试；已设置 `DISPLAY` 时，连接失败或渲染不符会导致测试失败。
+`Salix.Tests.Graphics` 显式选择后端，不受 `SALIX_HEADLESS` 和 `SALIX_GRAPHICS` 影响。桌面测试在隐藏窗口中运行。Linux 上 `DISPLAY` 未设置或为空白时跳过桌面图形测试；已设置 `DISPLAY` 时，连接失败或渲染不符会导致测试失败。
+
+OpenGL ES 原生测试使用独立的 EGL Pbuffer，默认跳过。将支持 ES 3.0 的 `libEGL` 及其依赖加入动态库搜索路径（例如 Windows 上的 ANGLE），设置 `SALIX_TEST_GLES=1` 后运行 `dotnet test --project tests\Salix.Tests.Graphics --filter FullyQualifiedName~OpenGLES30Tests`。这些测试不需要 Android 工作负载。
 
 ### 更新视觉测试参考图
 

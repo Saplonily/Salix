@@ -1,6 +1,4 @@
-using Silk.NET.OpenGL;
-
-namespace Salix.Graphics.OpenGL33;
+namespace Salix.Graphics.OpenGL;
 
 /// <summary>Conversions from Salix graphics enums to OpenGL enums.</summary>
 internal static class OpenGLConversions

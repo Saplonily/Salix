@@ -1,8 +1,6 @@
-using Silk.NET.OpenGL;
+namespace Salix.Graphics.OpenGL;
 
-namespace Salix.Graphics.OpenGL33;
-
-internal sealed class OpenGLTextureResource : OpenGLResource
+internal class OpenGLTextureResource : OpenGLResource
 {
     public uint Handle;
     public TextureFormat Format;
@@ -11,6 +9,9 @@ internal sealed class OpenGLTextureResource : OpenGLResource
     public int SampleCount => OpenGLConversions.GetSampleCount(Format.Samples);
 
     public bool IsMultisample => SampleCount > 1;
+
+    public virtual void Attach(GL gl, FramebufferAttachment attachment)
+        => gl.FramebufferTexture2D(FramebufferTarget.Framebuffer, attachment, Target, Handle, 0);
 
     public override unsafe void Destroy(GL gl)
     {
@@ -24,4 +25,3 @@ internal sealed class OpenGLTextureResource : OpenGLResource
         Handle = 0;
     }
 }
-

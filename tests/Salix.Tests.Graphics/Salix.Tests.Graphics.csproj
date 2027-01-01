@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\src\Salix.Platform.Win32\Salix.Platform.Win32.csproj" />
     <ProjectReference Include="..\..\src\Salix.Platform.Linux\Salix.Platform.Linux.csproj" />
     <ProjectReference Include="..\..\src\Salix.Graphics.OpenGL33\Salix.Graphics.OpenGL33.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Graphics.OpenGLES30\Salix.Graphics.OpenGLES30.csproj" />
     <ProjectReference Include="..\..\src\Salix.Graphics.DirectX11\Salix.Graphics.DirectX11.csproj" />
   </ItemGroup>
   <ItemGroup>

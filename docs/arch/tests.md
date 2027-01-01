@@ -16,7 +16,8 @@
 - **渲染 CPU 测试**：`Salix.Tests` 复用同一 fake 设备验证 `Canvas2D` 合批、裁剪、材质快照、`BitmapFont` 排版及 `VertexPositionTextureColor` 的 32 字节 ABI。
 - **音频测试**：`AudioServerTests` 通过 `DummyAudioBackend` 手动推进时钟测试状态机、Cue 洗牌与并发上限；`StreamingTests` 通过离线 MiniAudio 与运行时生成的 WAV 校验混音采样、快照、淡变、循环与播放中卸载。
 - **视觉测试**：`BackendCases` 枚举当前平台后端，`GraphicsEnvironment` 在 Linux 未设置 `DISPLAY` 时跳过原生测试（设置 `DISPLAY` 后连接失败或渲染不符直接判负）。`TestShaders` 按 HLSL 阶段组合调用资源管线并缓存程序包，各后端从同一包加载。每个场景绘制两帧要求零差异，并运行 `AssertLayout` 语义探针防止错误参考图通过。
-- **参考图与属性断言**：所有后端共用同一参考图（逐通道容差 + 差异像素比例），仅在 Windows 上通过 `SALIX_UPDATE_REFERENCE=1` 由 DirectX 11 重新生成。涉及实现差异的行为（剔除绕序、索引格式与图元类型、sRGB/Unorm 格式、模板操作、NDC `[0, 1]` 裁剪、Uniform 顺序、DrawList 状态校验）采用属性断言验证。
+- **参考图与属性断言**：桌面后端共用同一参考图（逐通道容差 + 差异像素比例），仅在 Windows 上通过 `SALIX_UPDATE_REFERENCE=1` 由 DirectX 11 重新生成。涉及实现差异的行为（剔除绕序、索引格式与图元类型、sRGB/Unorm 格式、模板操作、NDC `[0, 1]` 裁剪、Uniform 顺序、DrawList 状态校验）采用属性断言验证。
+- **OpenGL ES**：`SALIX_TEST_GLES=1` 启用 `OpenGLES30Tests`。`EglTestWindow` 用线性 Pbuffer 提供 ES 窗口特性，验证颜色编码不匹配、跨目标绘制、BGRA 上传和更新、按格式查询 MSAA 与指定 MRT 槽位的颜色解析。
 
 ## 尚未覆盖
 

@@ -2,14 +2,18 @@
 
 `Salix.Graphics.OpenGL33` 通过 `Silk.NET.OpenGL` `2.23.0` 绑定 GL 函数（经 `context.GetProcedureAddress` 惰性解析），由驱动编译和链接 GLSL 330。
 
-| 文件 | 职责 |
-| --- | --- |
-| `OpenGL33GraphicsBackend.cs` | `IGraphicsBackend` 入口：获取上下文、创建设备、`Present`、`Dispose` |
-| `OpenGL33RenderingDeviceBackend.cs` | 资源创建、DrawList 执行与状态镜像 |
-| `OpenGL33RenderingDeviceBackend.Shaders.cs` | GLSL 编译、链接和资源槽映射 |
-| `OpenGLConversions.cs` | 枚举与像素格式映射 |
-| `OpenGLResource.cs` 及各资源文件 | GL 对象持有者 |
-| `ResourceTable.cs` | 带代数的句柄表 |
+[桌面后端](../../src/Salix.Graphics.OpenGL33/) 直接编译 [OpenGLShared](../../src/OpenGLShared/) 的源码，并通过项目级 `Using` 选择 Silk.NET 绑定。共享目录不生成程序集。`OpenGLRenderingDeviceBackend` 的分部类在同一程序集内直接调用 `GL`。
+
+| 位置 | 文件 | 职责 |
+| --- | --- | --- |
+| 桌面 | `OpenGL33GraphicsBackend.cs` | 上下文、设备创建、呈现与销毁 |
+| 桌面 | `OpenGLRenderingDeviceBackend.Desktop.cs` | 桌面状态初始化、sRGB 写入、多采样开关、线框与深度夹紧 |
+| 桌面 | `OpenGLRenderingDeviceBackend.Capabilities.cs`、`.Multisample.cs` | 设备与格式能力查询、多采样存储和颜色解析 |
+| 共享 | `OpenGLRenderingDeviceBackend.cs`、`.DrawLists.cs`、`.Pipelines.cs` | 屏幕目标、设备上限、资源生命周期、DrawList 执行、管线应用和状态镜像 |
+| 共享 | `OpenGLRenderingDeviceBackend.Buffers.cs`、`.Textures.cs`、`.Framebuffers.cs` | 缓冲、VAO、纹理、帧缓冲、读回和解析参数校验 |
+| 共享 | `OpenGLRenderingDeviceBackend.Shaders.cs` | GLSL 编译、链接、资源槽映射和采样器 |
+| 共享 | `OpenGLConversions.cs`、`OpenGLFormatDescription.cs` | 枚举与像素格式映射 |
+| 共享 | `OpenGL*Resource.cs`、`ResourceTable.cs` | GL 对象持有者与带代数的句柄表 |
 
 ## 初始化与呈现
 
@@ -19,13 +23,13 @@
 
 ## 设备能力
 
-`OpenGL33RenderingDeviceBackend.Capabilities.cs` 根据当前上下文版本、扩展和设备限制生成能力快照。颜色附件数取后端上限 8、`GL_MAX_COLOR_ATTACHMENTS` 和 `GL_MAX_DRAW_BUFFERS` 的最小值。共享混合状态不依赖逐附件混合函数；独立混合需要 OpenGL 4.0 或 `ARB_draw_buffers_blend`。
+`OpenGLRenderingDeviceBackend.Capabilities.cs` 根据当前上下文版本、扩展和设备限制生成能力快照。颜色附件数取后端上限 8、`GL_MAX_COLOR_ATTACHMENTS` 和 `GL_MAX_DRAW_BUFFERS` 的最小值。共享混合状态不依赖逐附件混合函数；独立混合需要 OpenGL 4.0 或 `ARB_draw_buffers_blend`。
 
 OpenGL 4.3 或 `ARB_internalformat_query2` 可按纹理目标和内部格式查询渲染、过滤、混合及精确采样数列表。仅有 3.3 核心能力时，按保证支持的格式报告颜色附件能力，并通过多采样代理纹理检查实际采样数，不将驱动向上取整视为支持请求值。
 
 ## 资源与句柄表
 
-所有对象保存在 `ResourceTable<OpenGLResource>`（`RawValue = (generation << 32) | (slot + 1)`）：
+带 `ResourceId` 的对象保存在 `ResourceTable<OpenGLResource>`（`RawValue = (generation << 32) | (slot + 1)`）。屏幕目标由设备单独持有，不进入资源表。
 
 - `TextureCreate`：初始数据仅上传 level `0`，默认 `LINEAR` + `CLAMP_TO_EDGE`；`cube` 按面、`2DArray` 按 layer 更新。
 - `VertexArrayCreate`：`Vertex` 属性取自 `vertexBuffers[0]`，`Instance` 取自 `vertexBuffers[1]` 并设置 `VertexAttribDivisor(location, 1)`。索引缓冲不在 VAO 中保存，绘制时绑定 `ELEMENT_ARRAY_BUFFER`。
@@ -43,6 +47,8 @@ Uniform 映射规则：
 3. **mipmap 防护**：纹理仅含 1 级 mipmap 而采样器包含 mipmap 阶段时，自动切换为内部缓存的无 mipmap 采样器，避免纹理不完整。
 
 ## 坐标、深度、帧缓冲与读回
+
+DrawList 持有目标帧缓冲。`OpenGLFramebufferResource.TopRowFirst` 指明 GL 第 0 行是否为图像顶行，决定视口、裁剪、顶点变换、正面绕序与读回方向。`_boundFramebuffer` 只跟踪原生绑定。
 
 - 屏幕目标将视口与裁剪的 Y 翻转为 `framebufferHeight - (y + height)`；离屏目标在顶点着色器中反射裁剪空间 Y 并同步翻转正面绕序，使离屏纹理与上传纹理保持相同的顶行语义（`v = 0` 为顶行）。
 - 构建期生成的顶点着色器将 `[0, 1]` NDC 深度重映射至 GL 原生 `[-1, 1]`（`z' = 2z - w`）。自定义 `gl_ClipDistance` 不在重映射范围内。

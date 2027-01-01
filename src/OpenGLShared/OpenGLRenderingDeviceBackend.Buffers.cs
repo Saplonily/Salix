@@ -1,12 +1,6 @@
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.RegularExpressions;
-using Silk.NET.OpenGL;
-using GLUniformType = Silk.NET.OpenGL.UniformType;
+namespace Salix.Graphics.OpenGL;
 
-namespace Salix.Graphics.OpenGL33;
-
-internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRenderingDeviceBackend, IDisposable
+internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
     public ResourceId VertexBufferCreate(uint sizeInBytes, ReadOnlySpan<byte> data, bool isDynamic)
         => CreateBuffer(BufferTargetARB.ArrayBuffer, sizeInBytes, data, isDynamic, IndexBufferFormat.UInt32);
@@ -112,5 +106,4 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
             IndexFormat = indexFormat
         });
     }
-
 }

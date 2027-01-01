@@ -1,4 +1,4 @@
-using Silk.NET.OpenGL;
+using Salix.Graphics.OpenGL;
 
 namespace Salix.Graphics.OpenGL33;
 
@@ -10,7 +10,7 @@ public sealed class OpenGL33GraphicsBackend : IGraphicsBackend
 {
     private IOpenGLPlatformContext? _context;
     private GL? _gl;
-    private OpenGL33RenderingDeviceBackend? _device;
+    private OpenGLRenderingDeviceBackend? _device;
     private int _swapInterval = int.MinValue;
 
     public string Name => "OpenGL33";
@@ -42,7 +42,7 @@ public sealed class OpenGL33GraphicsBackend : IGraphicsBackend
             return address == 0 && name is "glBlendFuncSeparatei" or "glBlendEquationSeparatei"
                 ? context.GetProcedureAddress(name + "ARB") : address;
         });
-        _device = new OpenGL33RenderingDeviceBackend(_gl, options, window.ClientWidth, window.ClientHeight);
+        _device = new OpenGLRenderingDeviceBackend(_gl, options, window.ClientWidth, window.ClientHeight);
         _swapInterval = int.MinValue;
         ApplySwapInterval(options.VerticalSync);
 

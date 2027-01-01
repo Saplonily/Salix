@@ -13,10 +13,46 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ContextFeatureMissing" xml:space="preserve">
-    <value>The platform window does not provide IOpenGLPlatformContext, so the OpenGL 3.3 backend cannot create a context.</value>
+    <value>The platform window does not provide {0}, so the {1} backend cannot create a context.</value>
   </data>
   <data name="ContextCreationFailed" xml:space="preserve">
-    <value>Failed to create an OpenGL 3.3 Core Profile context.</value>
+    <value>Failed to create an {0} context.</value>
+  </data>
+  <data name="ContextVersionUnsupported" xml:space="preserve">
+    <value>OpenGL ES 3.0 or later is required. The context reports {0}.</value>
+  </data>
+  <data name="SurfaceEncodingMismatch" xml:space="preserve">
+    <value>The OpenGL ES backbuffer requires {0} color encoding, but the window surface reports {1}.</value>
+  </data>
+  <data name="SurfaceMultisampled" xml:space="preserve">
+    <value>The OpenGL ES window surface must be single-sampled.</value>
+  </data>
+  <data name="TextureUnsupported" xml:space="preserve">
+    <value>The OpenGL ES device does not support this texture description: {0}.</value>
+  </data>
+  <data name="TextureDataIncomplete" xml:space="preserve">
+    <value>The texture upload requires {0} bytes, but only {1} were supplied.</value>
+  </data>
+  <data name="FloatBlendUnsupported" xml:space="preserve">
+    <value>Blending on 32-bit floating-point color attachments requires EXT_float_blend.</value>
+  </data>
+  <data name="LinearFilterUnsupported" xml:space="preserve">
+    <value>The device cannot filter {0} textures linearly.</value>
+  </data>
+  <data name="NativeOperationFailed" xml:space="preserve">
+    <value>{0} failed with OpenGL ES error {1}.</value>
+  </data>
+  <data name="WireframeUnsupported" xml:space="preserve">
+    <value>The device does not support wireframe rasterization.</value>
+  </data>
+  <data name="DepthClampUnsupported" xml:space="preserve">
+    <value>The device does not support depth clamping.</value>
+  </data>
+  <data name="ClampToBorderUnsupported" xml:space="preserve">
+    <value>The device does not support clamp-to-border sampling.</value>
+  </data>
+  <data name="AnisotropyUnsupported" xml:space="preserve">
+    <value>The requested anisotropy {0} exceeds the device maximum of {1}.</value>
   </data>
   <data name="InstanceBufferRequired" xml:space="preserve">
     <value>Instance attributes in the vertex format require a second vertex buffer (index 1).</value>
@@ -67,7 +103,7 @@
     <value>An indexed draw requires a bound index array.</value>
   </data>
   <data name="UnsupportedDataFormat" xml:space="preserve">
-    <value>The OpenGL 3.3 backend does not support the data format {0}.</value>
+    <value>The {0} backend does not support the data format {1}.</value>
   </data>
   <data name="UnsupportedTextureType" xml:space="preserve">
     <value>Unsupported texture type {0}.</value>

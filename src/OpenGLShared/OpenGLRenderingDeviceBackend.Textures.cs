@@ -1,13 +1,14 @@
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Text.RegularExpressions;
-using Silk.NET.OpenGL;
-using GLUniformType = Silk.NET.OpenGL.UniformType;
+namespace Salix.Graphics.OpenGL;
 
-namespace Salix.Graphics.OpenGL33;
-
-internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRenderingDeviceBackend, IDisposable
+internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
+    private int _maximumSamples = -1;
+
+    partial void ValidateTexture(in TextureFormat format);
+    static partial void PrepareUpload(ref OpenGLFormatDescription description, ref ReadOnlySpan<byte> data,
+        int width, int height, int slices, bool allowEmpty);
+    partial void CheckTextureAllocation(uint handle);
+
     public ResourceId TextureCreate(in TextureFormat format, ReadOnlySpan<byte> initialData)
     {
         int sampleCount = OpenGLConversions.GetSampleCount(format.Samples);
@@ -25,6 +26,10 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
         {
             throw new SalixBackendException(SR.CubeInitialDataIncomplete);
         }
+
+        ValidateTexture(format);
+        PrepareUpload(ref description, ref initialData, format.Width, format.Height,
+            format.Type == TextureType.TextureCube ? 6 : Math.Max(format.ArrayLayers, format.Depth), allowEmpty: true);
 
         var handle = 0u;
         _gl.GenTextures(1, &handle);
@@ -110,16 +115,13 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
         // Limit mipmap completeness and sampling to the levels actually allocated for this texture.
         _gl.TexParameter(target, TextureParameterName.TextureMaxLevel, levelCount - 1);
 
-        int minFilterDefault = (int)TextureMinFilter.Linear;
-        int magFilterDefault = (int)TextureMagFilter.Linear;
-        int clampToEdgeWrap = (int)TextureWrapMode.ClampToEdge;
+        _gl.TexParameter(target, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
+        _gl.TexParameter(target, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
+        _gl.TexParameter(target, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
+        _gl.TexParameter(target, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+        _gl.TexParameter(target, TextureParameterName.TextureWrapR, (int)TextureWrapMode.ClampToEdge);
 
-        _gl.TexParameterI(target, TextureParameterName.TextureMinFilter, in minFilterDefault);
-        _gl.TexParameterI(target, TextureParameterName.TextureMagFilter, in magFilterDefault);
-        _gl.TexParameterI(target, TextureParameterName.TextureWrapS, in clampToEdgeWrap);
-        _gl.TexParameterI(target, TextureParameterName.TextureWrapT, in clampToEdgeWrap);
-        _gl.TexParameterI(target, TextureParameterName.TextureWrapR, in clampToEdgeWrap);
-
+        CheckTextureAllocation(handle);
         return _resources.Add(new OpenGLTextureResource { Handle = handle, Format = format, Target = target });
     }
 
@@ -136,6 +138,8 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
         int level = (int)mipmap;
         int width = Math.Max(1, resource.Format.Width >> level);
         int height = Math.Max(1, resource.Format.Height >> level);
+        int depth = Math.Max(1, resource.Format.Depth >> level);
+        PrepareUpload(ref description, ref data, width, height, depth, allowEmpty: false);
 
         _gl.BindTexture(resource.Target, resource.Handle);
         _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
@@ -187,7 +191,6 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
 
             case TextureType.Texture3D:
             {
-                int depth = Math.Max(1, resource.Format.Depth >> level);
                 _gl.TexSubImage3D(
                     (GLEnum)resource.Target,
                     level,
@@ -233,40 +236,16 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
             throw new SalixBackendException(SR.MultisampleSampleCountUnsupported(sampleCount, maximumSamples));
         }
 
-        OpenGLFormatDescription description = OpenGLConversions.GetFormat(format.Format);
-        var handle = 0u;
-
-        _gl.GenTextures(1, &handle);
-        _gl.BindTexture(TextureTarget.Texture2DMultisample, handle);
-        _gl.TexImage2DMultisample(
-            TextureTarget.Texture2DMultisample,
-            (uint)sampleCount,
-            description.InternalFormat,
-            (uint)format.Width,
-            (uint)format.Height,
-            true);
-
-        _gl.GetTexLevelParameter(
-            TextureTarget.Texture2DMultisample,
-            0,
-            GLEnum.TextureSamples,
-            out int actualSamples);
-
-        if (actualSamples != sampleCount)
-        {
-            var failedHandle = handle;
-            _gl.BindTexture(TextureTarget.Texture2DMultisample, 0);
-            _gl.DeleteTextures(1, &failedHandle);
-
-            throw new SalixBackendException(SR.MultisampleSampleCountUnavailable(sampleCount, actualSamples));
-        }
-
-        return _resources.Add(new OpenGLTextureResource
-        {
-            Handle = handle,
-            Format = format,
-            Target = TextureTarget.Texture2DMultisample
-        });
+        return AllocateMultisampleTexture(format, sampleCount);
     }
 
+    private int GetMaximumSamples()
+    {
+        if (_maximumSamples < 0)
+        {
+            _maximumSamples = _gl.GetInteger(GLEnum.MaxSamples);
+        }
+
+        return _maximumSamples;
+    }
 }
