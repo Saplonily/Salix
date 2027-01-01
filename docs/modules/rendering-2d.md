@@ -49,12 +49,14 @@ canvas.RectangleOutline(panel, accent, thickness: 2);
 canvas.Line(new(32, 48.5f), new(168, 48.5f), accent);
 canvas.Triangle(new(36, 60), new(56, 72), new(36, 84), accent);
 canvas.Quad(new(80, 60), new(112, 60), new(104, 84), new(72, 84), accent);
+canvas.Circle(new(240, 60), 24, accent);
+canvas.Ring(new(240, 60), 32, 3, accent, progress: 0.75f);
 ```
 
 - `Rectangle` 支持负宽高（向反方向延伸）。`RectangleOutline` 向内描边，半透明四角不叠色；线宽达到短边一半时填满矩形。
 - `Line` 以线段为中心向两侧展开，端面垂直于线段且不超出端点；线宽 `thickness` 默认 `1`，随 Canvas 变换缩放。
-- `Triangle` 与 `Quad` 为实心填充，顺逆时针均可；`Quad` 须沿凸四边形边界依次提供四个顶点，凹形或自交会抛出 `ArgumentException`。
-- 零长度线段、零线宽及零面积图形跳过绘制；负数或非有限线宽抛出 `ArgumentOutOfRangeException`。
+- `Triangle`、`Quad` 与 `Circle` 为实心填充，顺逆时针均可；`Quad` 须沿凸四边形边界依次提供四个顶点，凹形或自交会抛出 `ArgumentException`。`Circle` 与 `Ring` 的圆心和半径使用局部坐标；`Ring` 接受单一半径或椭圆半径，环形进度从顶部顺时针绘制，范围为 `[0, 1]`。
+- 零长度线段、零线宽、零半径及零面积图形跳过绘制；负数或非有限线宽、半径，以及无效进度抛出 `ArgumentOutOfRangeException`。
 
 自定义着色器绘制纯色图形时收到内置白色主纹理和固定 `(0.5, 0.5)` UV；需要随位置变化的 UV 时请使用 `Sprite`。
 
@@ -261,4 +263,4 @@ screen.WithMaterial(haze, parameters).Sprite(target.Color, Vector2.Zero);
 
 同一 Pass 内绘制严格按提交顺序执行，仅合批连续且纹理、材质、参数快照与裁剪均兼容的绘制，`A -> B -> A` 不会重排。纯色图形之间可以合批；在图集精灵间插入纯色图形会切换至内置白纹理并打断合批。
 
-`Salix.Rendering` 当前不包含圆形、自定义 Mesh、UI 控件与布局系统。
+`Salix.Rendering` 当前不包含自定义 Mesh、UI 控件与布局系统。

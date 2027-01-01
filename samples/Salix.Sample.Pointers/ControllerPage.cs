@@ -68,34 +68,34 @@ internal sealed class ControllerPage : LabPage
         if (_pulse.IsRunning)
         {
             float t = _pulse.Progress;
-            Ring(canvas.Translated(_pulseOrigin), 26 + (78 + 174 * _power) * t, 7 - 5 * t, Palette[2] with { W = 1 - t });
+            canvas.Ring(_pulseOrigin, 26 + (78 + 174 * _power) * t, 7 - 5 * t, Palette[2] with { W = 1 - t });
         }
         float jump = _jump.IsRunning ? float.SinPi(_jump.Progress) : 0;
         canvas.Translated(p + new Vector2(0, 24)).Scaled(new Vector2(1, 0.28f)).Rectangle(new(-24, -10), new(48, 20), Rule);
         Canvas2D bot = canvas.Translated(p - new Vector2(0, 44 * jump)).Rotated(_movement.X * 0.18f).Scaled(1 + 0.22f * jump);
-        Ring(bot, 32 + _charge * 28, 4, Palette[2] with { W = _charge });
+        bot.Ring(Vector2.Zero, 32 + _charge * 28, 4, Palette[2] with { W = _charge });
         bot.Rectangle(new(-22, -18), new(44, 36), Palette[2]);
         bot.Rectangle(new(-17, -12), new(34, 21), Panel);
         bot.Rectangle(new(-10, -7), new(5, 10), Vector4.One);
         bot.Rectangle(new(5, -7), new(5, 10), Vector4.One);
         bot.Line(new(0, -16), new(0, -26), Palette[2], 3);
-        Ring(bot.Translated(0, -27), 4, 4, Palette[0]);
+        bot.Ring(new(0, -27), 4, 4, Palette[0]);
 
         Canvas2D stick = canvas.Translated(_controls.IsOccupied(Control.Stick) ? _base : new Vector2(96, size.Y - 136));
-        Ring(stick, 74, 74, Palette[0] with { W = 0.08f });
-        Ring(stick, 74, 2, Palette[0]);
-        Ring(stick.Translated(_movement * Travel), 21, 21, Palette[0]);
+        stick.Ring(Vector2.Zero, 74, 74, Palette[0] with { W = 0.08f });
+        stick.Ring(Vector2.Zero, 74, 2, Palette[0]);
+        stick.Ring(_movement * Travel, 21, 21, Palette[0]);
         Button(A(size), 47, "A", Palette[2], _controls.IsOccupied(Control.Action));
         Button(B(size), 38, "B", Palette[1], _jump.IsRunning);
-        Ring(canvas.Translated(A(size)), 54, 5, Palette[2], _charge);
+        canvas.Ring(A(size), 54, 5, Palette[2], _charge);
         art.Label(canvas, $"Stick   {_movement.X:F2} / {_movement.Y:F2}       Charge   {_charge:P0}", size.X / 2, 12, 22, Palette[2], size.X - 32, true);
         art.Hint(canvas, size, "Left pad or WASD: move    /    Hold A: pulse    /    B: hop");
 
         void Button(Vector2 point, float radius, string letter, Vector4 color, bool down)
         {
             Canvas2D button = canvas.Translated(point).Scaled(down ? 0.92f : 1);
-            Ring(button, radius, radius, color with { W = down ? 0.4f : 0.12f });
-            Ring(button, radius, 3, color);
+            button.Ring(Vector2.Zero, radius, radius, color with { W = down ? 0.4f : 0.12f });
+            button.Ring(Vector2.Zero, radius, 3, color);
             art.Label(button, letter, 0, -18, 36, color, centered: true);
         }
     }

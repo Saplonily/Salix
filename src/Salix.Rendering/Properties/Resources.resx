@@ -30,6 +30,8 @@
   <data name="TransformInvalid" xml:space="preserve"><value>All components of the resulting canvas transform must be finite.</value></data>
   <data name="OpacityInvalid" xml:space="preserve"><value>Opacity must be finite and between zero and one.</value></data>
   <data name="ThicknessInvalid" xml:space="preserve"><value>Thickness must be finite and non-negative.</value></data>
+  <data name="ProgressInvalid" xml:space="preserve"><value>Progress must be finite and between zero and one.</value></data>
+  <data name="RadiusInvalid" xml:space="preserve"><value>Radius must be finite and non-negative.</value></data>
   <data name="QuadNotConvex" xml:space="preserve"><value>Quad vertices must follow the boundary of a convex quadrilateral in either winding order.</value></data>
   <data name="ClipMustRemainAxisAligned" xml:space="preserve"><value>The transformed clip rectangle must remain axis-aligned.</value></data>
   <data name="FrameAlreadyActive" xml:space="preserve"><value>A render frame is already active.</value></data>

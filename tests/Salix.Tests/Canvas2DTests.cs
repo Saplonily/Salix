@@ -205,8 +205,34 @@ public sealed class Canvas2DTests
             Assert.ThrowsExactly<ArgumentException>(() => canvas.Quad(new(0, 0), new(5, 5), new(0, 5), new(5, 0), Vector4.One));
             Assert.ThrowsExactly<ArgumentException>(() => canvas.Quad(new(0, 0), new(5, 0), new(1, 1), new(0, 5), Vector4.One));
         }
+
         Assert.IsNull(backend.LastIndexedDraw);
         Assert.ThrowsExactly<ObjectDisposedException>(() => canvas.Rectangle(default, Vector4.One));
+    }
+
+    [TestMethod]
+    public void CircleAndRing_DrawInOrderAndRejectInvalidDimensionsOrProgress()
+    {
+        FakeRenderingDeviceBackend backend = new();
+        using Renderer2D renderer = new(new RenderingDevice(backend));
+        using RenderFrame frame = renderer.BeginFrame(32, 32);
+        using (RenderPass pass = frame.BeginPass(frame.Output, ClearColor.Transparent))
+        {
+            Canvas2D canvas = pass.CreateCanvas();
+            canvas.Circle(new(8, 8), 4, Vector4.One);
+            canvas.Ring(new(16, 16), 8, 2, Vector4.One, 0.5f);
+            canvas.Ring(new(16, 16), new Vector2(8, 4), 2, Vector4.One);
+            canvas.Circle(Vector2.Zero, 0, Vector4.One);
+            canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, 0);
+
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Circle(Vector2.Zero, -1, Vector4.One));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, -1, Vector4.One));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, float.NaN));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, 1.1f));
+        }
+
+        Assert.AreEqual(1, backend.DrawListCalls.Count(call => call == "DrawIndexed"));
+        Assert.AreEqual(120u * 6u, backend.LastIndexedDraw!.Value.IndexCount);
     }
 
     [TestMethod]

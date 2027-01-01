@@ -80,7 +80,7 @@ internal sealed class PlaygroundCard : Entity2D, IGrabTarget
         card.Rectangle(new(-63, -38), new(45, 6), color);
         _art.Label(card, Name, -64, -22, 27, Vector4.One, 95);
         _art.Label(card, Locked ? "LOCKED" : _finger is null ? "READY" : "DRAG", -63, 17, 16, color);
-        Ring(card.Translated(44, 16), 20, 5, color);
-        Ring(card.Translated(44, 16), 9, 9, color);
+        card.Ring(new(44, 16), 20, 5, color);
+        card.Ring(new(44, 16), 9, 9, color);
     }
 }

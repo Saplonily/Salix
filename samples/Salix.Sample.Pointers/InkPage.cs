@@ -104,7 +104,7 @@ internal sealed class InkPage : LabPage
             float width = overlay ? 1.5f : line.Width;
             Vector4 color = line.Erase ? Panel : overlay ? Vector4.One : line.Color;
             if (line.To == line.From)
-                Ring(pad.Translated(line.To), width / 2, width / 2, color);
+                pad.Circle(line.To, width / 2, color);
             else
             {
                 Vector2 cap = Vector2.Normalize(line.To - line.From) * (width * 0.25f);

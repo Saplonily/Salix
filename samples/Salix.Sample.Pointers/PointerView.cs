@@ -67,7 +67,7 @@ internal sealed class PointerView : LabPage
                 pulse.Line(new(-r, -r), new(r, r), Coral, 4);
                 pulse.Line(new(-r, r), new(r, -r), Coral, 4);
             }
-            else Ring(pulse, 20 + 48 * t, 3, Color(contact));
+            else pulse.Ring(Vector2.Zero, 20 + 48 * t, 3, Color(contact));
         }
         foreach (PointerContact contact in _active)
         {

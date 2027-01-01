@@ -13,7 +13,7 @@
 
 - 每批上限 `2048` 个四边形，复用静态 `UInt16` 索引（`0, 1, 2, 0, 2, 3` 重复）。绘制时仅上传本批实际使用的顶点区间，并以 `DrawListDrawIndexed` 提交有效索引数。
 - 纹理、材质、参数快照或裁剪变化、批次满或 Pass 结束时立即提交，不对 `A → B → A` 重排。提交前脱离待绘制状态，防止失败后向下一 Pass 重放。
-- 纯色图形（`Canvas2D.Shapes`）复用 1×1 白纹理与 `QuadGeometry` 顶点变换；`Triangle` 重复末点使第二个三角形退化，`RectangleOutline` 连接内外框四角避免半透明接缝叠色。
+- 纯色图形（`Canvas2D.Shapes`）复用 1×1 白纹理与 `QuadGeometry` 顶点变换；`Triangle` 和圆形细分片使用退化四边形表示三角形，`RectangleOutline` 连接内外框四角避免半透明接缝叠色。
 - `CanvasShader` 拥有 `ShaderProgram` 和构建期反射得到的 `CanvasParameterLayout`。`CanvasMaterial` 借用着色器，保存不可变的采样与混合状态。`CanvasShader.CreateParameters()` 按同一布局创建独立的 `CanvasParameters`，按字段偏移存放数值，按槽位存放借用的纹理引用。
 - `WithMaterial(material, parameters)` 要求材质和参数使用同一个着色器实例，在派生时将数值与纹理引用复制到 `MaterialSnapshots`。同一 Pass 内未修改的参数集复用同一快照，每个带数值参数的程序复用一个常量缓冲，提交时上传快照。
 

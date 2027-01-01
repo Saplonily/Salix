@@ -108,13 +108,6 @@ internal sealed class RainView
         float x = (voice.Pan + 1) * RainApplication.Width / 2;
         tint.W *= 1 - progress;
         Vector2 radius = new(10 + 80 * progress, 2 + 12 * progress);
-        Vector2 previous = new(x + radius.X, y);
-        for (int i = 1; i <= 32; i++)
-        {
-            var (sin, cos) = MathF.SinCos(i * MathF.Tau / 32);
-            Vector2 point = new(x + cos * radius.X, y + sin * radius.Y);
-            canvas.Line(previous, point, tint, 2);
-            previous = point;
-        }
+        canvas.Ring(new(x, y), radius, 2, tint);
     }
 }

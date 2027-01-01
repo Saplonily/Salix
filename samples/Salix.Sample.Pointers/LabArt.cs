@@ -48,21 +48,9 @@ internal sealed class LabArt
 
     public static void Marker(Canvas2D canvas, float radius, Vector4 color)
     {
-        Ring(canvas, radius + 5, 10, color with { W = 0.12f });
-        Ring(canvas, radius, 2.5f, color);
-        Ring(canvas, 6, 6, color);
+        canvas.Ring(Vector2.Zero, radius + 5, 10, color with { W = 0.12f });
+        canvas.Ring(Vector2.Zero, radius, 2.5f, color);
+        canvas.Ring(Vector2.Zero, 6, 6, color);
     }
 
-    public static void Ring(Canvas2D canvas, float radius, float thickness, Vector4 color, float progress = 1)
-    {
-        int steps = (int)MathF.Ceiling(48 * progress);
-        Vector2 previous = -Vector2.UnitY;
-        for (int i = 1; i <= steps; i++)
-        {
-            var (x, y) = MathF.SinCos(i * MathF.Tau * progress / steps);
-            Vector2 next = new(x, -y);
-            canvas.Quad(previous * radius, next * radius, next * (radius - thickness), previous * (radius - thickness), color);
-            previous = next;
-        }
-    }
 }

@@ -92,7 +92,7 @@ internal sealed class TimelinePage : LabPage
                 canvas.Line(new(end - 6, y - 6), new(end + 6, y + 6), color, 3);
                 canvas.Line(new(end - 6, y + 6), new(end + 6, y - 6), color, 3);
             }
-            else Ring(canvas.Translated(end, y), 7, row.Active ? 7 : 2, color);
+            else canvas.Ring(new(end, y), 7, row.Active ? 7 : 2, color);
         }
         art.Hint(canvas, size, "Ticks: updates    /    Tall ticks: samples    /    X: cancel");
 
