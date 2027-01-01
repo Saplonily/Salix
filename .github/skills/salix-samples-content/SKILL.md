@@ -23,7 +23,9 @@ Use `salix-ec` and `salix-collision2d` for framework contracts. Keep gameplay st
 
 ## Backend and runtime selection
 
-Samples reference `Salix.Desktop` and use `SalixDesktop.CreateBuilder()` for regular, trimmed, and Native AOT builds. Windows defaults to Win32 with DirectX11 and supports `SALIX_GRAPHICS=OpenGL33`; Linux uses OpenGL33. `SALIX_HEADLESS=1` takes priority over `SALIX_GRAPHICS` and selects both Dummy backends. Keep each sample's publish output in its own directory to avoid content collisions.
+Desktop samples reference `Salix.Desktop` and use `SalixDesktop.CreateBuilder()` for regular, trimmed, and Native AOT builds. Windows defaults to Win32 with DirectX11 and supports `SALIX_GRAPHICS=OpenGL33`; Linux uses OpenGL33. `SALIX_HEADLESS=1` takes priority over `SALIX_GRAPHICS` and selects both Dummy backends. Keep each sample's publish output in its own directory to avoid content collisions.
+
+`samples/Salix.Sample.HelloQuad.Android/` links the desktop sample's game class, not its entry point or desktop dependencies. It uses `SalixActivity` and builds independently of `Salix.slnx`. See `docs/guide/android.md` and use `dotnet-android`.
 
 `SALIX_SAMPLE_FRAMES` is a sample convention, not a framework setting. `SALIX_SCREENSHOT_FRAME` and `SALIX_SCREENSHOT_PATH` are used by Flappy Bird's screenshot path. Check the owning entry point, game, or scene before assuming a sample supports an environment variable.
 

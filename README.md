@@ -12,9 +12,10 @@
 | --- | --- | --- | --- |
 | Windows | `Salix.Platform.Win32` | `DirectX11`（默认）、`OpenGL33` | Win32 + WGL / Direct3D 11 |
 | Linux | `Salix.Platform.Linux` | `OpenGL33` | X11 + GLX |
+| Android 7.0+ | `Salix.Platform.Android` | `OpenGLES30` | [Android 宿主](docs/guide/android.md) + SurfaceView / EGL，物理键盘输入 |
 | 无头模式 | `Salix.Platform.Dummy` | `Dummy` | 通过 `SALIX_HEADLESS=1` 启用，用于无窗口运行与测试 |
 
-自定义宿主可通过 `IOpenGLESPlatformContext` 接入 [OpenGL ES 3.0 图形后端](docs/modules/backends.md#opengl-es-30)。该后端不包含 Android 窗口与应用生命周期管理。
+Android 示例单独使用 .NET 11 SDK 和 Android 工作负载，不参与桌面解决方案构建。见 [HelloQuad 的 Android 入口](samples/Salix.Sample.HelloQuad.Android/MainActivity.cs)。
 
 音频由可选的 `Salix.Audio.MiniAudio`（miniaudio）和 `Salix.Audio.Dummy` 提供。
 
@@ -26,7 +27,7 @@
 
 ## 构建与运行
 
-仓库使用 .NET 10 SDK，构建产物统一输出到 `artifacts/`。
+桌面解决方案使用 .NET 10 SDK，构建产物统一输出到 `artifacts/`。
 
 ```powershell
 dotnet build Salix.slnx

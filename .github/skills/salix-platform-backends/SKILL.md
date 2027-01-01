@@ -1,6 +1,6 @@
 ---
 name: salix-platform-backends
-description: Use for changes to Salix.Platform.Win32, Salix.Platform.Linux, or Salix.Platform.Dummy, and their interaction with portable platform contracts in src/Salix/Backends.
+description: Use for changes to Salix.Platform.Win32, Salix.Platform.Linux, Salix.Platform.Android, Salix.Android or Salix.Platform.Dummy, and their interaction with portable platform contracts in src/Salix/Backends.
 ---
 
 # Salix platform backends
@@ -9,6 +9,7 @@ description: Use for changes to Salix.Platform.Win32, Salix.Platform.Linux, or S
 
 - `Salix.Platform.Win32` implements Win32 windows, message translation, DPI handling, WGL context creation, cursor capture, and native window handles. Native calls use source-generated `LibraryImport` declarations.
 - `Salix.Platform.Linux` implements X11 windows, event translation, GLX context creation, cursor capture, and Linux display behavior.
+- `Salix.Platform.Android` provides the Surface window, keyboard queue and `IOpenGLESPlatformContext`. `Salix.Android` owns the UI bridge, game thread and frame scheduling. Use `dotnet-android` and read `docs/arch/platform-android.md`. Only the UI thread may wait for the game thread, never the reverse. Keep EGL current for unloading after surface loss. Rebind and report even same-size replacement; only confirmed EGL context loss restarts the session.
 - `Salix.Platform.Dummy` implements a virtual window and deterministic no-native-event path for headless host tests.
 
 Each platform project references only `Salix`. Graphics projects must not reference a concrete platform project. Graphics-specific context access is a feature query on `IPlatformWindow`; OpenGL uses `IOpenGLPlatformContext`, while DirectX 11 consumes the portable `NativeWindowHandle` without importing Win32 implementation types.

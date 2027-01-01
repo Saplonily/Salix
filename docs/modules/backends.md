@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Win32 平台 | `Salix.Platform.Win32` | DPI 感知窗口、非阻塞消息泵、WGL 上下文 |
 | Linux 平台 | `Salix.Platform.Linux` | X11 窗口、事件泵、GLX 上下文 |
+| Android 平台 | `Salix.Platform.Android` | [Android 宿主](../guide/android.md) 的 Surface 窗口、物理键盘和 EGL 上下文 |
 | DirectX 11 图形 | `Salix.Graphics.DirectX11` | 仅 Windows；Flip Discard 双缓冲交换链 |
 | OpenGL 3.3 图形 | `Salix.Graphics.OpenGL33` | Core Profile；Windows 使用 WGL，Linux 使用 GLX |
 | OpenGL ES 3.0 图形 | `Salix.Graphics.OpenGLES30` | 需由宿主窗口提供 `IOpenGLESPlatformContext`，不参与桌面自动选择 |
@@ -73,11 +74,12 @@ using SalixApplication application = SalixApplicationBuilder.Create()
 | --- | --- |
 | Win32 | 覆盖窗口所在显示器，退出后恢复原有窗口样式、位置和尺寸；最小化时不接受模式切换 |
 | Linux / X11 | 需要窗口管理器声明 EWMH 全屏支持。显示前的请求是首次映射偏好，显示后由窗口管理器异步处理并负责恢复布局 |
+| Android | 由 Activity 布局控制，不支持通过 `TrySetMode` 切换 |
 | Dummy | 模拟两种模式，保持虚拟客户区大小；窗口化尺寸请求在下一次事件泵通知宿主 |
 
 ## 平台约束
 
-- **单窗口、单线程**：当前契约限定单进程单窗口、单图形设备，所有 `RenderingDevice` 调用在主循环线程执行。
+- **单窗口、单线程**：每个会话管理一个窗口和一个图形设备，所有 `RenderingDevice` 调用在游戏循环线程执行。Android 的 UI 线程不直接调用图形 API。
 - **Linux**：依赖 `libx11-6` 与 `libgl1`；当前不支持原生 Wayland、EGL、IME、剪贴板、光标形状和拖放，`DpiScale` 固定为 `1.0`。
 - **Windows**：暂未处理 `WM_DPICHANGED`，不含 IME 和剪贴板。
 - 平台特定能力通过 `IPlatformWindow.GetFeature<TFeature>()` 扩展，图形后端不直接引用平台程序集。

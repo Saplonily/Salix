@@ -1,6 +1,6 @@
 # 示例导览
 
-仓库提供十个可执行示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。
+仓库提供十个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad 另有独立 Android 入口。
 
 | 示例 | 主要演示 | 资源方式 |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 | [Salix.Sample.2048](../samples/Salix.Sample.2048/PuzzleGame.cs) | 不依赖 EC 的状态机、规则与表现分离、逻辑坐标命中 | 图集和多字号字体，嵌入程序集 |
 | [Salix.Sample.CraftGame](../samples/Salix.Sample.CraftGame/CraftGame.cs) | 低层图形 API 绘制 3D 天空与方块世界，叠加 `Canvas2D` HUD | 程序生成贴图，字体和着色器嵌入程序集 |
 
-所有示例均通过 `SalixDesktop.CreateBuilder()` 启动，支持 `SALIX_GRAPHICS`、`SALIX_HEADLESS=1` 和 `SALIX_SAMPLE_FRAMES`。FlappyBird、Skytrail 和 2048 默认打包为图集，可通过 `-p:SalixAssetProfile=dev` 切换为散图输出。
+桌面示例均通过 `SalixDesktop.CreateBuilder()` 启动，支持 `SALIX_GRAPHICS`、`SALIX_HEADLESS=1` 和 `SALIX_SAMPLE_FRAMES`。FlappyBird、Skytrail 和 2048 默认打包为图集，可通过 `-p:SalixAssetProfile=dev` 切换为散图输出。
 
 ## HelloQuad
 
@@ -24,6 +24,8 @@ dotnet run --project samples\Salix.Sample.HelloQuad
 ```
 
 `OnLoad` 上传一张 8×8 sRGB 棋盘格纹理并创建 `Renderer2D`；`OnRender` 使用 `ViewportLayout.Fit` 将 1280×720 设计空间等比居中，在 `Canvas2D` 上绘制旋转四边形（负高度翻转纹理）。按 `F11` 请求切换窗口化与无边框全屏（需要平台支持），`V` 在垂直同步和 120 FPS 软件限帧之间切换，`Esc` 退出。
+
+[Android 入口](../samples/Salix.Sample.HelloQuad.Android/MainActivity.cs) 通过 `SalixActivity` 运行同一份游戏代码，支持物理键盘 `V` 和 `Esc`，不接管系统返回键。见 [Android 宿主](guide/android.md#运行-helloquad)。
 
 ## Gameplay · Motion Lab
 

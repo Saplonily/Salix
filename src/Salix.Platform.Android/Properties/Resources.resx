@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="InitializeRequired" xml:space="preserve"><value>Initialize the Android platform before creating its window.</value></data>
+  <data name="SingleWindowOnly" xml:space="preserve"><value>The Android platform supports a single window.</value></data>
+  <data name="WindowRequired" xml:space="preserve"><value>Create the Android window before updating its surface.</value></data>
+  <data name="EglFailed" xml:space="preserve"><value>{0} failed with EGL error 0x{1:X4}.</value></data>
+  <data name="NoConfig" xml:space="preserve"><value>No single-sample RGBA8 OpenGL ES 3 window configuration offers {0} depth and {1} stencil bits.</value></data>
+  <data name="SrgbUnavailable" xml:space="preserve"><value>The requested sRGB window surface requires EGL 1.5 or EGL_KHR_gl_colorspace.</value></data>
+</root>

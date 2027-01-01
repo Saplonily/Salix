@@ -15,6 +15,9 @@
     <ProjectReference Include="..\..\src\Salix.EC\Salix.EC.csproj" />
     <ProjectReference Include="..\..\src\Salix.EC.2D\Salix.EC.2D.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Salix.Android\AndroidGameSession.cs" Link="AndroidGameSession.cs" />
+  </ItemGroup>
   <PropertyGroup>
     <SalixAssetProject>..\Shared\Shaders\assets.salix.json</SalixAssetProject>
     <SalixEmbedAssets>true</SalixEmbedAssets>

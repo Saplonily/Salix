@@ -10,6 +10,7 @@
 | [核心库 `Salix`](core.md) | 宿主帧循环、输入双窗口、`RenderingDevice` 门面、共享顶点布局、SR 异常文本 |
 | [平台后端：Win32](platform-win32.md) | 窗口、非阻塞消息泵、DPI、WGL 上下文与已知约束 |
 | [平台后端：Linux](platform-linux.md) | X11 窗口、事件泵、GLX 上下文与限制 |
+| [Android 平台与宿主](platform-android.md) | Surface 生命周期、EGL、物理键盘、游戏线程和显示节拍 |
 | [图形后端：OpenGL 3.3](graphics-opengl33.md) | Silk.NET 绑定、VAO、Uniform 映射、深度与 Y 翻转、帧缓冲 |
 | [图形后端：OpenGL ES 3.0](graphics-opengles30.md) | 平台上下文、表面编码、可选能力与多采样 renderbuffer |
 | [图形后端：DirectX 11](graphics-directx11.md) | 设备与交换链、COM 所有权、输入布局、Uniform 槽位、回读 |
@@ -24,7 +25,7 @@
 
 ## 仓库约定
 
-- 目标框架：`net10.0`，启用 `Nullable`、`ImplicitUsings`、`AllowUnsafeBlocks` 和 `UseArtifactsOutput=true`。
+- 目标框架默认 `net10.0`，Android 平台、宿主和应用使用 `net11.0-android`。启用 `Nullable`、`ImplicitUsings`、`AllowUnsafeBlocks` 和 `UseArtifactsOutput=true`。
 - 测试框架：MSTest + Microsoft.Testing.Platform（根目录 `global.json` 配置）。
 - 原生绑定版本：Silk.NET OpenGL / OpenGLES / Direct3D11 / DXGI / Direct3D.Compilers / SPIRV.Cross `2.23.0`；`StbImageSharp` `2.30.16`；`StbImageWriteSharp` `1.16.7`；`StbTrueTypeSharp` `1.26.13`；`Miniaudio-CS` `1.0.4`；`Microsoft.Extensions.FileSystemGlobbing` `10.0.1`。平台层使用源生成 `[LibraryImport]`。
 - 异常文本：所有框架程序集设置 `<NeutralLanguage>en</NeutralLanguage>`，异常消息经由各程序集的 `Properties/Resources.resx` 与 `SR` 访问器提供。

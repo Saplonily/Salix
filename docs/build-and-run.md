@@ -4,7 +4,7 @@
 
 ## 环境要求
 
-- .NET 10 SDK（仓库固定 `net10.0`）。
+- 桌面解决方案使用 .NET 10 SDK（`net10.0`）。[Android 宿主与示例](guide/android.md) 单独使用 .NET 11 SDK 和 `android` 工作负载，不加入 `Salix.slnx`。
 - Windows：内置 Win32 + DirectX 11 / OpenGL 3.3。
 - Linux：需要 X11 与 GLX 运行库（Ubuntu/Debian：`sudo apt install libx11-6 libgl1`）。
 - 着色器构建需要 `PATH` 中的 `dxc`，生成任一 [GLSL 目标](modules/resources.md#着色器输出目标)还需要 `glslangValidator`。默认桌面构建、`Salix.Rendering` 内置着色器和图形测试都需要这两个工具。

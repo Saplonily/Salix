@@ -4,7 +4,8 @@
 
 ```text
 应用 / 示例
-  ├──> Salix.Desktop ──> Salix + Salix.Platform.* + Salix.Graphics.*
+  ├──> Salix.Desktop ──> Salix + 桌面与 Dummy 后端
+  ├──> Salix.Android ──> Salix + Salix.Platform.Android + Salix.Graphics.OpenGLES30
   ├──> Salix.Actions ──> Salix
   ├──> Salix.Gameplay（纯 .NET，无 Salix 依赖）
   ├──> Salix.EC.2D ──> Salix.EC ──> Salix
@@ -20,7 +21,8 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | --- | --- | --- |
 | 核心 | `Salix` | 宿主、输入、平台/图形 SPI、`RenderingDevice` 门面；零文件 IO、零解码、零反射序列化 |
 | 桌面入口 | `Salix.Desktop` | 阻塞帧驱动、计时与限帧；静态引用核心与内置后端，按 OS 分支选择默认实现以支持裁剪与 AOT |
-| 平台 | `Salix.Platform.Win32`、`Linux`、`Dummy` | 单向引用 `Salix` |
+| [Android 入口](platform-android.md) | `Salix.Android` | `SalixActivity`、可组合的 `AndroidGameHost`、游戏线程和帧调度 |
+| 平台 | `Salix.Platform.Win32`、`Linux`、`Android`、`Dummy` | 单向引用 `Salix` |
 | 图形 | `Salix.Graphics.OpenGL33`、`OpenGLES30`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
 | 资源 | `Salix.Resource`、`Salix.Resource.Basics` | `Salix.Resource` 仅额外引用 `Salix`（共享 `DataFormat` 等纯数据）；基础源与解码器位于 `Basics` |
 | 绘制 | `Salix.Rendering` | 可选 2D 层，单向引用 `Salix` 与 `Salix.Resource.Basics` |

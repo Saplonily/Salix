@@ -1,0 +1,58 @@
+# Android 宿主
+
+`Salix.Android` 用原生 `Activity` 和 `SurfaceView` 驱动 `Game`，不需要 MAUI。Android 项目单独构建，桌面解决方案不需要安装 Android 工作负载。
+
+## 运行 HelloQuad
+
+准备 .NET 11 SDK、`android` 工作负载、Android SDK、JDK 21 和[着色器构建工具](../build-and-run.md#环境要求)。设备须运行 Android 7.0（API 24）或更高版本，支持 OpenGL ES 3.0。启用 USB 调试并授权后，在仓库根目录执行（将 `<serial>` 替换为设备序列号）：
+
+```powershell
+adb devices -l
+dotnet run --project samples\Salix.Sample.HelloQuad.Android -c Debug -f net11.0-android --device <serial>
+```
+
+[Android 入口](../../samples/Salix.Sample.HelloQuad.Android/MainActivity.cs) 和桌面版使用同一个 [RotatingQuadApplication](../../samples/Salix.Sample.HelloQuad/RotatingQuadApplication.cs)。屏幕旋转或视图尺寸变化时按实际像素重新计算布局。
+
+## 独占 Activity
+
+应用项目使用 `net11.0-android`，`SupportedOSPlatformVersion` 至少为 `24`。引用 `Salix.Android` 和游戏使用的可选模块；不引用 `Salix.Desktop`。在 [AndroidManifest.xml](../../samples/Salix.Sample.HelloQuad.Android/AndroidManifest.xml) 中声明 GLES 3.0 要求。以 `SalixActivity` 为入口，提供每次都能创建新实例的游戏工厂：
+
+```csharp
+using Android.App;
+using Salix;
+using Salix.Android;
+
+[Activity(MainLauncher = true, Exported = true)]
+public sealed class MainActivity : SalixActivity
+{
+    protected override Game CreateGame() => new MyGame();
+
+    protected override void Configure(SalixApplicationBuilder builder)
+        => builder.ConfigureLoop(loop => loop.FixedUpdateRate = 60);
+}
+```
+
+`Configure` 可设置窗口、图形与循环选项，宿主负责装配 Android 平台和 GLES 后端。`Configure` 和 `CreateGame` 均在游戏线程执行，不要在其中直接操作 Android 视图。游戏请求退出后，`SalixActivity` 关闭当前 Activity。
+
+## 嵌入现有布局
+
+已有 Activity 时，在 UI 线程创建 `AndroidGameHost`，把 `View` 加入布局并转发生命周期。以下示例中的 `container` 是 Activity 的 `ViewGroup`：
+
+```csharp
+_host = new AndroidGameHost(this, () => new MyGame());
+_host.Exited += (_, _) => Finish();
+container.AddView(_host.View);
+_host.View.RequestFocus();
+```
+
+- 在 `base.OnResume()` 后调用 `_host.Resume()`，在 `base.OnPause()` 前调用 `_host.Pause()`，在 `OnDestroy()` 中释放 `_host`。移除整个游戏区域时也要释放宿主。
+- 在 UI 线程调用 `_host.RequestExit()` 可主动结束游戏，包括暂停期间。`Exited` 在游戏资源释放后回到 UI 线程触发；直接释放宿主不触发该事件。
+- 游戏回调在独立游戏线程串行执行。更新 UI 请异步投递，不要同步等待 UI 线程；销毁 Surface 时 UI 线程必须等游戏线程停止使用它。
+
+## 帧、资源与输入
+
+- Activity 已恢复且 Surface 尺寸为正时才调度帧。首帧和恢复首帧的 `DeltaSeconds` 为 `0`，不补算后台时间。调度跟随系统显示节拍；即使关闭垂直同步，软件限帧也只能跳过部分显示节拍。
+- 暂停或失去 Surface 会触发 `OnSuspend` 并清空输入。Surface 替换保留 EGL 上下文和游戏资源；恢复时调用 `OnResume`，即使同尺寸替换也会在下一帧更新前收到 `OnResize`。Activity 重建或运行中的 EGL 上下文丢失会创建新的游戏实例。进度应及时持久化，不能依赖进程被回收前必有 `OnUnload`。
+- 默认需要原生 sRGB 表面，不满足时明确报错；允许线性输出的应用可在 `ConfigureGraphics` 中设置 `UseSrgbBackbuffer = false`。自定义着色器须包含 [`GlslEs300` 变体](../modules/resources.md#着色器输出目标)。
+- 窗口由 Android 布局管理，`ClientWidth`、`ClientHeight` 为 Surface 物理像素；`DpiScale` 为显示密度。标题仅保存在窗口对象中，窗口大小、显示、模式切换与鼠标捕获不由游戏控制。
+- 视图获得焦点后接收物理键盘按键、重复和可打印字符。系统返回键交给 Android 处理，触摸不模拟鼠标，暂不提供多点触摸、软键盘或 IME。

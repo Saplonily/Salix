@@ -9,10 +9,11 @@ description: Use for Salix project references and graph, target frameworks, gene
 
 `Directory.Build.props` applies `net10.0`, latest C#, nullable reference types, implicit usings, unsafe blocks, deterministic builds, and `UseArtifactsOutput=true`. Build output is under `artifacts\bin\<ProjectName>\<Configuration>`; intermediate output is under `artifacts\obj\<ProjectName>\<Configuration>`. `global.json` selects Microsoft.Testing.Platform for tests.
 
-Use `Salix.slnx` for project membership. The runtime dependency directions are:
+`Salix.slnx` contains desktop and portable projects only. Build `samples/Salix.Sample.HelloQuad.Android/` separately with the .NET 11 Android workload. The runtime dependency directions are:
 
 ```text
-Salix.Desktop -> Salix + Salix.Platform.* + Salix.Graphics.*
+Salix.Desktop -> Salix + desktop and Dummy backends
+Salix.Android -> Salix + Salix.Platform.Android + Salix.Graphics.OpenGLES30
 Salix.Platform.* / Salix.Graphics.* -> Salix
 Salix.Actions -> Salix
 Salix.Resource.Basics -> Salix + Salix.Resource (-> Salix)
@@ -28,7 +29,7 @@ Applications reference `Salix.Desktop` or explicitly select `Salix` and concrete
 
 ## Project-file details
 
-All projects inherit the root target framework and output layout. Library projects under `src/` inherit `IsAotCompatible=true` via `src\Directory.Build.targets`. Package ownership stays in the concrete projects: OpenGL33 owns `Silk.NET.OpenGL`; OpenGLES30 owns `Silk.NET.OpenGLES`; DirectX11 owns `Silk.NET.Direct3D11`, `Silk.NET.DXGI` and `Silk.NET.Direct3D.Compilers`; Resource.Basics owns `StbImageSharp`; Audio.MiniAudio owns `Miniaudio-CS`; AssetPipeline owns `Microsoft.Extensions.FileSystemGlobbing`, `StbImageSharp`, `StbImageWriteSharp`, `StbTrueTypeSharp`, and `Silk.NET.SPIRV.Cross`. Both GL backends compile `src/OpenGLShared/` directly. Do not move native or decoding packages into `Salix` or `Salix.Resource`.
+All projects inherit the root output layout. The Android platform, host and app override the default framework with `net11.0-android` (API 24+). Library projects under `src/` inherit `IsAotCompatible=true` via `src\Directory.Build.targets`. Package ownership stays in the concrete projects: OpenGL33 owns `Silk.NET.OpenGL`; OpenGLES30 owns `Silk.NET.OpenGLES`; DirectX11 owns `Silk.NET.Direct3D11`, `Silk.NET.DXGI` and `Silk.NET.Direct3D.Compilers`; Resource.Basics owns `StbImageSharp`; Audio.MiniAudio owns `Miniaudio-CS`; AssetPipeline owns `Microsoft.Extensions.FileSystemGlobbing`, `StbImageSharp`, `StbImageWriteSharp`, `StbTrueTypeSharp`, and `Silk.NET.SPIRV.Cross`. Both GL backends compile `src/OpenGLShared/` directly. Do not move native or decoding packages into `Salix` or `Salix.Resource`.
 
 Samples, Rendering, and shader fixture projects import `src\Salix.AssetPipeline\Salix.AssetPipeline.targets` and select one `SalixAssetProject` (default `Assets/assets.salix.json`). The target invokes the CLI in a separate process before `AssignTargetPaths`, writes outputs into `$(IntermediateOutputPath)SalixAssets/Content/` with an `outputs.txt` manifest, and registers them as `Content` (copied to `SalixContentRoot`, default `Content`) or `EmbeddedResource` when `SalixEmbedAssets=true`. Importing the targets disables Visual Studio fast up-to-date checks so external files, globs, and `#include` changes are not missed. Treat generated files and output directories as build outputs; edit manifests and source inputs instead.
 

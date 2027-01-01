@@ -15,6 +15,7 @@
 | --- | --- |
 | [快速上手](guide/getting-started.md) | 环境要求、项目引用、最小宿主、第一个 2D 画面 |
 | [生命周期与循环](guide/lifecycle-and-loop.md) | 回调顺序、`FrameTime`、窗口与循环配置、DPI、资源释放顺序 |
+| [Android 宿主](guide/android.md) | 运行 HelloQuad、`SalixActivity`、嵌入游戏视图、暂停恢复与输入 |
 | [输入与操作](guide/input.md) | `InputContext`、`FrameInput` / `FixedInput`、事件流、坐标变换、`Salix.Actions` |
 | [构建与运行](build-and-run.md) | 构建、运行示例、环境变量、截图、测试、裁剪与 Native AOT 发布 |
 | [示例导览](samples.md) | 各示例的功能定位、操作方式与代码结构 |
