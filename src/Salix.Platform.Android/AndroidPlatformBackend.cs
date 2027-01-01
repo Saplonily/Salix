@@ -2,11 +2,55 @@ using Android.Views;
 
 namespace Salix.Platform.Android;
 
-/// <summary>Wraps a borrowed Surface. Deliver surface, focus and keyboard changes on the game thread.</summary>
+/// <summary>Wraps a borrowed Surface. Deliver surface, focus and input changes on the game thread.</summary>
 public sealed class AndroidPlatformBackend : IPlatformBackend
 {
     private readonly AndroidWindow _window;
-    private readonly Queue<Action<IPlatformEventSink>> _events = new();
+    private readonly Queue<PendingEvent> _events = new();
+
+    private readonly struct PendingEvent
+    {
+        public InputEventKind? Kind { get; init; }
+        public double? Timestamp { get; init; }
+        public bool Focused { get; init; }
+        public KeyCode Key { get; init; }
+        public bool Down { get; init; }
+        public bool Repeat { get; init; }
+        public int UnicodeChar { get; init; }
+        public int Id { get; init; }
+        public float X { get; init; }
+        public float Y { get; init; }
+        public TouchTool Tool { get; init; }
+        public float? Pressure { get; init; }
+
+        public void Dispatch(IPlatformEventSink sink)
+        {
+            switch (Kind)
+            {
+            case null:
+                sink.OnWindowFocusChanged(Focused);
+                break;
+            case InputEventKind.Key:
+                sink.OnKeyEvent(Key, Down, Repeat, Timestamp);
+                if (Down && UnicodeChar >= 32 && UnicodeChar != 127 && System.Text.Rune.IsValid(UnicodeChar))
+                    sink.OnTextInput((uint)UnicodeChar, Timestamp);
+                break;
+            case InputEventKind.TouchDown:
+                sink.OnTouchDown(Id, X, Y, Tool, Pressure, Timestamp);
+                break;
+            case InputEventKind.TouchMove:
+                sink.OnTouchMove(Id, X, Y, Pressure, Timestamp);
+                break;
+            case InputEventKind.TouchUp:
+                sink.OnTouchUp(Id, X, Y, Pressure, Timestamp);
+                break;
+            case InputEventKind.TouchCancel:
+                sink.OnTouchCancel(Id, Timestamp);
+                break;
+            }
+        }
+    }
+
     private bool _initialized;
     private bool _created;
     private bool _pendingResize;
@@ -73,18 +117,29 @@ public sealed class AndroidPlatformBackend : IPlatformBackend
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_window.IsFocused == focused) return;
         _window.IsFocused = focused;
-        _events.Enqueue(sink => sink.OnWindowFocusChanged(focused));
+        _events.Enqueue(new PendingEvent { Focused = focused });
     }
 
-    public void QueueKey(KeyCode key, bool down, bool repeat, int unicodeChar)
+    public void QueueKey(KeyCode key, bool down, bool repeat, int unicodeChar, double? timestampSeconds = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (!_window.IsFocused || _window.IsMinimized) return;
-        _events.Enqueue(sink =>
+        _events.Enqueue(new PendingEvent
         {
-            sink.OnKeyEvent(key, down, repeat);
-            if (down && unicodeChar >= 32 && unicodeChar != 127 && System.Text.Rune.IsValid(unicodeChar))
-                sink.OnTextInput((uint)unicodeChar);
+            Kind = InputEventKind.Key, Key = key, Down = down, Repeat = repeat,
+            UnicodeChar = unicodeChar, Timestamp = timestampSeconds
+        });
+    }
+
+    public void QueueTouch(InputEventKind kind, int id, float x, float y, TouchTool tool, float? pressure, double timestampSeconds)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (!_window.IsFocused || _window.IsMinimized) return;
+        if (kind is not (InputEventKind.TouchDown or InputEventKind.TouchMove or InputEventKind.TouchUp or InputEventKind.TouchCancel))
+            throw new ArgumentOutOfRangeException(nameof(kind));
+        _events.Enqueue(new PendingEvent
+        {
+            Kind = kind, Id = id, X = x, Y = y, Tool = tool, Pressure = pressure, Timestamp = timestampSeconds
         });
     }
 
@@ -103,7 +158,7 @@ public sealed class AndroidPlatformBackend : IPlatformBackend
             _pendingResize = false;
             eventSink.OnWindowResized(_window.ClientWidth, _window.ClientHeight);
         }
-        while (_events.TryDequeue(out Action<IPlatformEventSink>? dispatch)) dispatch(eventSink);
+        while (_events.TryDequeue(out PendingEvent item)) item.Dispatch(eventSink);
     }
 
     public void Dispose()

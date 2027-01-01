@@ -5,4 +5,8 @@
   <data name="AlreadyRegistered" xml:space="preserve"><value>An action can only be registered once. Share the bindings instead.</value></data>
   <data name="InvalidBindings" xml:space="preserve"><value>Bindings must be an initialized collection without null elements.</value></data>
   <data name="ShortcutRequiresModifier" xml:space="preserve"><value>A shortcut needs at least one modifier followed by its primary button.</value></data>
+  <data name="PointerProcessing" xml:space="preserve"><value>Finish processing pointer changes before performing this operation.</value></data>
+  <data name="PointerWindowProcessed" xml:space="preserve"><value>This tracker has already processed this input window.</value></data>
+  <data name="PointerCursorExpired" xml:space="preserve"><value>The pointer enumerator is no longer current.</value></data>
+  <data name="PointerPressExpired" xml:space="preserve"><value>Only the current uncaptured press can be captured.</value></data>
 </root>

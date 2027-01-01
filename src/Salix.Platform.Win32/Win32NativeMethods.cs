@@ -197,6 +197,9 @@ internal static unsafe partial class Win32NativeMethods
         }
     }
 
+    [LibraryImport("kernel32.dll")]
+    internal static partial ulong GetTickCount64();
+
     [LibraryImport("kernel32.dll", EntryPoint = "GetModuleHandleW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
     internal static partial nint GetModuleHandleW(string? moduleName);
 

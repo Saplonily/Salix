@@ -75,6 +75,102 @@ public sealed class InputActionTests
     }
 
     [TestMethod]
+    [DataRow(ButtonBehavior.Combined)]
+    [DataRow(ButtonBehavior.Independent)]
+    [DataRow(ButtonBehavior.Retrigger)]
+    public void MouseCancel_PreservesRealEdgesAndOtherHeldBindings(ButtonBehavior behavior)
+    {
+        InputActions controls = new();
+        var action = controls.Add(new ButtonAction(MouseButton.Left, KeyCode.Space) { Behavior = behavior });
+        HostHarness host = new();
+        host.Game.UpdateAction = (context, time) =>
+        {
+            controls.Update(context.FrameInput);
+            if (time.FrameCount == 0)
+            {
+                Assert.AreEqual((2, 1, false), (action.PressCount, action.ReleaseCount, action.Down));
+                var events = controls.Events.ToArray().Select(e => (e.Kind, e.SourceEventIndex)).ToArray();
+                CollectionAssert.AreEqual(new[]
+                {
+                    (ActionEventKind.Pressed, 0), (ActionEventKind.Pressed, 2), (ActionEventKind.Released, 3)
+                }, events);
+            }
+            else if (time.FrameCount == 1)
+            {
+                Assert.IsTrue(action.Down);
+                Assert.IsFalse(action.Released);
+            }
+            else Assert.AreEqual((0, 1, false), (action.PressCount, action.ReleaseCount, action.Down));
+        };
+        host.Run(3, (sink, frame) =>
+        {
+            if (frame == 0)
+            {
+                sink.OnMouseButton(MouseButton.Left, true);
+                sink.OnMouseButtonCancel(MouseButton.Left);
+                sink.OnMouseButton(MouseButton.Left, true);
+                sink.OnMouseButton(MouseButton.Left, false);
+            }
+            else if (frame == 1)
+            {
+                sink.OnKeyEvent(KeyCode.Space, true, false);
+                sink.OnMouseButton(MouseButton.Left, true);
+                sink.OnMouseButtonCancel(MouseButton.Left);
+            }
+            else sink.OnKeyEvent(KeyCode.Space, false, false);
+        });
+    }
+
+    [TestMethod]
+    public void FixedMouseCancel_UpdatesValuesWithoutTriggeringChordsThresholdsOrShortcuts()
+    {
+        InputActions controls = new();
+        var x = new DirectionalAxis(MouseButton.Left, KeyCode.D) { Overlap = OverlapBehavior.TakeOlder };
+        var axis = controls.Add(new AxisAction(x));
+        var stick = controls.Add(new StickAction(new DirectionalStick(x, new DirectionalAxis())));
+        var chord = controls.Add(new ButtonAction(new ChordBinding(KeyCode.Control, MouseButton.Left)));
+        var right = controls.Add(new ButtonAction(new ThresholdBinding(x)));
+        var shortcut = controls.Add(new ButtonAction(new ShortcutBinding(KeyCode.Control, new ThresholdBinding(x))));
+        HostHarness host = new() { FixedUpdateRate = 8 };
+        host.Game.FixedUpdateAction = _ =>
+        {
+            controls.Update(host.Game.FixedInput);
+            if (host.Game.FixedUpdates.Count == 1) Assert.IsTrue(chord.Down);
+            else if (host.Game.FixedUpdates.Count == 2)
+            {
+                Assert.IsFalse(chord.Down || chord.Released);
+                Assert.IsTrue(right.Down && !right.Pressed);
+                Assert.IsFalse(shortcut.Down);
+                Assert.AreEqual((-1, 1), (axis.PreviousDirection, axis.Direction));
+                Assert.IsFalse(axis.PressedPositive || axis.PressedNegative);
+                Assert.AreEqual(Vector2.UnitX, stick.Value);
+                var events = controls.Events.ToArray().Select(e => (e.Action, e.Kind, e.SourceEventIndex)).ToArray();
+                (InputAction, ActionEventKind, int)[] expected =
+                [
+                    (axis, ActionEventKind.ValueChanged, 0), (stick, ActionEventKind.ValueChanged, 0)
+                ];
+                CollectionAssert.AreEqual(expected, events);
+            }
+            else Assert.IsTrue(shortcut.Pressed && axis.PressedPositive);
+        };
+        host.Tick(3, 0.125, (sink, frame) =>
+        {
+            if (frame == 0)
+            {
+                sink.OnKeyEvent(KeyCode.Control, true, false);
+                sink.OnMouseButton(MouseButton.Left, true);
+                sink.OnKeyEvent(KeyCode.D, true, false);
+            }
+            else if (frame == 1) sink.OnMouseButtonCancel(MouseButton.Left);
+            else
+            {
+                sink.OnKeyEvent(KeyCode.D, false, false);
+                sink.OnKeyEvent(KeyCode.D, true, false);
+            }
+        });
+    }
+
+    [TestMethod]
     public void Shortcut_RequiresFreshPrimaryAfterModifiersAndAdvancesEvenWhenAnotherChildWins()
     {
         InputActions controls = new();

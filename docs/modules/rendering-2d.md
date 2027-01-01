@@ -108,6 +108,8 @@ DrawGame(pass.CreateCanvas(layout));
 
 上述策略也接受目标内的子矩形（例如分屏），矩形必须完全位于目标内。布局仅限制使用它的 `Canvas2D`，清屏与背景仍覆盖整张目标。
 
+`layout.Transform` 将设计坐标映射到目标像素；`layout.InverseTransform` 反向映射，包含子矩形偏移。用 `FrameInput.Transformed(layout.InverseTransform)` 在设计坐标下读取鼠标和指针接触。变换不裁剪留边区域；需要排除留边时用 `layout.TryToLogical` 检查原始像素位置。
+
 ## 变换、分屏与裁剪
 
 `Canvas2D` 为不可变值类型。`Translated`、`Rotated`、`Scaled` 与 `Transformed` 均返回带有新变换的副本，不修改原实例：

@@ -48,8 +48,11 @@ public sealed class AxisAction : InputAction
         {
             int before = Direction;
             Value = value;
-            PressedPositive |= before != 1 && Direction == 1;
-            PressedNegative |= before != -1 && Direction == -1;
+            if (step.AllowsButtonEdges)
+            {
+                PressedPositive |= before != 1 && Direction == 1;
+                PressedNegative |= before != -1 && Direction == -1;
+            }
             events.Add(new ActionEvent(this, step.EventIndex));
         }
     }

@@ -96,6 +96,8 @@ sealed class PressCounter : Entity, IInputHandler
 
 事件按场景注册顺序发送给所有活动处理者（普通组件还要求所属实体处于活动状态），广播不消费事件。
 
+当多个实体竞争同一次按压时，可由 `SceneComponent` 持有一个 [PointerTracker](../guide/input.md#指针追踪pointertracker)，在 `Update` 中遍历 `Process(context.Input)`。例如 [Playground](../../samples/Salix.Sample.Pointers/PlaygroundPage.cs) 让卡牌实体与画布手柄共用槽位类型，按绘制顺序挑选最上层卡牌。移除或禁用目标时立即 `Release` 并停止命中它，不必等待成员变更提交；场景清理时调用 `Reset`。
+
 ## 成员变更与生命周期
 
 建模上，具备独立身份的对象通常直接继承 `Entity`；仅在需要独立组合、启停或按类型查询某项能力时（如多个平台共享的 `SolidCollider`）提取为 `Component`。

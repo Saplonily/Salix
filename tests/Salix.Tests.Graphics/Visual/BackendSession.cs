@@ -143,11 +143,16 @@ internal sealed class BackendSession : IDisposable
         public void OnWindowFocusChanged(bool focused) { }
         public void OnWindowMinimized(bool minimized) { }
         public void OnWindowClosing() { }
-        public void OnKeyEvent(KeyCode key, bool isDown, bool isRepeat) { }
-        public void OnTextInput(uint utf32CodePoint) { }
-        public void OnMouseMove(float x, float y) { }
-        public void OnMouseMoveRelative(float deltaX, float deltaY) { }
-        public void OnMouseButton(MouseButton button, bool isDown) { }
-        public void OnMouseWheel(float deltaX, float deltaY) { }
+        public void OnKeyEvent(KeyCode key, bool isDown, bool isRepeat, double? timestampSeconds) { }
+        public void OnTextInput(uint utf32CodePoint, double? timestampSeconds) { }
+        public void OnMouseMove(float x, float y, double? timestampSeconds) { }
+        public void OnMouseMoveRelative(float deltaX, float deltaY, double? timestampSeconds) { }
+        public void OnMouseButton(MouseButton button, bool isDown, double? timestampSeconds) { }
+        public void OnMouseButtonCancel(MouseButton button, double? timestampSeconds) { }
+        public void OnMouseWheel(float deltaX, float deltaY, double? timestampSeconds) { }
+        public void OnTouchDown(int id, float x, float y, TouchTool tool, float? pressure, double? timestampSeconds) { }
+        public void OnTouchMove(int id, float x, float y, float? pressure, double? timestampSeconds) { }
+        public void OnTouchUp(int id, float x, float y, float? pressure, double? timestampSeconds) { }
+        public void OnTouchCancel(int id, double? timestampSeconds) { }
     }
 }

@@ -25,7 +25,7 @@ public struct InputState
     /// <summary>Applies one event and returns whether any held state changed, including generic modifiers.</summary>
     public bool Apply(in InputEvent item)
     {
-        if (item.Kind == InputEventKind.MouseButton)
+        if (item.Kind is InputEventKind.MouseButton or InputEventKind.MouseButtonCancel)
         {
             return (uint)item.Button < 64 && Set(4, (int)item.Button, item.IsDown);
         }

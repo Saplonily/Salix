@@ -12,10 +12,10 @@
 | --- | --- | --- | --- |
 | Windows | `Salix.Platform.Win32` | `DirectX11`（默认）、`OpenGL33` | Win32 + WGL / Direct3D 11 |
 | Linux | `Salix.Platform.Linux` | `OpenGL33` | X11 + GLX |
-| Android 7.0+ | `Salix.Platform.Android` | `OpenGLES30` | [Android 宿主](docs/guide/android.md) + SurfaceView / EGL，物理键盘输入 |
+| Android 7.0+ | `Salix.Platform.Android` | `OpenGLES30` | [Android 宿主](docs/guide/android.md) + SurfaceView / EGL，物理键盘和[多点触摸](docs/guide/input.md#多点触摸) |
 | 无头模式 | `Salix.Platform.Dummy` | `Dummy` | 通过 `SALIX_HEADLESS=1` 启用，用于无窗口运行与测试 |
 
-Android 示例单独使用 .NET 11 SDK 和 Android 工作负载，不参与桌面解决方案构建。见 [HelloQuad 最小入口](samples/Salix.Sample.HelloQuad.Android/MainActivity.cs) 和 [2048 跨平台资源示例](docs/guide/android.md#运行-2048)。
+Android 示例单独使用 .NET 11 SDK 和 Android 工作负载，不参与桌面解决方案构建。见 [HelloQuad 最小入口](samples/Salix.Sample.HelloQuad.Android/MainActivity.cs)、[Pointer Lab 多点触摸示例](docs/guide/android.md#运行-pointers) 和 [2048 跨平台资源示例](docs/guide/android.md#运行-2048)。
 
 音频由可选的 `Salix.Audio.MiniAudio`（miniaudio）和 `Salix.Audio.Dummy` 提供。
 

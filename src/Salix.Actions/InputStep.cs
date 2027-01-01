@@ -10,8 +10,10 @@ internal readonly struct InputStep
     internal readonly long Order;
     internal readonly int EventIndex;
 
-    // Held inputs discovered at the beginning of a window have no observed activation order.
-    internal bool IsInitial => Order == 0;
+    internal bool IsInitial => EventIndex < 0;
+
+    // Initial state and cancellation synchronize bindings without a new user activation.
+    internal bool AllowsButtonEdges => Order != 0;
 
     internal InputStep(InputState state, long order, int eventIndex)
     {

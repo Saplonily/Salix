@@ -13,13 +13,21 @@ dotnet run --project samples\Salix.Sample.HelloQuad.Android -c Debug -f net11.0-
 
 [Android 入口](../../samples/Salix.Sample.HelloQuad.Android/MainActivity.cs) 和桌面版使用同一个 [RotatingQuadApplication](../../samples/Salix.Sample.HelloQuad/RotatingQuadApplication.cs)。屏幕旋转或视图尺寸变化时按实际像素重新计算布局。
 
+## 运行 Pointers
+
+```powershell
+dotnet run --project samples\Salix.Sample.Pointers.Android -c Debug -f net11.0-android --device <serial>
+```
+
+[Pointer Lab](../samples.md#pointers--pointer-lab) 可从顶部标签切换七页实验。在 `Transform` 页用两指缩放和旋转，抬起一指后继续拖动；在 `Controller` 页同时操作摇杆和按钮；在 `Ink` 页用 `Both` 对照触摸历史采样与逐帧连线。设备不提供压力时显示 `--`。在 `Playground` 页用一指拖动卡牌，另两指在空白处缩放和旋转画布，或用另一指锁定、删除正在拖动的卡牌。
+
 ## 运行 2048
 
 ```powershell
 dotnet run --project samples\Salix.Sample.2048.Android -c Debug -f net11.0-android --device <serial>
 ```
 
-[Android 宿主](../../samples/Salix.Sample.2048.Android/Salix.Sample.2048.Android.csproj) 通过 `SalixAssets="true"` 引用[共享游戏](../../samples/Salix.Sample.2048/PuzzleGame.cs)，将精灵集合、字体和许可证打包到 APK。用物理键盘的 `Enter` 开始，方向键或 `WASD` 移动，`R` 重开；不支持触摸操作。
+[Android 宿主](../../samples/Salix.Sample.2048.Android/Salix.Sample.2048.Android.csproj) 通过 `SalixAssets="true"` 引用[共享游戏](../../samples/Salix.Sample.2048/PuzzleGame.cs)，将精灵集合、字体和许可证打包到 APK。长屏下计分区、棋盘与操作区纵向排列，宽屏下棋盘移至右侧。点按 `Play` 开始，在棋盘上滑动合并方块，点按 `New game` 重开。按住按钮后移到按钮外松开可取消操作。也可用物理键盘的 `Enter`、方向键或 `WASD` 和 `R`。
 
 [入口](../../samples/Salix.Sample.2048.Android/MainActivity.cs) 在 `CreateGame` 中调用 `new PuzzleGame(CreateAssetSource())`。`CreateAssetSource()` 默认读取 APK 的 `assets/Content/`；自定义 `SalixContentRoot` 时传入相同的目录名。使用普通 Activity 时可直接创建 `new AndroidAssetBlobSource(Assets!)`，它借用系统的 `AssetManager`。资源键以 `/` 分隔，不包含 `assets/` 或内容根目录前缀。详见[跨项目资源](../modules/resources.md#跨项目资源)。
 
@@ -65,4 +73,5 @@ _host.View.RequestFocus();
 - 暂停或失去 Surface 会触发 `OnSuspend` 并清空输入。Surface 替换保留 EGL 上下文和游戏资源；恢复时调用 `OnResume`，即使同尺寸替换也会在下一帧更新前收到 `OnResize`。Activity 重建或运行中的 EGL 上下文丢失会创建新的游戏实例。进度应及时持久化，不能依赖进程被回收前必有 `OnUnload`。
 - 默认需要原生 sRGB 表面，不满足时明确报错；允许线性输出的应用可在 `ConfigureGraphics` 中设置 `UseSrgbBackbuffer = false`。自定义着色器须包含 [`GlslEs300` 变体](../modules/resources.md#着色器输出目标)。
 - 窗口由 Android 布局管理，`ClientWidth`、`ClientHeight` 为 Surface 物理像素；`DpiScale` 为显示密度。标题仅保存在窗口对象中，窗口大小、显示、模式切换与鼠标捕获不由游戏控制。
-- 视图获得焦点后接收物理键盘按键、重复和可打印字符。系统返回键交给 Android 处理，触摸不模拟鼠标，暂不提供多点触摸、软键盘或 IME。
+- 通过[多点触摸](input.md#多点触摸)读取手指、笔尖和橡皮擦接触。移动事件包含系统提供的历史采样，压力取决于设备支持。系统接管手势时应放弃被取消的交互。触摸不模拟鼠标，笔悬停与侧键不在接触事件中。
+- 视图获得焦点后接收物理键盘按键、重复和可打印字符。系统返回键交给 Android 处理，暂不提供软键盘或 IME。

@@ -34,6 +34,7 @@ dotnet run --project samples/Salix.Sample.FlappyBird
 dotnet run --project samples/Salix.Sample.Skytrail
 dotnet run --project samples/Salix.Sample.Text
 dotnet run --project samples/Salix.Sample.Audio
+dotnet run --project samples/Salix.Sample.Pointers.Desktop
 dotnet run --project samples/Salix.Sample.2048.Desktop
 dotnet run --project samples/Salix.Sample.CraftGame
 ```
@@ -149,5 +150,5 @@ foreach ($project in Get-ChildItem .\samples\Salix.Sample.*\*.csproj) {
 分发要求：
 
 - 保留发布目录中的原生库（如有）。
-- 未开启 `SalixEmbedAssets` 的桌面项目（如 FlappyBird、Skytrail、Text、Audio）需一并分发 `Content/` 目录；2048 桌面版和 CraftGame 已嵌入资源，HelloQuad 无外部素材。
+- 未开启 `SalixEmbedAssets` 的桌面项目（如 FlappyBird、Skytrail、Text、Audio）需一并分发 `Content/` 目录；Pointers、2048 和 CraftGame 的桌面版已嵌入资源，HelloQuad 无外部素材。
 - 裁剪与 AOT 模式下避免未配置 `JsonTypeInfo` 的反射 JSON 序列化、`dynamic`、`Expression.Compile` 以及对关键类型的运行时 `Activator` 调用。

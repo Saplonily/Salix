@@ -15,7 +15,7 @@
 | `Graphics/IRenderingDeviceBackend.cs`、`RenderingDevice.cs` | 设备 SPI 与无状态门面 |
 | `Graphics/ResourceId.cs`、`GraphicsResource.cs` 及各资源/描述文件 | 句柄、枚举、强类型包装类 |
 | `Primitives/VertexPositionTextureColor.cs` | 32 字节共享二维顶点及属性描述 |
-| `Input/` | `KeyCode`、`MouseButton`、`Input`、`InputState`、`InputContext`、`InputEvent`、`InputEventCollection` |
+| `Input/` | `KeyCode`、`MouseButton`、`TouchTool`、`Input`、`InputState`、`InputContext`、`InputEvent`、`PointerEvent`、`PointerContact` 及集合视图 |
 | `SR.cs`、`Properties/Resources.resx` | 强类型异常文本 |
 
 ## 帧循环
@@ -59,7 +59,11 @@
 
 重置清除按下、抬起、位移、滚轮、文本和事件序列，保留按住状态与指针位置，并将当前按住状态保存为 `InitialState`。失焦时两个窗口同时清空按住状态、边沿和事件，不合成释放事件；固定窗口在失焦、最小化和暂停循环期间同样丢弃瞬时输入。
 
-`InputState.Apply` 由宿主与 `Salix.Actions` 共用，侧键与通用修饰键（`Shift`/`Control`/`Alt`）在同一步合并。`InputContext.Transformed` 复合 `Matrix3x2`，在查询和枚举时按需映射位置与位移向量（值类型枚举器，无副本分配），滚轮不受影响。
+`IPlatformEventSink` 的输入回调接受可选的 `timestampSeconds`，基准为 `Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency`。缺省时在分发前取一次接收时间。事件泵返回后两个窗口共享一次时钟采样；事件不按时间戳重排。`InputEvent` 用 `Kind` 区分共用整数载荷的键码、鼠标按钮、字符和触点 ID。
+
+`InputState.Apply` 由宿主与 `Salix.Actions` 共用，只处理键鼠按钮，侧键与通用修饰键（`Shift`/`Control`/`Alt`）在同一步合并。`MouseButtonCancel` 清除按钮按住状态，不生成原始松开边沿。`PointerEvents` 用原始事件下标投影指针采样，多键共用一次鼠标移动。`InputContext.Transformed` 复合 `Matrix3x2`，在查询时用当前矩阵映射位置与位移，滚轮不受影响。
+
+`SalixApplication.DispatchInput` 在两次 `Apply` 之前为按下分配会话内唯一的 `PointerContactId`。各窗口的 `PointerContactBuffer` 按开始顺序保存接触，按活动和结束顺序分别索引。`FirstStarted` 标识本窗口新增接触的起始位置，`Started` 视图与 `PointerEvents` 中的 `Down` 一一对应。一次接触按触点 ID 或鼠标按钮匹配采样，起止下标各自对应本窗口的原始事件。切换窗口时只保留活动接触，清除起始事件下标与窗口位移。失焦和挂起清空全部接触，之后到达的无对应触点的移动与结束事件会被丢弃。
 
 `KeyCode` 数值沿用 Win32 虚拟键码，Linux 后端将 X11 物理键码映射至同一枚举。
 

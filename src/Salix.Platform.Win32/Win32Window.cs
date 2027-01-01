@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using static Salix.Platform.Win32.Win32NativeMethods;
 
@@ -13,8 +14,12 @@ internal sealed class Win32Window : IPlatformWindow
     private readonly bool _highDpi;
     private readonly GCHandle _selfHandle;
     private readonly Win32OpenGLContext _openGlContext;
+    // MSG.time includes time spent asleep, unlike Environment.TickCount64 on .NET 10 for Windows.
+    private readonly double _tickOriginSeconds =
+        Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency - Win32NativeMethods.GetTickCount64() / 1000.0;
 
     private IPlatformEventSink? _eventSink;
+    private MSG _queuedMessage;
     private WINDOWPLACEMENT _windowedPlacement;
     private string _title;
     private WindowMode? _pendingMode;
@@ -263,12 +268,36 @@ internal sealed class Win32Window : IPlatformWindow
         }
     }
 
+    internal void DispatchMessage(ref MSG message)
+    {
+        _queuedMessage = message;
+        try
+        {
+            Win32NativeMethods.DispatchMessageW(ref message);
+        }
+        finally
+        {
+            _queuedMessage = default;
+        }
+    }
+
     /// <summary>Handles a native message received by this window and returns the window procedure result.</summary>
     internal nint HandleMessage(nint windowHandle, uint message, nint wParam, nint lParam)
     {
         if (_disposed)
         {
             return Win32NativeMethods.DefWindowProcW(windowHandle, message, wParam, lParam);
+        }
+
+        // Consume the queued timestamp once; synchronous and reentrant messages must not inherit it.
+        double? timestampSeconds = null;
+        if (_queuedMessage.WindowHandle == windowHandle && _queuedMessage.Message == message
+            && _queuedMessage.WParam == wParam && _queuedMessage.LParam == lParam)
+        {
+            long now = (long)Win32NativeMethods.GetTickCount64();
+            int delta = unchecked((int)(_queuedMessage.Time - (uint)now));
+            timestampSeconds = _tickOriginSeconds + (now + delta) / 1000.0;
+            _queuedMessage = default;
         }
 
         switch (message)
@@ -331,8 +360,13 @@ internal sealed class Win32Window : IPlatformWindow
             return 0;
 
         case WM_CAPTURECHANGED:
-            // Button capture was lost to another window; the bit mask would otherwise stay stuck on the next press.
-            _pressedMouseButtons = 0;
+            // ReleaseCapture also sends this synchronously, after we have cleared the mask.
+            while (_pressedMouseButtons != 0)
+            {
+                int bit = System.Numerics.BitOperations.TrailingZeroCount(_pressedMouseButtons);
+                _pressedMouseButtons &= _pressedMouseButtons - 1;
+                _eventSink?.OnMouseButtonCancel((MouseButton)bit, timestampSeconds);
+            }
             return 0;
 
         case WM_SETCURSOR:
@@ -347,31 +381,31 @@ internal sealed class Win32Window : IPlatformWindow
         case WM_INPUT:
             if (_cursorCaptured)
             {
-                HandleRawInput(lParam);
+                HandleRawInput(lParam, timestampSeconds);
             }
 
             // WM_INPUT must still reach DefWindowProc so the system can clean up the raw input buffer.
             break;
 
         case WM_KEYDOWN:
-            DispatchKeyEvent((uint)(long)wParam, true, lParam);
+            DispatchKeyEvent((uint)(long)wParam, true, lParam, timestampSeconds);
             return 0;
 
         // System keys must still reach DefWindowProc, otherwise shortcuts such as Alt+F4 and Alt+Space stop working.
         case WM_SYSKEYDOWN:
-            DispatchKeyEvent((uint)(long)wParam, true, lParam);
+            DispatchKeyEvent((uint)(long)wParam, true, lParam, timestampSeconds);
             break;
 
         case WM_KEYUP:
-            DispatchKeyEvent((uint)(long)wParam, false, lParam);
+            DispatchKeyEvent((uint)(long)wParam, false, lParam, timestampSeconds);
             return 0;
 
         case WM_SYSKEYUP:
-            DispatchKeyEvent((uint)(long)wParam, false, lParam);
+            DispatchKeyEvent((uint)(long)wParam, false, lParam, timestampSeconds);
             break;
 
         case WM_CHAR:
-            DispatchTextInput((char)((long)wParam & 0xFFFF));
+            DispatchTextInput((char)((long)wParam & 0xFFFF), timestampSeconds);
             return 0;
 
         case WM_SYSCHAR:
@@ -385,31 +419,31 @@ internal sealed class Win32Window : IPlatformWindow
                 return 0;
             }
 
-            _eventSink?.OnMouseMove(ExtractMouseX(lParam), ExtractMouseY(lParam));
+            _eventSink?.OnMouseMove(ExtractMouseX(lParam), ExtractMouseY(lParam), timestampSeconds);
             return 0;
 
         case WM_LBUTTONDOWN:
-            return DispatchMouseButton(MouseButton.Left, true, lParam);
+            return DispatchMouseButton(MouseButton.Left, true, lParam, timestampSeconds);
         case WM_LBUTTONUP:
-            return DispatchMouseButton(MouseButton.Left, false, lParam);
+            return DispatchMouseButton(MouseButton.Left, false, lParam, timestampSeconds);
         case WM_RBUTTONDOWN:
-            return DispatchMouseButton(MouseButton.Right, true, lParam);
+            return DispatchMouseButton(MouseButton.Right, true, lParam, timestampSeconds);
         case WM_RBUTTONUP:
-            return DispatchMouseButton(MouseButton.Right, false, lParam);
+            return DispatchMouseButton(MouseButton.Right, false, lParam, timestampSeconds);
         case WM_MBUTTONDOWN:
-            return DispatchMouseButton(MouseButton.Middle, true, lParam);
+            return DispatchMouseButton(MouseButton.Middle, true, lParam, timestampSeconds);
         case WM_MBUTTONUP:
-            return DispatchMouseButton(MouseButton.Middle, false, lParam);
+            return DispatchMouseButton(MouseButton.Middle, false, lParam, timestampSeconds);
 
         case WM_XBUTTONDOWN:
-            DispatchMouseButton(ExtractExtraButton(wParam), true, lParam);
+            DispatchMouseButton(ExtractExtraButton(wParam), true, lParam, timestampSeconds);
             return 1;
         case WM_XBUTTONUP:
-            DispatchMouseButton(ExtractExtraButton(wParam), false, lParam);
+            DispatchMouseButton(ExtractExtraButton(wParam), false, lParam, timestampSeconds);
             return 1;
 
         case WM_MOUSEWHEEL:
-            _eventSink?.OnMouseWheel(0.0f, (short)HighWord(wParam) / (float)WHEEL_DELTA);
+            _eventSink?.OnMouseWheel(0.0f, (short)HighWord(wParam) / (float)WHEEL_DELTA, timestampSeconds);
             return 0;
         }
 
@@ -473,7 +507,7 @@ internal sealed class Win32Window : IPlatformWindow
         }
     }
 
-    private void DispatchKeyEvent(uint virtualKey, bool isDown, nint lParam)
+    private void DispatchKeyEvent(uint virtualKey, bool isDown, nint lParam, double? timestampSeconds)
     {
         KeyCode key = Win32KeyMap.Map(virtualKey);
         if (key == KeyCode.Unknown)
@@ -481,10 +515,10 @@ internal sealed class Win32Window : IPlatformWindow
             return;
         }
 
-        _eventSink?.OnKeyEvent(key, isDown, ((long)lParam & KeyRepeatFlag) != 0);
+        _eventSink?.OnKeyEvent(key, isDown, ((long)lParam & KeyRepeatFlag) != 0, timestampSeconds);
     }
 
-    private void DispatchTextInput(char character)
+    private void DispatchTextInput(char character, double? timestampSeconds)
     {
         if (char.IsHighSurrogate(character))
         {
@@ -501,21 +535,21 @@ internal sealed class Win32Window : IPlatformWindow
 
             _pendingHighSurrogate = null;
             uint codePoint = (uint)(0x10000 + ((highSurrogate - 0xD800) << 10) + (character - 0xDC00));
-            _eventSink?.OnTextInput(codePoint);
+            _eventSink?.OnTextInput(codePoint, timestampSeconds);
             return;
         }
 
         _pendingHighSurrogate = null;
-        _eventSink?.OnTextInput(character);
+        _eventSink?.OnTextInput(character, timestampSeconds);
     }
 
-    private nint DispatchMouseButton(MouseButton button, bool isDown, nint lParam)
+    private nint DispatchMouseButton(MouseButton button, bool isDown, nint lParam, double? timestampSeconds)
     {
         if (!_cursorCaptured)
         {
             // A click can arrive right after a focus change without a preceding WM_MOUSEMOVE; the button message
             // carries the client position, so menus hit-test against where the click actually happened.
-            _eventSink?.OnMouseMove(ExtractMouseX(lParam), ExtractMouseY(lParam));
+            _eventSink?.OnMouseMove(ExtractMouseX(lParam), ExtractMouseY(lParam), timestampSeconds);
         }
 
         uint mask = 1u << (int)button;
@@ -538,7 +572,7 @@ internal sealed class Win32Window : IPlatformWindow
             }
         }
 
-        _eventSink?.OnMouseButton(button, isDown);
+        _eventSink?.OnMouseButton(button, isDown, timestampSeconds);
         return 0;
     }
 
@@ -635,7 +669,7 @@ internal sealed class Win32Window : IPlatformWindow
         return Win32NativeMethods.ClientToScreen(_windowHandle, ref screenCenter) != 0;
     }
 
-    private unsafe void HandleRawInput(nint rawInputHandle)
+    private unsafe void HandleRawInput(nint rawInputHandle, double? timestampSeconds)
     {
         RAWINPUT raw = default;
         uint size = (uint)sizeof(RAWINPUT);
@@ -654,7 +688,7 @@ internal sealed class Win32Window : IPlatformWindow
 
         if (raw.Mouse.LastX != 0 || raw.Mouse.LastY != 0)
         {
-            _eventSink?.OnMouseMoveRelative(raw.Mouse.LastX, raw.Mouse.LastY);
+            _eventSink?.OnMouseMoveRelative(raw.Mouse.LastX, raw.Mouse.LastY, timestampSeconds);
             if (TryGetClientCenter(out _, out POINT screenCenter))
             {
                 Win32NativeMethods.SetCursorPos(screenCenter.X, screenCenter.Y);

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Runtime.ExceptionServices;
 using Android.Content;
 using Android.OS;
@@ -48,8 +49,17 @@ public sealed class AndroidGameHost : IDisposable
 
     internal void SetFocus(bool focused) => Post(() => _loop.SetFocus(focused));
 
-    internal void Key(KeyCode key, bool down, bool repeat, int unicodeChar)
-        => Post(() => _loop.Key(key, down, repeat, unicodeChar));
+    internal void Key(KeyCode key, bool down, bool repeat, int unicodeChar, double? timestamp)
+        => Post(() => _loop.Key(key, down, repeat, unicodeChar, timestamp));
+
+    internal void Touch(TouchSample[] samples, int count)
+    {
+        Post(() =>
+        {
+            try { _loop.Touch(samples.AsSpan(0, count)); }
+            finally { ArrayPool<TouchSample>.Shared.Return(samples); }
+        });
+    }
 
     private void OnStopped(Exception? error)
     {

@@ -73,9 +73,18 @@ internal sealed class AndroidGameLoop : Java.Lang.Object, Choreographer.IFrameCa
         _session.ResetPacing();
     }
 
-    internal void Key(KeyCode key, bool down, bool repeat, int unicodeChar)
+    internal void Key(KeyCode key, bool down, bool repeat, int unicodeChar, double? timestamp)
     {
-        if (_session.CanRun) _platform?.QueueKey(key, down, repeat, unicodeChar);
+        if (_session.CanRun) _platform?.QueueKey(key, down, repeat, unicodeChar, timestamp);
+    }
+
+    internal void Touch(ReadOnlySpan<TouchSample> samples)
+    {
+        if (!_session.CanRun || _platform is null) return;
+        foreach (ref readonly TouchSample sample in samples)
+        {
+            _platform.QueueTouch(sample.Kind, sample.Id, sample.X, sample.Y, sample.Tool, sample.Pressure, sample.Timestamp);
+        }
     }
 
     internal void RequestExit()

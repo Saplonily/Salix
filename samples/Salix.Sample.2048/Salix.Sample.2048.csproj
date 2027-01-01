@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Salix.Actions\Salix.Actions.csproj" />
+    <ProjectReference Include="..\..\src\Salix.Gameplay\Salix.Gameplay.csproj" />
     <ProjectReference Include="..\..\src\Salix.Rendering\Salix.Rendering.csproj" />
   </ItemGroup>
 </Project>

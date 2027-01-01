@@ -89,18 +89,19 @@ public sealed class Win32PlatformBackend : IPlatformBackend
         ArgumentNullException.ThrowIfNull(eventSink);
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        if (_window is null)
+        Win32Window? window = _window;
+        if (window is null)
         {
             return;
         }
 
-        _window.BeginPump(eventSink);
+        window.BeginPump(eventSink);
 
         MSG message = default;
         while (Win32NativeMethods.PeekMessageW(ref message, 0, 0, 0, PM_REMOVE) != 0)
         {
             Win32NativeMethods.TranslateMessage(ref message);
-            Win32NativeMethods.DispatchMessageW(ref message);
+            window.DispatchMessage(ref message);
         }
     }
 

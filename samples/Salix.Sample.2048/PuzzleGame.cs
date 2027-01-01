@@ -1,5 +1,3 @@
-using System.Numerics;
-using Salix.Actions;
 using Salix.IO;
 using Salix.Rendering;
 using Salix.Resource;
@@ -8,21 +6,20 @@ namespace Salix.Sample2048;
 
 public sealed class PuzzleGame : Game
 {
-    private const float SpawnDuration = 0.16f;
     private readonly IBlobSource<string> _assets;
     private readonly Board _board = new(new Random());
     private readonly PuzzleControls _controls = new();
+    private PuzzleLayout _layout;
     private Renderer2D _renderer = null!;
     private ContentManager<string> _content = null!;
     private GameView _view = null!;
     private Scene _scene = Scene.Title;
     private long _bestScore;
-    private float _spawnTime;
     private ulong _frameLimit;
     private ulong _renderedFrames;
 
     public static (int Width, int Height) DefaultWindowSize =>
-        ((int)(GameView.DesignWidth * GameView.DefaultScale), (int)(GameView.DesignHeight * GameView.DefaultScale));
+        ((int)(PuzzleLayout.Width * PuzzleLayout.DefaultScale), (int)(PuzzleLayout.MinimumHeight * PuzzleLayout.DefaultScale));
 
     public PuzzleGame(IBlobSource<string> assets)
     {
@@ -47,71 +44,45 @@ public sealed class PuzzleGame : Game
 
     protected override void OnUpdate(in FrameTime frameTime)
     {
-        InputContext input = FrameInput;
-        _controls.Update(input);
+        if (Window.ClientWidth <= 0 || Window.ClientHeight <= 0) return;
+        _layout = new PuzzleLayout(Window.ClientWidth, Window.ClientHeight);
+        InputContext input = FrameInput.Transformed(_layout.Viewport.InverseTransform);
+        Box button = _layout.ActionBounds(_scene);
+        _controls.Update(input, button, _scene == Scene.Playing ? _layout.Board : null);
         if (_controls.Exit.Pressed || (_frameLimit > 0 && _renderedFrames >= _frameLimit))
         {
             Exit();
             return;
         }
 
-        _spawnTime = MathF.Max(0, _spawnTime - (float)frameTime.DeltaSeconds);
-        if (Window.ClientWidth <= 0 || Window.ClientHeight <= 0)
+        _view.Update((float)frameTime.DeltaSeconds, _controls.ButtonHeld, _controls.ButtonHovered);
+        if (_controls.Activated)
         {
-            return;
-        }
-
-        ViewportLayout layout = ViewportLayout.Fit(GameView.DesignWidth, GameView.DesignHeight,
-            Window.ClientWidth, Window.ClientHeight);
-        bool clicked = _controls.Click.Pressed
-            && layout.TryToLogical(input.MousePosition, out Vector2 pointer)
-            && GameView.ActionBounds(_scene).Contains(pointer);
-        if (_scene != Scene.Playing)
-        {
-            if (clicked || _controls.Confirm.Pressed)
+            _view.Activate(button);
+            if (_scene == Scene.Won)
             {
-                if (_scene == Scene.Won)
-                {
-                    _scene = _board.CanMove ? Scene.Playing : Scene.GameOver;
-                }
-                else
-                {
-                    StartGame();
-                }
+                Show(_board.CanMove ? Scene.Playing : Scene.GameOver);
             }
-
+            else
+            {
+                _board.Reset();
+                Show(Scene.Playing);
+            }
             return;
         }
+        if (_scene != Scene.Playing) return;
 
-        if (clicked || _controls.Restart.Pressed)
-        {
-            StartGame();
-            return;
-        }
-
-        MoveDirection? direction = _controls switch
-        {
-            { Left.Pressed: true } => MoveDirection.Left,
-            { Right.Pressed: true } => MoveDirection.Right,
-            { Up.Pressed: true } => MoveDirection.Up,
-            { Down.Pressed: true } => MoveDirection.Down,
-            _ => null
-        };
-        if (direction is MoveDirection move)
+        if (_controls.Direction is MoveDirection move)
         {
             bool alreadyWon = _board.HasWon;
             if (_board.Move(move))
             {
                 _bestScore = Math.Max(_bestScore, _board.Score);
-                _spawnTime = SpawnDuration;
+                _view.StartMove();
                 if (!alreadyWon && _board.HasWon)
-                {
-                    _scene = Scene.Won;
-                }
+                    Show(Scene.Won);
                 else if (!_board.CanMove)
-                {
-                    _scene = Scene.GameOver;
-                }
+                    Show(Scene.GameOver);
             }
         }
     }
@@ -125,20 +96,22 @@ public sealed class PuzzleGame : Game
             return;
         }
 
-        ViewportLayout layout = ViewportLayout.Fit(GameView.DesignWidth, GameView.DesignHeight, width, height);
         using RenderFrame frame = _renderer.BeginFrame(width, height);
-        using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0.018f, 0.037f, 0.037f, 1));
-        _view.Draw(pass.CreateCanvas(layout), _scene, _board, _bestScore, _spawnTime / SpawnDuration,
-            layout.ToLogical(Input.MousePosition));
+        using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0, 0, 0, 1));
+        _view.Draw(pass.CreateCanvas().Transformed(_layout.Viewport.Transform), _layout, _scene, _board, _bestScore);
         _renderedFrames++;
     }
 
+    protected override void OnResize(int width, int height) => _controls.CancelPointer();
+
+    protected override void OnSuspend() => _controls.CancelPointer();
+
     protected override void OnUnload() => _content?.Dispose();
 
-    private void StartGame()
+    private void Show(Scene scene)
     {
-        _board.Reset();
-        _spawnTime = 0;
-        _scene = Scene.Playing;
+        _controls.CancelPointer();
+        _view.Enter(_scene, scene);
+        _scene = scene;
     }
 }

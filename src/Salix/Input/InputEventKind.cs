@@ -1,14 +1,17 @@
-using System.Numerics;
-
 namespace Salix;
 
-public enum InputEventKind
+public enum InputEventKind : byte
 {
     Key,
     TextInput,
     MouseMove,
     MouseMoveRelative,
     MouseButton,
-    MouseWheel
+    MouseWheel,
+    TouchDown,
+    TouchMove,
+    TouchUp,
+    TouchCancel,
+    MouseButtonCancel
 }
 

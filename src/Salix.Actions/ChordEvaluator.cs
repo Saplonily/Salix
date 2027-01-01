@@ -27,7 +27,7 @@ internal sealed class ChordEvaluator : ButtonEvaluator
             button.Evaluate(step);
             held &= button.Down;
         }
-        return held && (!_ordered || Down || (!step.IsInitial && modifiersReady && _buttons[^1].Changed));
+        return held && (!_ordered || Down || (step.AllowsButtonEdges && modifiersReady && _buttons[^1].Changed));
     }
 }
 

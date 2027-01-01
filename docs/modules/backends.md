@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Win32 平台 | `Salix.Platform.Win32` | DPI 感知窗口、非阻塞消息泵、WGL 上下文 |
 | Linux 平台 | `Salix.Platform.Linux` | X11 窗口、事件泵、GLX 上下文 |
-| Android 平台 | `Salix.Platform.Android` | [Android 宿主](../guide/android.md) 的 Surface 窗口、物理键盘和 EGL 上下文 |
+| Android 平台 | `Salix.Platform.Android` | [Android 宿主](../guide/android.md) 的 Surface 窗口、物理键盘、多点触摸和 EGL 上下文 |
 | DirectX 11 图形 | `Salix.Graphics.DirectX11` | 仅 Windows；Flip Discard 双缓冲交换链 |
 | OpenGL 3.3 图形 | `Salix.Graphics.OpenGL33` | Core Profile；Windows 使用 WGL，Linux 使用 GLX |
 | OpenGL ES 3.0 图形 | `Salix.Graphics.OpenGLES30` | 需由宿主窗口提供 `IOpenGLESPlatformContext`，不参与桌面自动选择 |
@@ -86,5 +86,5 @@ using SalixApplication application = SalixApplicationBuilder.Create()
 
 ## 扩展新后端
 
-- **平台后端**：新建 `Salix.Platform.{Name}` 引用 `Salix`，实现 `IPlatformBackend` 与 `IPlatformWindow`（如需提供 OpenGL 上下文，同时实现 `IOpenGLPlatformContext`），通过 `UsePlatform` 注入。
+- **平台后端**：新建 `Salix.Platform.{Name}` 引用 `Salix`，实现 `IPlatformBackend` 与 `IPlatformWindow`（如需提供 OpenGL 上下文，同时实现 `IOpenGLPlatformContext`），通过 `UsePlatform` 注入。按原生交付顺序上报鼠标与触摸采样；触摸 ID 在接触期间保持稳定。按钮捕获意外丢失时对仍按住的按钮调用 `OnMouseButtonCancel`，触摸被系统接管时调用 `OnTouchCancel`，不要改报正常松开。
 - **图形后端**：新建 `Salix.Graphics.{Name}` 引用 `Salix`，实现 `IGraphicsBackend` 与 `IRenderingDeviceBackend`，通过 `UseGraphics` 注入，并用 `tests/Salix.Tests.Graphics` 对照共用参考图验证。

@@ -9,6 +9,8 @@
     <Project Path="samples/Salix.Sample.HelloQuad/Salix.Sample.HelloQuad.csproj" />
     <Project Path="samples/Salix.Sample.Hosting/Salix.Sample.Hosting.csproj" />
     <Project Path="samples/Salix.Sample.PhysicsBench/Salix.Sample.PhysicsBench.csproj" />
+    <Project Path="samples/Salix.Sample.Pointers/Salix.Sample.Pointers.csproj" />
+    <Project Path="samples/Salix.Sample.Pointers.Desktop/Salix.Sample.Pointers.Desktop.csproj" />
     <Project Path="samples/Salix.Sample.Skytrail/Salix.Sample.Skytrail.csproj" />
     <Project Path="samples/Salix.Sample.Text/Salix.Sample.Text.csproj" />
   </Folder>

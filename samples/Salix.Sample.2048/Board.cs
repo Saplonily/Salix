@@ -3,10 +3,26 @@ namespace Salix.Sample2048;
 internal sealed class Board
 {
     public const int Size = 4;
-    private const int WinningTile = 2048;
+    public const int WinningTile = 2048;
 
     private readonly Random _random;
     private readonly int[,] _tiles = new int[Size, Size];
+    private readonly TileMove[] _moves = new TileMove[Size * Size];
+    private int _moveCount;
+
+    public readonly struct TileMove
+    {
+        public TileMove(int value, (int, int) from, (int, int) to)
+        {
+            Value = value;
+            From = from;
+            To = to;
+        }
+
+        public int Value { get; }
+        public (int Row, int Column) From { get; }
+        public (int Row, int Column) To { get; }
+    }
 
     public Board(Random random)
     {
@@ -15,7 +31,9 @@ internal sealed class Board
 
     public int this[int row, int column] => _tiles[row, column];
     public long Score { get; private set; }
-    public bool HasWon { get; private set; }
+    public int HighestTile { get; private set; }
+    public bool HasWon => HighestTile >= WinningTile;
+    public ReadOnlySpan<TileMove> LastMove => _moves.AsSpan(0, _moveCount);
     public (int Row, int Column) LastSpawn { get; private set; }
 
     public bool CanMove
@@ -44,7 +62,8 @@ internal sealed class Board
     {
         Array.Clear(_tiles);
         Score = 0;
-        HasWon = false;
+        HighestTile = 0;
+        _moveCount = 0;
         SpawnTile();
         SpawnTile();
     }
@@ -52,46 +71,54 @@ internal sealed class Board
     public bool Move(MoveDirection direction)
     {
         bool changed = false;
-        Span<int> compact = stackalloc int[Size];
+        Span<(int Value, int Offset)> compact = stackalloc (int, int)[Size];
+        Span<TileMove> moves = stackalloc TileMove[Size * Size];
+        int moveCount = 0;
 
         for (int line = 0; line < Size; line++)
         {
             int count = 0;
             for (int offset = 0; offset < Size; offset++)
             {
-                int tile = MoveCell(direction, line, offset);
+                var (row, column) = Coordinates(direction, line, offset);
+                int tile = _tiles[row, column];
                 if (tile != 0)
-                    compact[count++] = tile;
+                    compact[count++] = (tile, offset);
             }
 
             int written = 0;
             for (int index = 0; index < count; index++)
             {
-                int tile = compact[index];
-                if (index + 1 < count && tile == compact[index + 1])
+                var (tile, offset) = compact[index];
+                var destination = Coordinates(direction, line, written++);
+                moves[moveCount++] = new(tile, Coordinates(direction, line, offset), destination);
+                if (index + 1 < count && tile == compact[index + 1].Value)
                 {
-                    index++;
+                    moves[moveCount++] = new(tile, Coordinates(direction, line, compact[++index].Offset), destination);
                     tile *= 2;
                     Score += tile;
-                    HasWon |= tile >= WinningTile;
+                    HighestTile = Math.Max(HighestTile, tile);
                 }
 
-                changed |= SetMoveCell(direction, line, written++, tile);
+                changed |= SetCell(destination, tile);
             }
 
             while (written < Size)
-                changed |= SetMoveCell(direction, line, written++, 0);
+                changed |= SetCell(Coordinates(direction, line, written++), 0);
         }
 
         if (changed)
+        {
+            moves[..moveCount].CopyTo(_moves);
+            _moveCount = moveCount;
             SpawnTile();
+        }
 
         return changed;
     }
 
-    private ref int MoveCell(MoveDirection direction, int line, int offset)
-    {
-        (int row, int column) = direction switch
+    private static (int Row, int Column) Coordinates(MoveDirection direction, int line, int offset)
+        => direction switch
         {
             MoveDirection.Left => (line, offset),
             MoveDirection.Right => (line, Size - 1 - offset),
@@ -100,12 +127,9 @@ internal sealed class Board
             _ => throw new ArgumentOutOfRangeException(nameof(direction))
         };
 
-        return ref _tiles[row, column];
-    }
-
-    private bool SetMoveCell(MoveDirection direction, int line, int offset, int tile)
+    private bool SetCell((int Row, int Column) position, int tile)
     {
-        ref int cell = ref MoveCell(direction, line, offset);
+        ref int cell = ref _tiles[position.Row, position.Column];
         bool changed = cell != tile;
         cell = tile;
         return changed;
@@ -125,6 +149,8 @@ internal sealed class Board
         }
 
         LastSpawn = empty[_random.Next(count)];
-        _tiles[LastSpawn.Row, LastSpawn.Column] = _random.Next(10) == 0 ? 4 : 2;
+        int value = _random.Next(10) == 0 ? 4 : 2;
+        _tiles[LastSpawn.Row, LastSpawn.Column] = value;
+        HighestTile = Math.Max(HighestTile, value);
     }
 }

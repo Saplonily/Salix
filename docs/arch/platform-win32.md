@@ -30,8 +30,12 @@
 - `WM_SYSKEYDOWN/UP`：分发后转交 `DefWindowProc`，以保持 `Alt+F4` 等系统快捷键可用。
 - `WM_CHAR`：合并 UTF-16 代理对后以 UTF-32 上报；`WM_SYSCHAR` 直接返回 `0` 屏蔽系统提示音。
 - 鼠标按钮：维护位掩码，首个按钮按下时 `SetCapture`，全部松开时 `ReleaseCapture`。
-- `WM_CAPTURECHANGED`：捕获被其他窗口夺走时清零鼠标按钮位掩码，避免后续按下状态卡死。
+- `WM_CAPTURECHANGED`：按压捕获被意外夺走时，逐个为仍按住的按钮发送 `OnMouseButtonCancel`。主动 `ReleaseCapture` 前已清空位掩码，不会重复取消正常松开或失焦清空的按钮。
 - `WM_MOUSEMOVE` / `WM_MOUSEWHEEL`：符号扩展解析坐标与滚轮增量。
+
+### 输入时间戳
+
+消息泵按出队顺序分发输入。窗口创建时用 `GetTickCount64()` 对齐 `Stopwatch` 的时间原点，分发时按当前系统计时还原 `MSG.time` 的 32 位毫秒值，得到 `Stopwatch` 时间轴上的秒数。同一批事件保留原始间隔，按钮消息附带的坐标和按钮状态共用时间戳。同步发送的消息和退出鼠标捕获时主动上报的位置没有对应的队列时间，由核心按接收时间记录。
 
 ## WGL 上下文
 

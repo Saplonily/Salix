@@ -4,9 +4,11 @@
 
 ## 线程和事件
 
-`SalixActivity` 将 `AndroidGameHost` 的视图作为 Activity 内容。`GameSurfaceView` 在 UI 线程接收 Surface、焦点和按键事件，提取事件值并通过 `Handler` 投递到 `HandlerThread`。`AndroidGameLoop` 在该线程获取 `Choreographer`、驱动 `SalixApplication` 并处理退出。游戏线程不等待 UI 线程。`SurfaceDestroyed` 同步等待游戏线程释放借用的窗口表面；释放宿主时先移除视图回调，再停止游戏会话并退出线程。
+`SalixActivity` 将 `AndroidGameHost` 的视图作为 Activity 内容。`GameSurfaceView` 在 UI 线程接收 Surface、焦点、键盘和触摸事件，提取事件值并通过 `Handler` 投递到 `HandlerThread`。`AndroidGameLoop` 在该线程获取 `Choreographer`、驱动 `SalixApplication` 并处理退出。游戏线程不等待 UI 线程。`SurfaceDestroyed` 同步等待游戏线程释放借用的窗口表面；释放宿主时先移除视图回调，再停止游戏会话并退出线程。
 
-`AndroidPlatformBackend` 在游戏线程更新窗口状态。`PumpEvents` 发送最后一次有效尺寸以及排队的焦点与键盘事件。按键值由 `AndroidKeyboard` 转换，不跨线程保留 Android `KeyEvent` 对象。暂停清空待投递输入，不丢弃待处理尺寸。窗口不暴露 JNI 引用或原生窗口地址。
+`AndroidPlatformBackend` 在游戏线程更新窗口状态。`PumpEvents` 发送最后一次有效尺寸以及排队的焦点、键盘和触摸事件。按键值由 `AndroidKeyboard` 转换。输入时间由 Android 的 uptime 映射到 `Stopwatch` 时钟，API 34 起触摸采样使用纳秒时间。暂停清空待投递输入，不丢弃待处理尺寸。窗口不暴露 JNI 引用或原生窗口地址。
+
+`GameSurfaceView` 不跨线程保留 `KeyEvent` 或 `MotionEvent`。每个触摸事件的历史采样和当前采样按时间先后写入同一租用数组，一次投递到游戏线程，入队后归还。按下和抬起用 `ActionIndex` 定位触点，跨事件跟踪使用 `GetPointerId`。`ACTION_CANCEL` 取消整组接触；API 33 起带 `FLAG_CANCELED` 的单指抬起只取消该触点。设备未声明压力轴时压力为 `null`。
 
 ## 帧与会话
 

@@ -29,6 +29,16 @@ public readonly struct InputContext
     public InputContext Transformed(Matrix3x2 transform)
         => _input is null ? Empty : new InputContext(_input, _transform * transform);
 
+    /// <summary>Sequence number within this input stream. Changes when transients are cleared; zero for empty input.</summary>
+    public long WindowIndex => _input?.WindowIndex ?? 0;
+
+    /// <summary>Monotonic input time sampled at the end of the event pump, in seconds.</summary>
+    public double TimestampSeconds => _input?.TimestampSeconds ?? 0;
+
+    public PointerEventCollection PointerEvents => new(Events, _input?.PointerEventIndices);
+
+    public PointerContactCollection PointerContacts => new(_input, _transform);
+
     public Vector2 MousePosition => _input is null ? default : Vector2.Transform(_input.MousePosition, _transform);
 
     public Vector2 MouseDelta => _input is null ? default : Vector2.TransformNormal(_input.MouseDelta, _transform);

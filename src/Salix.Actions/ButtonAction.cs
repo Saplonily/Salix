@@ -31,11 +31,8 @@ public sealed class ButtonAction : InputAction
             button.Evaluate(step);
             Down |= button.Down;
         }
-        if (step.IsInitial)
-        {
-            PressCount = ReleaseCount = 0;
-            return;
-        }
+        if (step.IsInitial) PressCount = ReleaseCount = 0;
+        if (!step.AllowsButtonEdges) return;
 
         if (Behavior == ButtonBehavior.Combined)
         {

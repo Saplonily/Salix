@@ -35,10 +35,10 @@ public class InputActions
         InputEventCollection events = input.Events;
         for (int i = 0; i < events.Count; i++)
         {
-            if (state.Apply(events[i]))
-            {
-                Evaluate(new InputStep(state, ++_order, i));
-            }
+            InputEvent item = events[i];
+            if (!state.Apply(item)) continue;
+            long order = item.Kind == InputEventKind.MouseButtonCancel ? 0 : ++_order;
+            Evaluate(new InputStep(state, order, i));
         }
     }
 

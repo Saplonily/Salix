@@ -18,6 +18,18 @@ public readonly struct ViewportLayout
     /// <summary>Maps logical coordinates to absolute target pixels, including the output offset.</summary>
     public Matrix3x2 Transform { get; }
 
+    /// <summary>Maps absolute target pixels to logical coordinates without clipping.</summary>
+    public Matrix3x2 InverseTransform
+    {
+        get
+        {
+            RequireInitialized();
+            Vector2 scale = new(Transform.M11, Transform.M22);
+            Vector2 translation = -Transform.Translation / scale;
+            return new Matrix3x2(1 / scale.X, 0, 0, 1 / scale.Y, translation.X, translation.Y);
+        }
+    }
+
     /// <summary>The half-open target pixel region available for drawing and hit testing.</summary>
     public Rectangle ClipBounds { get; }
 

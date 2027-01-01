@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Unicode;
 
@@ -23,6 +24,9 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
     private nint _window;
     private nint _colormap;
     private nint _wmDeleteWindow;
+    private nint _wmProtocols;
+    private double _protocolsTimestampSeconds;
+    private double? _serverTimeOriginSeconds;
     private nint _invisibleCursor;
     private string _title;
     private WindowMode _initialMode;
@@ -337,14 +341,19 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
 
         _window = window;
         _wmDeleteWindow = X11.XInternAtom(display, "WM_DELETE_WINDOW", 0);
-        nint[] protocols = [_wmDeleteWindow];
-        X11.XSetWMProtocols(display, window, protocols, protocols.Length);
+        _wmProtocols = X11.XInternAtom(display, "WM_PROTOCOLS", 0);
         X11.XSelectInput(display, window, attributes.EventMask);
         SetNativeTitle();
         SetResizeHints();
         X11.XkbSetDetectableAutoRepeat(display, 1, 0);
 
+        // The focus round trip brackets our WM_PROTOCOLS change. Its PropertyNotify supplies server time before mapping.
+        _serverTimeOriginSeconds = null;
+        nint[] protocols = [_wmDeleteWindow];
+        long start = Stopwatch.GetTimestamp();
+        X11.XSetWMProtocols(display, window, protocols, protocols.Length);
         _isFocused = GetInputFocus() == window;
+        _protocolsTimestampSeconds = (start + (Stopwatch.GetTimestamp() - start) * 0.5) / Stopwatch.Frequency;
         _isMinimized = false;
 
         if (_showRequested)
@@ -437,7 +446,7 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
             HandleConfigure(eventData.ConfigureEvent);
             break;
         case X11.ClientMessage:
-            if (eventData.ClientMessageEvent.MessageType == X11.XInternAtom(_runtime.Display, "WM_PROTOCOLS", 1)
+            if (eventData.ClientMessageEvent.MessageType == _wmProtocols
                 && eventData.ClientMessageEvent.Data0 == _wmDeleteWindow)
             {
                 _isClosing = true;
@@ -451,6 +460,11 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
             HandleFocus(false);
             break;
         case X11.PropertyNotify:
+            if (_serverTimeOriginSeconds is null && eventData.PropertyEvent.Atom == _wmProtocols && eventData.PropertyEvent.SendEvent == 0)
+            {
+                _serverTimeOriginSeconds = _protocolsTimestampSeconds - unchecked((uint)eventData.PropertyEvent.Time) / 1000.0;
+            }
+
             // The pre-map property is our own hint, not yet the WM's reported state.
             if (_hasMapped && eventData.PropertyEvent.Atom == _netWmState)
             {
@@ -483,7 +497,7 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
             HandleKeyRelease(eventData.KeyEvent);
             break;
         case X11.MotionNotify:
-            HandleMotion(eventData.MotionEvent.X, eventData.MotionEvent.Y);
+            HandleMotion(eventData.MotionEvent);
             break;
         case X11.ButtonPress:
             HandleButton(eventData.ButtonEvent, isDown: true);
@@ -530,8 +544,22 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         _pendingEvents.Enqueue(new PendingEvent { Kind = WindowEventKind.FocusChanged, Flag = focused });
     }
 
+    private double? GetTimestampSeconds(nint time, int sendEvent)
+    {
+        if (_serverTimeOriginSeconds is not double origin || (sendEvent != 0 && time == X11.CurrentTime))
+        {
+            return null;
+        }
+
+        // Choose the closest 32-bit epoch even after an idle period spanning multiple wraps.
+        long now = (long)((Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency - origin) * 1000);
+        int delta = unchecked((int)((uint)time - (uint)now));
+        return origin + (now + delta) / 1000.0;
+    }
+
     private void HandleKeyPress(X11.XKeyEvent keyEvent)
     {
+        double? timestampSeconds = GetTimestampSeconds(keyEvent.Time, keyEvent.SendEvent);
         bool isRepeat = !_pressedKeycodes.Add(keyEvent.KeyCode);
         KeyCode key = LinuxKeyMap.Map(keyEvent.KeyCode);
         if (key != KeyCode.Unknown)
@@ -541,11 +569,12 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
                 Kind = WindowEventKind.Key,
                 Key = key,
                 Flag = true,
-                IsRepeat = isRepeat
+                IsRepeat = isRepeat,
+                TimestampSeconds = timestampSeconds
             });
         }
 
-        EmitTextInput(keyEvent);
+        EmitTextInput(keyEvent, timestampSeconds);
     }
 
     private void HandleKeyRelease(X11.XKeyEvent keyEvent)
@@ -559,11 +588,17 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         KeyCode key = LinuxKeyMap.Map(keyEvent.KeyCode);
         if (key != KeyCode.Unknown)
         {
-            _pendingEvents.Enqueue(new PendingEvent { Kind = WindowEventKind.Key, Key = key, Flag = false });
+            _pendingEvents.Enqueue(new PendingEvent
+            {
+                Kind = WindowEventKind.Key,
+                Key = key,
+                Flag = false,
+                TimestampSeconds = GetTimestampSeconds(keyEvent.Time, keyEvent.SendEvent)
+            });
         }
     }
 
-    private void EmitTextInput(X11.XKeyEvent keyEvent)
+    private void EmitTextInput(X11.XKeyEvent keyEvent, double? timestampSeconds)
     {
         byte* buffer = stackalloc byte[64];
         int length = X11.XLookupString(&keyEvent, buffer, 64, out _, 0);
@@ -577,13 +612,21 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         {
             if (!Rune.IsControl(rune))
             {
-                _pendingEvents.Enqueue(new PendingEvent { Kind = WindowEventKind.Text, CodePoint = (uint)rune.Value });
+                _pendingEvents.Enqueue(new PendingEvent
+                {
+                    Kind = WindowEventKind.Text,
+                    CodePoint = (uint)rune.Value,
+                    TimestampSeconds = timestampSeconds
+                });
             }
         }
     }
 
-    private void HandleMotion(int x, int y)
+    private void HandleMotion(in X11.XMotionEvent motion)
     {
+        int x = motion.X;
+        int y = motion.Y;
+        double? timestampSeconds = GetTimestampSeconds(motion.Time, motion.SendEvent);
         if (_cursorCaptured)
         {
             if (_warpingPointer && x == _captureCenterX && y == _captureCenterY)
@@ -600,7 +643,8 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
                 {
                     Kind = WindowEventKind.MouseMoveRelative,
                     X = deltaX,
-                    Y = deltaY
+                    Y = deltaY,
+                    TimestampSeconds = timestampSeconds
                 });
             }
 
@@ -608,20 +652,21 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
             return;
         }
 
-        _hasMousePosition = true;
-        _pendingEvents.Enqueue(new PendingEvent { Kind = WindowEventKind.MouseMove, X = x, Y = y });
+        EnqueueMouseMove(x, y, timestampSeconds);
     }
 
     private void HandleButton(X11.XButtonEvent buttonEvent, bool isDown)
     {
+        double? timestampSeconds = GetTimestampSeconds(buttonEvent.Time, buttonEvent.SendEvent);
         if (buttonEvent.Button >= 4 && buttonEvent.Button <= 7)
         {
             if (isDown)
             {
-                EnsureMousePosition(buttonEvent.X, buttonEvent.Y);
+                EnsureMousePosition(buttonEvent.X, buttonEvent.Y, timestampSeconds);
                 _pendingEvents.Enqueue(new PendingEvent
                 {
                     Kind = WindowEventKind.MouseWheel,
+                    TimestampSeconds = timestampSeconds,
                     X = buttonEvent.Button switch
                     {
                         6 => -1.0f,
@@ -645,19 +690,34 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
             return;
         }
 
-        EnsureMousePosition(buttonEvent.X, buttonEvent.Y);
-        _pendingEvents.Enqueue(new PendingEvent { Kind = WindowEventKind.MouseButton, Button = button, Flag = isDown });
+        EnsureMousePosition(buttonEvent.X, buttonEvent.Y, timestampSeconds);
+        _pendingEvents.Enqueue(new PendingEvent
+        {
+            Kind = WindowEventKind.MouseButton,
+            Button = button,
+            Flag = isDown,
+            TimestampSeconds = timestampSeconds
+        });
     }
 
-    private void EnsureMousePosition(int x, int y)
+    private void EnsureMousePosition(int x, int y, double? timestampSeconds)
     {
-        if (_cursorCaptured || _hasMousePosition)
+        if (!_cursorCaptured && !_hasMousePosition)
         {
-            return;
+            EnqueueMouseMove(x, y, timestampSeconds);
         }
+    }
 
+    private void EnqueueMouseMove(int x, int y, double? timestampSeconds)
+    {
         _hasMousePosition = true;
-        _pendingEvents.Enqueue(new PendingEvent { Kind = WindowEventKind.MouseMove, X = x, Y = y });
+        _pendingEvents.Enqueue(new PendingEvent
+        {
+            Kind = WindowEventKind.MouseMove,
+            X = x,
+            Y = y,
+            TimestampSeconds = timestampSeconds
+        });
     }
 
     private void EnterCursorCapture()
@@ -711,18 +771,11 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
 
         if (recenter)
         {
-            _hasMousePosition = true;
-            _pendingEvents.Enqueue(new PendingEvent
-            {
-                Kind = WindowEventKind.MouseMove,
-                X = _captureCenterX,
-                Y = _captureCenterY
-            });
+            EnqueueMouseMove(_captureCenterX, _captureCenterY, null);
         }
         else if (X11.XQueryPointer(_runtime.Display, _window, out _, out _, out _, out _, out int x, out int y, out _) != 0)
         {
-            _hasMousePosition = true;
-            _pendingEvents.Enqueue(new PendingEvent { Kind = WindowEventKind.MouseMove, X = x, Y = y });
+            EnqueueMouseMove(x, y, null);
         }
 
         X11.XFlush(_runtime.Display);
@@ -848,22 +901,22 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
                 eventSink.OnWindowClosing();
                 break;
             case WindowEventKind.Key:
-                eventSink.OnKeyEvent(pending.Key, pending.Flag, pending.IsRepeat);
+                eventSink.OnKeyEvent(pending.Key, pending.Flag, pending.IsRepeat, pending.TimestampSeconds);
                 break;
             case WindowEventKind.Text:
-                eventSink.OnTextInput(pending.CodePoint);
+                eventSink.OnTextInput(pending.CodePoint, pending.TimestampSeconds);
                 break;
             case WindowEventKind.MouseMove:
-                eventSink.OnMouseMove(pending.X, pending.Y);
+                eventSink.OnMouseMove(pending.X, pending.Y, pending.TimestampSeconds);
                 break;
             case WindowEventKind.MouseMoveRelative:
-                eventSink.OnMouseMoveRelative(pending.X, pending.Y);
+                eventSink.OnMouseMoveRelative(pending.X, pending.Y, pending.TimestampSeconds);
                 break;
             case WindowEventKind.MouseButton:
-                eventSink.OnMouseButton(pending.Button, pending.Flag);
+                eventSink.OnMouseButton(pending.Button, pending.Flag, pending.TimestampSeconds);
                 break;
             case WindowEventKind.MouseWheel:
-                eventSink.OnMouseWheel(pending.X, pending.Y);
+                eventSink.OnMouseWheel(pending.X, pending.Y, pending.TimestampSeconds);
                 break;
             }
         }
@@ -909,5 +962,6 @@ internal sealed unsafe class LinuxWindow : IPlatformWindow
         public MouseButton Button;
         public float X;
         public float Y;
+        public double? TimestampSeconds;
     }
 }

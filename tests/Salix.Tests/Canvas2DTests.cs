@@ -101,6 +101,16 @@ public sealed class Canvas2DTests
     }
 
     [TestMethod]
+    public void InverseTransform_MapsPointsAndMotionWithoutClippingOrTranslatingDeltas()
+    {
+        ViewportLayout layout = ViewportLayout.Stretch(60, 30, new Rectangle(20, 40, 120, 120));
+        Vector2 outside = new(-2, 36);
+        Assert.AreEqual(outside, Vector2.Transform(layout.ToTarget(outside), layout.InverseTransform));
+        Assert.AreEqual(new Vector2(3, 2), Vector2.TransformNormal(new Vector2(6, 8), layout.InverseTransform));
+        Assert.ThrowsExactly<InvalidOperationException>(() => _ = default(ViewportLayout).InverseTransform);
+    }
+
+    [TestMethod]
     public void Layout_RejectsInvalidDimensionsAndOutOfTargetOutputEvenWhenContentFits()
     {
         Assert.ThrowsExactly<InvalidOperationException>(() => default(ViewportLayout).ToLogical(Vector2.Zero));

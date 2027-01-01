@@ -12,12 +12,21 @@ public sealed class Input
     private InputState _pressed;
     private InputState _released;
     internal InputState InitialState { get; private set; }
+    internal long WindowIndex { get; private set; } = 1;
     private readonly List<uint> _textCharacters = [];
     private readonly List<InputEvent> _events = [];
     private Vector2 _previousMousePosition;
     private bool _inRelativeMode;
 
     internal IReadOnlyList<InputEvent> Events => _events;
+    internal List<int> PointerEventIndices { get; } = [];
+    internal PointerContactBuffer ContactBuffer { get; } = new();
+
+    /// <summary>Monotonic input time sampled at the end of the event pump, in seconds.</summary>
+    public double TimestampSeconds { get; internal set; }
+
+    public PointerEventCollection PointerEvents => new InputContext(this).PointerEvents;
+    public PointerContactCollection PointerContacts => new(this, Matrix3x2.Identity);
 
     /// <summary>Client-area coordinates with a top-left origin, in physical pixels.</summary>
     public Vector2 MousePosition { get; private set; }
@@ -55,11 +64,13 @@ public sealed class Input
     internal void Reset()
     {
         _held = default;
+        ContactBuffer.Clear();
         ResetTransientState();
     }
 
     internal void ResetTransientState()
     {
+        WindowIndex++;
         InitialState = _held;
         _pressed = _released = default;
         _previousMousePosition = MousePosition;
@@ -67,23 +78,54 @@ public sealed class Input
         RelativeMouseDelta = default;
         _textCharacters.Clear();
         _events.Clear();
+        PointerEventIndices.Clear();
+        ContactBuffer.BeginWindow();
     }
 
-    internal void ApplyKeyEvent(KeyCode key, bool isDown, bool isRepeat)
+    internal void Apply(InputEvent item, PointerContactId contactId, bool preserveMotion = false)
     {
-        ApplyButtonEvent(new InputEvent
+        int index = _events.Count;
+        switch (item.Kind)
         {
-            Kind = InputEventKind.Key,
-            Position = MousePosition,
-            Key = key,
-            IsDown = isDown,
-            IsRepeat = isDown && isRepeat
-        });
+        case InputEventKind.Key or InputEventKind.MouseButton or InputEventKind.MouseButtonCancel:
+            InputState before = _held;
+            if (!_held.Apply(item)) break;
+            if (item.Kind != InputEventKind.MouseButtonCancel)
+                _held.AccumulateEdges(before, ref _pressed, ref _released);
+            if (item.Kind == InputEventKind.Key) break;
+            if (item.IsDown) ContactBuffer.Start(contactId, item, index);
+            else ContactBuffer.Update(ref item, index);
+            PointerEventIndices.Add(index);
+            break;
+        case InputEventKind.TextInput:
+            _textCharacters.Add(item.CodePoint);
+            break;
+        case InputEventKind.MouseMove:
+            item = item with { Delta = ApplyMouseMove(item.Position, preserveMotion) };
+            ContactBuffer.MoveMouse(item);
+            PointerEventIndices.Add(index);
+            break;
+        case InputEventKind.MouseMoveRelative:
+            _inRelativeMode = true;
+            RelativeMouseDelta += item.Delta;
+            break;
+        case InputEventKind.MouseWheel:
+            MouseWheelDelta += item.Delta;
+            break;
+        case InputEventKind.TouchDown:
+            ContactBuffer.Start(contactId, item, index);
+            PointerEventIndices.Add(index);
+            break;
+        case InputEventKind.TouchMove or InputEventKind.TouchUp or InputEventKind.TouchCancel:
+            if (!ContactBuffer.Update(ref item, index)) return;
+            PointerEventIndices.Add(index);
+            break;
+        }
+        _events.Add(item);
     }
 
-    internal void ApplyMouseMove(float x, float y, bool preserveMotion = false)
+    private Vector2 ApplyMouseMove(Vector2 position, bool preserveMotion)
     {
-        Vector2 position = new(x, y);
         Vector2 delta = position - MousePosition;
         if (_inRelativeMode)
         {
@@ -99,50 +141,16 @@ public sealed class Input
         }
 
         MousePosition = position;
-        _events.Add(new InputEvent { Kind = InputEventKind.MouseMove, Position = position, Delta = delta });
+        return delta;
     }
 
-    internal void ApplyRelativeMouseMove(float deltaX, float deltaY)
-    {
-        _inRelativeMode = true;
-        Vector2 delta = new(deltaX, deltaY);
-        RelativeMouseDelta += delta;
-        _events.Add(new InputEvent { Kind = InputEventKind.MouseMoveRelative, Position = MousePosition, Delta = delta });
-    }
-
-    /// <summary>Drops held and edge-triggered key/button state, for example after the window loses focus and releases are never delivered.</summary>
     internal void ClearHeldState()
     {
+        WindowIndex++;
         InitialState = _held = _pressed = _released = default;
         RelativeMouseDelta = default;
+        ContactBuffer.Clear();
+        PointerEventIndices.Clear();
         _events.Clear();
-    }
-
-    internal void ApplyMouseButton(MouseButton button, bool isDown)
-    {
-        ApplyButtonEvent(new InputEvent { Kind = InputEventKind.MouseButton, Position = MousePosition, Button = button, IsDown = isDown });
-    }
-
-    internal void ApplyMouseWheel(float deltaX, float deltaY)
-    {
-        Vector2 delta = new(deltaX, deltaY);
-        MouseWheelDelta += delta;
-        _events.Add(new InputEvent { Kind = InputEventKind.MouseWheel, Position = MousePosition, Delta = delta });
-    }
-
-    internal void ApplyTextInput(uint utf32CodePoint)
-    {
-        _textCharacters.Add(utf32CodePoint);
-        _events.Add(new InputEvent { Kind = InputEventKind.TextInput, Position = MousePosition, CodePoint = utf32CodePoint });
-    }
-
-    private void ApplyButtonEvent(in InputEvent item)
-    {
-        _events.Add(item);
-        InputState before = _held;
-        if (_held.Apply(item))
-        {
-            _held.AccumulateEdges(before, ref _pressed, ref _released);
-        }
     }
 }

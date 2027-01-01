@@ -1,6 +1,6 @@
 # 示例导览
 
-仓库提供十个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad 和 2048 另有独立 Android 入口。
+仓库提供十一个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad、Pointers 和 2048 另有独立 Android 入口。
 
 | 示例 | 主要演示 | 资源方式 |
 | --- | --- | --- |
@@ -12,6 +12,7 @@
 | [Salix.Sample.Skytrail](../samples/Salix.Sample.Skytrail/Trail.cs) | 平台跳跃、碰撞扫掠、语义输入、多 Pass Glow/Bloom 后处理 | 图集、字体、Canvas 着色器，复制到 `Content/` |
 | [Salix.Sample.Text](../samples/Salix.Sample.Text/TextApplication.cs) | 逐字动画、打字机、裁剪填充、分色画笔、排版辅助线 | 位图字体，复制到 `Content/` |
 | [Salix.Sample.Audio](../samples/Salix.Sample.Audio/RainMix.cs) | 流式雨声循环、随机水滴、洗牌脚步、总线与混音快照 | 音频片段和字体，复制到 `Content/` |
+| [Salix.Sample.Pointers](../samples/Salix.Sample.Pointers/PointerLab.cs) | 多指变换、虚拟手柄、压感画笔、手势、输入时间线与 EC 交互 | 程序绘制图形，字体嵌入桌面宿主或打包到 APK Assets |
 | [Salix.Sample.2048](../samples/Salix.Sample.2048/PuzzleGame.cs) | 共享游戏库、状态机、规则与表现分离、逻辑坐标命中 | 桌面宿主嵌入图集和多字号字体，Android 宿主打包到 APK Assets |
 | [Salix.Sample.CraftGame](../samples/Salix.Sample.CraftGame/CraftGame.cs) | 低层图形 API 绘制 3D 天空与方块世界，叠加 `Canvas2D` HUD | 程序生成贴图，字体和着色器嵌入程序集 |
 
@@ -117,18 +118,38 @@ dotnet run --project samples\Salix.Sample.Audio
 
 `RainMix` 将流式 FLAC 雨声、压缩水滴和解码脚步挂载到不同总线；室内快照衰减天气和水滴，不影响脚步。设置 `SALIX_HEADLESS=1` 时切换为 `DummyAudioBackend` 无声模拟。
 
+## Pointers · Pointer Lab
+
+```powershell
+dotnet run --project samples\Salix.Sample.Pointers.Desktop
+```
+
+桌面和 [Android](guide/android.md#运行-pointers) 共用七页实验。点按顶部标签或按 `1` 至 `7` 选页，`Tab` 切到下一页，`Reset` 或 `R` 重置当前页。切页会清空本页内容；仍按住的指针全部松开后，新页面才接收操作。`Esc` 退出，桌面入口可用 `-- --font-license` 输出字体许可证。
+
+| 页面 | 操作与观察重点 |
+| --- | --- |
+| 1 · [Inspector](../samples/Salix.Sample.Pointers/PointerView.cs) | 多指划动或同时按住鼠标左右键移动。十字标出起点，连线表示总位移，松开显示圆环，取消显示红叉。表格列出活动接触与最近结束的接触。 |
+| 2 · [Transform](../samples/Salix.Sample.Pointers/TransformPage.cs) | 单指拖动卡片，双指捏合、平移和旋转，松开一指后继续拖动。桌面用左键拖动、滚轮绕光标缩放、`Q` / `E` 旋转。 |
+| 3 · [Controller](../samples/Salix.Sample.Pointers/ControllerPage.cs) | 在左半屏按下并拖动浮动摇杆，或用 `WASD` 移动。另一指按住屏幕按钮 A 蓄力，松开释放脉冲，点按 B 跳跃。摇杆手指越过中线仍控制移动。 |
+| 4 · [Ink](../samples/Salix.Sample.Pointers/InkPage.cs) | 快速画曲线，切换 `Samples`、`Frames`、`Both` 对照逐采样笔迹和逐帧连线（叠加时为白色）。压力影响线宽，未报告时显示 `--`。用 `Eraser`、鼠标右键或笔的橡皮擦端擦除。画布保留最近 8192 个绘制片段。 |
+| 5 · [Gestures](../samples/Salix.Sample.Pointers/GesturesPage.cs) | 轻触产生波纹，原地双击换色，长按 0.65 秒填满圆环。拖动后快速甩出，观察惯性滑行和缓动回弹。 |
+| 6 · [Timeline](../samples/Salix.Sample.Pointers/TimelinePage.cs) | 在下方按住、交替点按或多指操作。最近 3 秒内，每条横线代表一次接触，红叉表示取消。上方两排刻度对比逐帧与 20 Hz 固定步的输入交付，有指针事件时刻度升高。`Freeze` 冻结查看，`Resume` 重新采集。 |
+| 7 · [Playground](../samples/Salix.Sample.Pointers/PlaygroundPage.cs) | 按住最上层卡牌置顶并拖动，可多指同时拖动不同卡牌。空白处单指平移，双指缩放、旋转；桌面还可使用滚轮与 `Q` / `E`。标签显示接触编号与占用目标。拖出画布松开或取消时卡牌归位。`Add` / `N` 新建卡牌，`Lock` / `L` 锁定或解锁选中卡牌，`Delete` 删除，拖动时也可操作。 |
+
+[PointerLab](../samples/Salix.Sample.Pointers/PointerLab.cs) 用视口逆变换将输入映射到绘制坐标。`Timeline` 直接读取[指针接触](guide/input.md#指针接触按下移动与结束)，需要分配操作目标的页面使用[指针追踪](guide/input.md#指针追踪pointertracker)。`Playground` 手动驱动独立的 EC 场景，场景组件让[卡牌实体](../samples/Salix.Sample.Pointers/PlaygroundCard.cs)和[画布手柄](../samples/Salix.Sample.Pointers/CanvasGesture.cs)共享一个追踪器，并按每次采样时的摄像机变换命中卡牌。
+
 ## 2048
 
 ```powershell
 dotnet run --project samples\Salix.Sample.2048.Desktop
 ```
 
-方向键或 `WASD` 滑动，`R` 重开，标题和结算面板支持鼠标点击或 `Enter` / `Space` 确认，`Esc` 退出。传入 `-- --font-license` 可输出内嵌字体许可证。
+方向键或 `WASD` 滑动，`R` 重开，标题和结算面板支持鼠标点击或 `Enter` / `Space` 确认，`Esc` 退出。Android 上可直接点按按钮，在棋盘内起手滑动，抬起时沿主要方向移动一次；取消手势不提交操作。桌面版传入 `-- --font-license` 可输出内嵌字体许可证。
 
 - `Board` 为纯规则模块，不依赖窗口、输入或图形接口。
-- `PuzzleGame` 直接继承 `Game`，不依赖 `Salix.EC`。
-- `GameView` 采用即时模式绘制 UI，绘制与点击命中共用同一组矩形；坐标通过 `ViewportLayout.Fit` 的 `TryToLogical` / `ToLogical` 换算。
-- 字体通过 `variants` 烘焙六个字号，在默认 720×960 窗口下按 1:1 像素绘制。
+- `PuzzleGame` 直接继承 `Game`，不依赖 `Salix.EC`。[PuzzleControls](../samples/Salix.Sample.2048/PuzzleControls.cs) 用 `PointerTracker<PointerType>` 让鼠标与触摸独立操作按钮，只有触摸可滑动棋盘。同一时刻只接纳一次触摸，已按下的其他手指不会自动接管。
+- [PuzzleLayout](../samples/Salix.Sample.2048/PuzzleLayout.cs) 按窗口比例排列计分区、正方形棋盘和按钮，长屏竖向展开，宽屏分为两栏。背景铺满窗口，绘制和命中共用 `ViewportLayout.Fit` 的坐标映射。按钮在区域内按下并在区域内松开时触发。
+- [GameView](../samples/Salix.Sample.2048/GameView.cs) 通过 [Salix.Gameplay](modules/gameplay.md) 驱动按钮回弹、方块滑动、合并和弹窗动画。动画期间仍可继续移动。字体通过 `variants` 烘焙六个字号，超过 2048 的方块使用位图字体绘制数值。
 - [桌面入口](../samples/Salix.Sample.2048.Desktop/Program.cs) 通过 `EmbeddedResourceBlobSource` 读取宿主程序集资源，[Android 入口](../samples/Salix.Sample.2048.Android/MainActivity.cs) 通过 `CreateAssetSource()` 读取 APK Assets。两个宿主都将源传给同一个 `PuzzleGame`，见 [Android 运行说明](guide/android.md#运行-2048)。
 
 ## CraftGame

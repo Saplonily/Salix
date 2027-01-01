@@ -9,7 +9,7 @@ description: Use for Salix project references and graph, target frameworks, gene
 
 `Directory.Build.props` applies `net10.0`, latest C#, nullable reference types, implicit usings, unsafe blocks, deterministic builds, and `UseArtifactsOutput=true`. Build output is under `artifacts\bin\<ProjectName>\<Configuration>`; intermediate output is under `artifacts\obj\<ProjectName>\<Configuration>`. `global.json` selects Microsoft.Testing.Platform for tests.
 
-`Salix.slnx` contains desktop and portable projects only. Build `samples/Salix.Sample.HelloQuad.Android/` and `samples/Salix.Sample.2048.Android/` separately with the .NET 11 Android workload. The runtime dependency directions are:
+`Salix.slnx` contains desktop and portable projects only. Build `samples/Salix.Sample.HelloQuad.Android/`, `samples/Salix.Sample.Pointers.Android/` and `samples/Salix.Sample.2048.Android/` separately with the .NET 11 Android workload. The runtime dependency directions are:
 
 ```text
 Salix.Desktop -> Salix + Salix.IO + desktop and Dummy backends

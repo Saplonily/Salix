@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.ExceptionServices;
 
 namespace Salix;
@@ -14,6 +15,7 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
 
     private readonly Input _input = new();
     private Input? _fixedInput;
+    private long _lastContactId;
     private IPlatformWindow? _window;
     private Game? _game;
     private Thread? _owner;
@@ -202,6 +204,8 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
         _framePacing = game.Context.RequestedPacing;
         _input.ResetTransientState();
         _platformBackend.PumpEvents(this);
+        _input.TimestampSeconds = InputTime();
+        if (_fixedInput is not null) _fixedInput.TimestampSeconds = _input.TimestampSeconds;
         if (ExitRequested)
         {
             return;
@@ -293,41 +297,58 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
     {
     }
 
-    void IPlatformEventSink.OnKeyEvent(KeyCode key, bool isDown, bool isRepeat)
+    private static double InputTime() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
+    private void DispatchInput(in InputEvent item)
     {
-        _input.ApplyKeyEvent(key, isDown, isRepeat);
-        _fixedInput?.ApplyKeyEvent(key, isDown, isRepeat);
+        PointerContactId id = item.Kind == InputEventKind.TouchDown || (item.Kind == InputEventKind.MouseButton && item.IsDown)
+            ? new PointerContactId(++_lastContactId) : default;
+        _input.Apply(item, id);
+        _fixedInput?.Apply(item, id, preserveMotion: true);
     }
 
-    void IPlatformEventSink.OnTextInput(uint utf32CodePoint)
-    {
-        _input.ApplyTextInput(utf32CodePoint);
-        _fixedInput?.ApplyTextInput(utf32CodePoint);
-    }
+    void IPlatformEventSink.OnKeyEvent(KeyCode key, bool isDown, bool isRepeat, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.Key, timestampSeconds ?? InputTime(), _input.MousePosition)
+        { Key = key, IsDown = isDown, IsRepeat = isDown && isRepeat });
 
-    void IPlatformEventSink.OnMouseMove(float x, float y)
-    {
-        _input.ApplyMouseMove(x, y);
-        _fixedInput?.ApplyMouseMove(x, y, preserveMotion: true);
-    }
+    void IPlatformEventSink.OnTextInput(uint utf32CodePoint, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.TextInput, timestampSeconds ?? InputTime(), _input.MousePosition)
+        { CodePoint = utf32CodePoint });
 
-    void IPlatformEventSink.OnMouseMoveRelative(float deltaX, float deltaY)
-    {
-        _input.ApplyRelativeMouseMove(deltaX, deltaY);
-        _fixedInput?.ApplyRelativeMouseMove(deltaX, deltaY);
-    }
+    void IPlatformEventSink.OnMouseMove(float x, float y, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.MouseMove, timestampSeconds ?? InputTime(), new(x, y)));
 
-    void IPlatformEventSink.OnMouseButton(MouseButton button, bool isDown)
-    {
-        _input.ApplyMouseButton(button, isDown);
-        _fixedInput?.ApplyMouseButton(button, isDown);
-    }
+    void IPlatformEventSink.OnMouseMoveRelative(float deltaX, float deltaY, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.MouseMoveRelative, timestampSeconds ?? InputTime(), _input.MousePosition)
+        { Delta = new(deltaX, deltaY) });
 
-    void IPlatformEventSink.OnMouseWheel(float deltaX, float deltaY)
-    {
-        _input.ApplyMouseWheel(deltaX, deltaY);
-        _fixedInput?.ApplyMouseWheel(deltaX, deltaY);
-    }
+    void IPlatformEventSink.OnMouseButton(MouseButton button, bool isDown, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.MouseButton, timestampSeconds ?? InputTime(), _input.MousePosition)
+        { Button = button, IsDown = isDown });
+
+    void IPlatformEventSink.OnMouseButtonCancel(MouseButton button, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.MouseButtonCancel, timestampSeconds ?? InputTime(), _input.MousePosition)
+        { Button = button });
+
+    void IPlatformEventSink.OnMouseWheel(float deltaX, float deltaY, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.MouseWheel, timestampSeconds ?? InputTime(), _input.MousePosition)
+        { Delta = new(deltaX, deltaY) });
+
+    void IPlatformEventSink.OnTouchDown(int id, float x, float y, TouchTool tool, float? pressure, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.TouchDown, timestampSeconds ?? InputTime(), new(x, y))
+        { TouchId = id, TouchTool = tool, Pressure = pressure });
+
+    void IPlatformEventSink.OnTouchMove(int id, float x, float y, float? pressure, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.TouchMove, timestampSeconds ?? InputTime(), new(x, y))
+        { TouchId = id, Pressure = pressure });
+
+    void IPlatformEventSink.OnTouchUp(int id, float x, float y, float? pressure, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.TouchUp, timestampSeconds ?? InputTime(), new(x, y))
+        { TouchId = id, Pressure = pressure });
+
+    void IPlatformEventSink.OnTouchCancel(int id, double? timestampSeconds)
+        => DispatchInput(new InputEvent(InputEventKind.TouchCancel, timestampSeconds ?? InputTime(), default)
+        { TouchId = id });
 
     public void Dispose()
     {
