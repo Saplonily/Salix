@@ -24,8 +24,12 @@
       <_SalixDotNet Condition="'$(DotNetHostPath)' != ''">$(DotNetHostPath)</_SalixDotNet>
       <_SalixDotNet Condition="'$(_SalixDotNet)' == ''">dotnet</_SalixDotNet>
       <_SalixProfile Condition="'$(SalixAssetProfile)' != ''">--profile &quot;$(SalixAssetProfile)&quot;</_SalixProfile>
+      <_SalixTargets>$(SalixShaderTargets)</_SalixTargets>
+      <_SalixTargets Condition="'$(_SalixTargets)' == '' and $(RuntimeIdentifier.StartsWith('linux-'))">Glsl330</_SalixTargets>
+      <_SalixTargets Condition="'$(_SalixTargets)' == '' and ('$(TargetPlatformIdentifier)' == 'android' or '$(TargetPlatformIdentifier)' == 'browser' or $(RuntimeIdentifier.StartsWith('android-')) or '$(RuntimeIdentifier)' == 'browser-wasm')">GlslEs300</_SalixTargets>
+      <_SalixShaderTargets Condition="'$(_SalixTargets)' != ''">--shader-targets &quot;$(_SalixTargets)&quot;</_SalixShaderTargets>
     </PropertyGroup>
-    <Exec Command="&quot;$(_SalixDotNet)&quot; &quot;@(_SalixAssetTool)&quot; build &quot;$(SalixAssetProject)&quot; --output &quot;$(_SalixAssets)Content&quot; --output-list &quot;$(_SalixOutputList)&quot; $(_SalixProfile)" />
+    <Exec Command="&quot;$(_SalixDotNet)&quot; &quot;@(_SalixAssetTool)&quot; build &quot;$(SalixAssetProject)&quot; --output &quot;$(_SalixAssets)Content&quot; --output-list &quot;$(_SalixOutputList)&quot; $(_SalixProfile) $(_SalixShaderTargets)" />
   </Target>
 
   <Target Name="_SalixRegisterAssetOutputs" BeforeTargets="AssignTargetPaths" DependsOnTargets="_SalixAssetPaths;_SalixBuildAssets"

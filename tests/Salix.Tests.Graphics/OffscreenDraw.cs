@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace Salix.Tests.Graphics;
 
@@ -16,10 +15,7 @@ internal sealed class OffscreenDraw : IDisposable
     {
         _device = device;
         _vertexFormat = new(new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 12));
-        ShaderSource fragment = fragmentSource ?? FragmentWhite;
-        ShaderCode vertex = SpirvCompiler.Vertex(VertexSource.Hlsl);
-        ShaderCode pixel = SpirvCompiler.Fragment(fragment.Hlsl);
-        _program = Own(new ShaderProgram(device, vertex, pixel));
+        _program = Own(TestShaders.Load(device, VertexSource, fragmentSource ?? FragmentWhite));
     }
 
     internal ShaderProgram Program => _program;

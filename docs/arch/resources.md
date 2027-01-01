@@ -15,13 +15,23 @@
 
 `AssetProject` 解析 v1 JSON 清单，检测 `imports` 循环引用并按规范化路径去重；`AssetFiles` 使用 `Microsoft.Extensions.FileSystemGlobbing` 展开文件选择器。`AssetCompiler` 负责规划加工。
 
-`ShaderProgramBuilder` 按程序跟踪两个阶段的源文件、入口和 `#include` 依赖，使用 `ShaderCompiler` 调用 `dxc` 编译 HLSL。`.shader`（`SSP1`）按顶点、片元顺序保存入口名和 SPIR-V。`canvasShader` 未指定顶点阶段时使用管线自带的 `SpriteVertex.hlsl`；`.canvasshader`（`S2D2`）在完整程序包前保存 SPIRV-Cross 反射出的材质参数布局和额外纹理名称。
+`ShaderProgramBuilder` 按程序跟踪两个阶段的源文件、入口、`#include` 依赖和规范化的目标集合，使用 `ShaderCompiler` 调用 `dxc` 编译 HLSL。`SpirvModule` 为每个阶段解析一次 SPIR-V，Canvas 反射和各转译目标分别使用独立的编译器副本。`canvasShader` 未指定顶点阶段时使用管线自带的 `SpriteVertex.hlsl`。
+
+`ShaderTranspiler` 按位置匹配顶点输出与片元输入的类型和插值方式。GLSL 两阶段使用一致的 varying 名称；SPIRV-Cross 在顶点阶段转换深度，`salix_InternalTargetYSign` 由绘制目标决定。`glslangValidator -l` 校验最终 GLSL 源码与跨阶段链接。GLSL 绑定表按块名保留原始 `bN`，按组合采样器名保留独立的 `tN` 和 `sM`。HLSL 直接使用寄存器，绑定表为空。
 
 `AssetBuild` 在写入前检查产物路径冲突，按加工参数、工具程序集标识、源文件及 DXC 报告的依赖计算指纹。全部暂存成功后才写入交付目录；清理陈旧产物时仅删除先前记录且内容未被外部修改的文件。
 
 `Salix.AssetPipeline.targets` 通过仅用于构建的 `ProjectReference` 调用 CLI，在 `AssignTargetPaths` 之前将产物写入 `$(IntermediateOutputPath)SalixAssets/Content/`，并通过 `--output-list` 读取 `outputs.txt` 登记 `Content` 或 `EmbeddedResource`。导入 targets 的项目会禁用 Visual Studio 的快速最新检查，避免漏检外部文件、Glob 或 `#include` 变化。
 
 ## 产物格式
+
+### 着色器 `.shader` 与 `.canvasshader`
+
+`.shader` 是完整程序包。`.canvasshader`（`S2D2`）在程序包前保存一份材质参数布局和额外纹理名称。程序包的整数为小端 32 位，文本为字节长度加 UTF-8 数据。
+
+`SSP2` 包头后为目标数量，随后按目标编号严格递增写入编号（`1` Hlsl50、`2` Glsl330、`3` GlslEs300）、负载字节数和负载。负载依次为顶点源码、片元源码、Uniform 块数量及各项（名称、缓冲槽）、组合采样器数量及各项（名称、纹理槽、采样器槽）。
+
+`ShaderProgramLoader` 检查整个包的分段边界，仅解析 `GraphicsCapabilities.ShaderFormat` 指定的负载。格式为 `null` 时选取首个已知目标。源码直接借用包内字节，绑定表和源码一起交给 `ShaderProgram` 创建程序。缺失所需目标或包格式错误时不调用后端。
 
 ### 图集 `.txt`（`TextureAtlasMetadata`）
 

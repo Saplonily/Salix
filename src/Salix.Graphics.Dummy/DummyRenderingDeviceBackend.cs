@@ -28,6 +28,7 @@ internal sealed class DummyRenderingDeviceBackend : IRenderingDeviceBackend, IDi
     public string BackendName => "Dummy";
 
     public GraphicsCapabilities Capabilities { get; } = new(
+        shaderFormat: null,
         maximumTexture2DSize: 16384, maximumTexture3DSize: 2048, maximumTextureCubeSize: 16384,
         maximumTextureArrayLayers: 2048, maximumColorAttachments: 8, maximumVertexAttributes: 16,
         maximumUniformBufferSize: 65536, maximumFragmentTextureUnits: 16, maximumAnisotropy: 16,
@@ -102,7 +103,7 @@ internal sealed class DummyRenderingDeviceBackend : IRenderingDeviceBackend, IDi
     public ResourceId SamplerCreate(in SamplerState state)
         => _resources.Add(new DummySamplerResource());
 
-    public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
+    public ResourceId ShaderProgramCreate(in ShaderProgramCode code)
         => _resources.Add(new DummyShaderProgramResource());
 
     public ResourceId UniformSetCreate(ReadOnlySpan<BackendUniform> uniforms, ResourceId shaderProgram, uint setIndex)

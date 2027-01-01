@@ -32,7 +32,7 @@
 | 症状 | 原因 | 处理 |
 | --- | --- | --- |
 | 绑定管线时帧缓冲格式不匹配 | 管线输出格式与目标不一致 | 屏幕使用 `device.ScreenFormat`，离屏使用 `framebuffer.Format` |
-| `UniformBlockCountMismatch` | 着色器声明了 uniform 块但 `UniformSet` 缺失 | 按声明顺序绑定全部 `UniformBuffer` |
+| `UniformBlockCountMismatch` | 绑定的缓冲未覆盖使用的最高 `bN` | 按槽位顺序提供 `b0` 到 `bN` 的全部 `UniformBuffer` |
 | DirectX 下读到残留数据、OpenGL 报错 | DirectX 11 不校验块数量 | 绑定全部块并在双后端分别验证 |
 | 采样到错误纹理或参数 | 依赖 `BoundUniform.Binding` 指定槽位 | 后端按数组出现顺序分配连续槽位 `b/t/s`，不按 `Binding` 排序 |
 | 绘制无输出 | 未绑定管线/顶点数组、深度或剔除拒绝图元、视口未设或错误 | 检查管线状态、视口、顶点数、Uniform 与清除色 |
@@ -55,7 +55,8 @@
 
 | 症状 | 原因 | 处理 |
 | --- | --- | --- |
-| `error SALIX001` | 声明错误、文件缺失、图集超出 4096×4096 或 `PATH` 中缺少 `dxc` | 根据错误中的资源项目路径和逻辑键修正 |
+| `error SALIX001` | 声明错误、文件缺失、图集超出 4096×4096 或着色器构建失败 | 根据错误中的资源项目路径和逻辑键修正，检查 `PATH` 中的 `dxc` 和 `glslangValidator` |
+| 着色器包缺少设备要求的变体 | `SalixShaderTargets` 裁剪了所选后端 | 将所需[着色器输出目标](modules/resources.md#着色器输出目标)加入构建配置并重建资源 |
 | `Duplicate resource key` 或产物路径冲突 | 导入文件、`variants` 或 `perFile` 展开后发生键或路径冲突 | 修改冲突的逻辑键 |
 | 修改素材后未生效 | 使用了 `--no-build`，或文件未被 `include` 匹配 / 被 `exclude` 排除 | 检查 Glob 与 Profile 并重新构建 |
 | 运行时找不到嵌入资源 | 未设置 `SalixEmbedAssets=true`，或 `SalixContentRoot` 与读取前缀不一致 | 核对前缀与大小写（默认 `Content/`） |

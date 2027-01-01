@@ -371,7 +371,190 @@ public sealed class AssetProjectTests
     }
 
     [TestMethod]
-    public void ShaderProgramPublishesBothEntryPointsTogetherAndKeepsTheLastGoodPairOnFailure()
+    public void ShaderProgramPublishesBothDesktopTargetsAndKeepsTheLastGoodPairOnFailure()
+    {
+        string source = Path.Combine(Assets, "scene.hlsl");
+        const string vertex = "float4 Vertex(float4 p : POSITION) : SV_Position { return p; }";
+        WriteProgram(vertex + "\nfloat4 Pixel() : SV_Target { return 1; }");
+        Run(true);
+        string path = Path.Combine(Content, "scene.shader");
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(Content));
+        byte[] package = File.ReadAllBytes(path);
+        using BinaryReader reader = new(new MemoryStream(package));
+        ReadDesktopProgram(reader);
+
+        File.WriteAllText(source, vertex);
+        StringAssert.Contains(Run(false), "Pixel");
+        CollectionAssert.AreEqual(package, File.ReadAllBytes(path));
+    }
+
+    [TestMethod]
+    public void ShaderTargetsLinkVaryingsAndPreserveBufferAndCombinedSamplerSlots()
+    {
+        WriteProgram("""
+            cbuffer Camera : register(b3) { float4 scale; };
+            cbuffer Surface : register(b1) { float4 tint; };
+            Texture2D image : register(t2);
+            SamplerState first : register(s1);
+            SamplerState second : register(s3);
+            struct Output { float4 position : SV_Position; [[vk::location(2)]] float2 uv : TEXCOORD0; };
+            Output Vertex(float4 p : POSITION)
+            {
+                Output result = { p * scale, image.SampleLevel(first, p.xy, 0).xy };
+                return result;
+            }
+            float4 Pixel([[vk::location(2)]] float2 coords : COLOR0) : SV_Target
+            {
+                return image.Sample(first, coords) * tint + image.Sample(second, coords);
+            }
+            """);
+        Run(true, "--shader-targets", "GlslEs300;Hlsl50;Glsl330");
+        string path = Path.Combine(Content, "scene.shader");
+        CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(Content));
+        using BinaryReader reader = new(File.OpenRead(path));
+        CollectionAssert.AreEqual("SSP2"u8.ToArray(), reader.ReadBytes(4));
+        Assert.AreEqual(3, reader.ReadInt32());
+        foreach (int target in new[] { 1, 2, 3 })
+        {
+            Assert.AreEqual(target, reader.ReadInt32());
+            long end = reader.ReadInt32() + reader.BaseStream.Position;
+            string vertex = ReadText();
+            string fragment = ReadText();
+            if (target == 1)
+            {
+                StringAssert.Contains(vertex, " main(");
+                StringAssert.Contains(fragment, " main(");
+                StringAssert.Contains(vertex, "register(b3)");
+                StringAssert.Contains(fragment, "register(t2)");
+                StringAssert.Contains(fragment, "register(s3)");
+                Assert.AreEqual(0, reader.ReadInt32());
+                Assert.AreEqual(0, reader.ReadInt32());
+            }
+            else
+            {
+                string version = target == 2 ? "#version 330" : "#version 300 es";
+                StringAssert.StartsWith(vertex, version);
+                StringAssert.StartsWith(fragment, version);
+                StringAssert.Contains(vertex, "salix_InternalTargetYSign");
+                Assert.AreEqual(2, reader.ReadInt32());
+                HashSet<int> slots = [];
+                for (int i = 0; i < 2; i++)
+                {
+                    string block = ReadText();
+                    int slot = reader.ReadInt32();
+                    slots.Add(slot);
+                    StringAssert.Contains(slot == 3 ? vertex : fragment, "uniform " + block);
+                }
+                Assert.IsTrue(slots.SetEquals([1, 3]));
+                Assert.AreEqual(2, reader.ReadInt32());
+                HashSet<(int, int)> pairs = [];
+                for (int i = 0; i < 2; i++)
+                {
+                    string sampler = ReadText();
+                    int textureSlot = reader.ReadInt32();
+                    int samplerSlot = reader.ReadInt32();
+                    pairs.Add((textureSlot, samplerSlot));
+                    StringAssert.Contains(fragment, sampler);
+                    if (samplerSlot == 1) StringAssert.Contains(vertex, sampler);
+                }
+                Assert.IsTrue(pairs.SetEquals([(2, 1), (2, 3)]));
+            }
+            Assert.AreEqual(end, reader.BaseStream.Position);
+        }
+        Assert.AreEqual(reader.BaseStream.Length, reader.BaseStream.Position);
+
+        string ReadText() => Encoding.UTF8.GetString(reader.ReadBytes(reader.ReadInt32()));
+    }
+
+    [TestMethod]
+    public void CanvasShaderTargetsAreTrimmedAndTrackedIndependentlyOfParameterLayout()
+    {
+        File.WriteAllText(Project, """
+            { "version": 1, "resources": [{ "type": "canvasShader", "key": "glow", "fragment": { "source": "glow.hlsl" } }] }
+            """);
+        File.WriteAllText(Path.Combine(Assets, "glow.hlsl"), """
+            #include <Salix/Sprite.hlsli>
+            cbuffer Effect : register(b0) { float intensity; };
+            float4 main(SpriteInput input) : SV_Target { return SampleSprite(input) * intensity; }
+            """);
+        string path = Path.Combine(Content, "glow.canvasshader");
+        Run(true, "--shader-targets", "GlslEs300; Hlsl50");
+        CheckPackage(1, 3);
+        File.SetLastWriteTimeUtc(path, DateTime.UnixEpoch);
+        Run(true, "--shader-targets", "Hlsl50;GlslEs300;Hlsl50");
+        Assert.AreEqual(DateTime.UnixEpoch, File.GetLastWriteTimeUtc(path));
+        Run(true, "--shader-targets", "Glsl330");
+        CheckPackage(2);
+
+        void CheckPackage(params int[] targets)
+        {
+            using BinaryReader reader = new(File.OpenRead(path));
+            CollectionAssert.AreEqual("S2D2"u8.ToArray(), reader.ReadBytes(4));
+            Assert.AreEqual(16, reader.ReadInt32());
+            Assert.AreEqual(1, reader.ReadInt32());
+            Assert.AreEqual(("intensity", "float", 0), (reader.ReadString(), reader.ReadString(), reader.ReadInt32()));
+            Assert.AreEqual(0, reader.ReadInt32());
+            CollectionAssert.AreEqual("SSP2"u8.ToArray(), reader.ReadBytes(4));
+            Assert.AreEqual(targets.Length, reader.ReadInt32());
+            foreach (int target in targets)
+            {
+                Assert.AreEqual(target, reader.ReadInt32());
+                reader.BaseStream.Seek(reader.ReadInt32(), SeekOrigin.Current);
+            }
+            Assert.AreEqual(reader.BaseStream.Length, reader.BaseStream.Position);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("Glsl330;;Hlsl50")]
+    [DataRow("Glsl330;unknown")]
+    public void ShaderTargetListRejectsEmptyOrUnknownEntries(string targets)
+    {
+        StringAssert.Contains(Run(false, "--shader-targets", targets), "Invalid shader target");
+        Assert.IsFalse(Directory.Exists(Content));
+    }
+
+    [TestMethod]
+    public void ShaderTranslationRejectsOverlappingTextureBindingsWithinOneStage()
+    {
+        WriteProgram("""
+            Texture2D a : register(t1);
+            Texture2D b : register(t1);
+            SamplerState s : register(s3);
+            float4 Vertex(float4 p : POSITION) : SV_Position { return p; }
+            float4 Pixel(float4 p : SV_Position) : SV_Target { return a.Sample(s, p.xy) + b.Sample(s, p.yx); }
+            """);
+        string error = Run(false, "--shader-targets", "Glsl330");
+        StringAssert.Contains(error, "Fragment");
+        StringAssert.Contains(error, "slot 1");
+        Assert.IsFalse(Directory.Exists(Content));
+    }
+
+    [TestMethod]
+    public void InvalidTargetOrInterfaceKeepsTheLastGoodShaderPackage()
+    {
+        const string vertex = "float4 Vertex(float4 p : POSITION) : SV_Position { return p; }";
+        WriteProgram(vertex + "\nfloat4 Pixel(float4 p : SV_Position) : SV_Target { return float4(countbits(asuint(p))); }");
+        Run(true, "--shader-targets", "Hlsl50");
+        string path = Path.Combine(Content, "scene.shader");
+        byte[] package = File.ReadAllBytes(path);
+        string error = Run(false, "--shader-targets", "Hlsl50;GlslEs300");
+        StringAssert.Contains(error, "scene.shader");
+        StringAssert.Contains(error, "GlslEs300");
+        StringAssert.Contains(error, "glslangValidator");
+        StringAssert.Contains(error, "fragment.frag");
+        CollectionAssert.AreEqual(package, File.ReadAllBytes(path));
+
+        WriteProgram(vertex + "\nfloat4 Pixel(float2 uv : TEXCOORD0) : SV_Target { return uv.x; }");
+        error = Run(false, "--shader-targets", "Hlsl50");
+        StringAssert.Contains(error, "Hlsl50");
+        StringAssert.Contains(error, "Fragment");
+        StringAssert.Contains(error, "location 0");
+        CollectionAssert.AreEqual(package, File.ReadAllBytes(path));
+    }
+
+    private void WriteProgram(string source)
     {
         File.WriteAllText(Project, """
             { "version": 1, "resources": [
@@ -380,19 +563,7 @@ public sealed class AssetProjectTests
                 "fragment": { "source": "scene.hlsl", "entryPoint": "Pixel" } }
             ] }
             """);
-        string source = Path.Combine(Assets, "scene.hlsl");
-        const string vertex = "float4 Vertex(float4 p : POSITION) : SV_Position { return p; }";
-        File.WriteAllText(source, vertex + "\nfloat4 Pixel() : SV_Target { return 1; }");
-        Run(true);
-        string path = Path.Combine(Content, "scene.shader");
-        CollectionAssert.AreEqual(new[] { path }, Directory.GetFiles(Content));
-        byte[] package = File.ReadAllBytes(path);
-        using BinaryReader reader = new(new MemoryStream(package));
-        ReadProgram(reader, "Vertex", "Pixel");
-
-        File.WriteAllText(source, vertex);
-        StringAssert.Contains(Run(false), "Pixel");
-        CollectionAssert.AreEqual(package, File.ReadAllBytes(path));
+        File.WriteAllText(Path.Combine(Assets, "scene.hlsl"), source);
     }
 
     [TestMethod]
@@ -430,7 +601,7 @@ public sealed class AssetProjectTests
         Assert.AreEqual(2, reader.ReadInt32());
         Assert.AreEqual("Mask", reader.ReadString());
         Assert.AreEqual("Light", reader.ReadString());
-        ReadProgram(reader, "main", "main");
+        ReadDesktopProgram(reader);
 
         (string, string, int) ReadField() => (reader.ReadString(), reader.ReadString(), reader.ReadInt32());
     }
@@ -492,26 +663,20 @@ public sealed class AssetProjectTests
             Assert.AreEqual(0, reader.ReadInt32());
             Assert.AreEqual(1, reader.ReadInt32());
             Assert.AreEqual("Mask", reader.ReadString());
-            return ReadProgram(reader, "Vertex", "Pixel");
+            return ReadDesktopProgram(reader);
         }
     }
 
-    private static (byte[] Vertex, byte[] Fragment) ReadProgram(BinaryReader reader, string vertex, string fragment)
+    private static (byte[] Vertex, byte[] Fragment) ReadDesktopProgram(BinaryReader reader)
     {
-        CollectionAssert.AreEqual("SSP1"u8.ToArray(), reader.ReadBytes(4));
-        var stages = (ReadStage(reader, vertex), ReadStage(reader, fragment));
-        Assert.AreEqual(reader.BaseStream.Length, reader.BaseStream.Position);
-        return stages;
-    }
-
-    private static byte[] ReadStage(BinaryReader reader, string entry)
-    {
-        Assert.AreEqual(entry, Encoding.UTF8.GetString(reader.ReadBytes(reader.ReadInt32())));
+        CollectionAssert.AreEqual("SSP2"u8.ToArray(), reader.ReadBytes(4));
+        Assert.AreEqual(2, reader.ReadInt32());
+        Assert.AreEqual(1, reader.ReadInt32());
+        reader.BaseStream.Seek(reader.ReadInt32(), SeekOrigin.Current);
+        Assert.AreEqual(2, reader.ReadInt32());
         int length = reader.ReadInt32();
-        byte[] bytes = reader.ReadBytes(length);
-        Assert.HasCount(length, bytes);
-        Assert.AreEqual(0x07230203, System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(bytes));
-        return bytes;
+        Assert.AreEqual(reader.BaseStream.Length, reader.BaseStream.Position + length);
+        return (reader.ReadBytes(reader.ReadInt32()), reader.ReadBytes(reader.ReadInt32()));
     }
 
     [TestMethod]

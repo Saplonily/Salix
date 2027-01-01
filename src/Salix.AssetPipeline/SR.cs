@@ -21,7 +21,8 @@ internal static class SR
     internal static string BuildJobFailed(string id, string message) => Format(nameof(BuildJobFailed), id, message);
     internal static string DxcCompilationFailed(string source, string profile, string entryPoint, string output)
         => Format(nameof(DxcCompilationFailed), source, profile, entryPoint, output);
-    internal static string DxcStartFailed => Format(nameof(DxcStartFailed));
+    internal static string ShaderToolStartFailed(string tool, string error) => Format(nameof(ShaderToolStartFailed), tool, error);
+    internal static string GlslValidationFailed(ShaderTarget target, string error) => Format(nameof(GlslValidationFailed), target, error);
     internal static string FontAtlasBudgetExceeded(string glyph) => Format(nameof(FontAtlasBudgetExceeded), glyph);
     internal static string FontCharacterFileInvalid(string path) => Format(nameof(FontCharacterFileInvalid), path);
     internal static string FontFileSizeExceeded(string path, int maximum) => Format(nameof(FontFileSizeExceeded), path, maximum);
@@ -62,13 +63,19 @@ internal static class SR
     internal static string ResourceSelectorExactlyOneRequired => Format(nameof(ResourceSelectorExactlyOneRequired));
     internal static string ResourceTypePerFileUnsupported(string type) => Format(nameof(ResourceTypePerFileUnsupported), type);
     internal static string ResourceTypeUnknown(string type) => Format(nameof(ResourceTypeUnknown), type);
-    internal static string CanvasShaderBindingInvalid(string name) => Format(nameof(CanvasShaderBindingInvalid), name);
+    internal static string ShaderTargetInvalid(string name) => Format(nameof(ShaderTargetInvalid), name);
+    internal static string ShaderTranslationFailed(ShaderTarget target, string stage, string error)
+        => Format(nameof(ShaderTranslationFailed), target, stage, error);
+    internal static string ShaderVaryingMismatch(uint location) => Format(nameof(ShaderVaryingMismatch), location);
+    internal static string ShaderResourceUnsupported(string kind) => Format(nameof(ShaderResourceUnsupported), kind);
+    internal static string ShaderBindingDuplicate(string kind, uint slot) => Format(nameof(ShaderBindingDuplicate), kind, slot);
+    internal static string ShaderBindingInvalid(string name) => Format(nameof(ShaderBindingInvalid), name);
     internal static string CanvasShaderBufferInvalid => Format(nameof(CanvasShaderBufferInvalid));
     internal static string CanvasShaderFragmentBuiltins => Format(nameof(CanvasShaderFragmentBuiltins));
     internal static string CanvasShaderInterfaceInvalid(string kind, string types) => Format(nameof(CanvasShaderInterfaceInvalid), kind, types);
     internal static string CanvasShaderNameInvalid(string name) => Format(nameof(CanvasShaderNameInvalid), name);
     internal static string CanvasShaderParameterInvalid(string name) => Format(nameof(CanvasShaderParameterInvalid), name);
-    internal static string CanvasShaderReflectionFailed(string error) => Format(nameof(CanvasShaderReflectionFailed), error);
+    internal static string SpirvFailed(string error) => Format(nameof(SpirvFailed), error);
     internal static string CanvasShaderTexturesInvalid => Format(nameof(CanvasShaderTexturesInvalid));
     internal static string CanvasShaderUnsupportedResource(string stage, string type) => Format(nameof(CanvasShaderUnsupportedResource), stage, type);
     internal static string CanvasShaderVertexPosition => Format(nameof(CanvasShaderVertexPosition));

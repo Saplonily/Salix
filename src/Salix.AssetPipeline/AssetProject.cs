@@ -11,10 +11,12 @@ internal sealed class AssetProject
     private readonly Dictionary<string, string> _keys = new(StringComparer.Ordinal);
     private readonly List<(string File, JsonObject Declaration)> _declarations = [];
     private readonly AssetBuild _build;
+    private readonly ShaderTarget[] _shaderTargets;
 
-    internal AssetProject(string outputDirectory)
+    internal AssetProject(string outputDirectory, ShaderTarget[] shaderTargets)
     {
         _build = new AssetBuild(outputDirectory);
+        _shaderTargets = shaderTargets;
     }
 
     internal IReadOnlyCollection<string> Build(string project, string? profile)
@@ -146,7 +148,7 @@ internal sealed class AssetProject
             Register(key);
             try
             {
-                AssetCompiler.Plan(_build, directory, type, key, properties, packing);
+                AssetCompiler.Plan(_build, directory, type, key, properties, packing, _shaderTargets);
             }
             catch (Exception error)
             {

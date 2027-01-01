@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
-using System.Text;
+using Salix.Resource;
 
 namespace Salix.Tests.Graphics;
 
@@ -20,13 +20,13 @@ public sealed class OffscreenDrawCompositionTests
         using Texture2D color = OffscreenDraw.Attachment(device, Width, Height, samples: samples);
         using Texture2D depth = OffscreenDraw.Attachment(device, Width, Height, DataFormat.Depth24Stencil8, samples);
         using Framebuffer target = new(device, [color, depth]);
-        byte[] code = SpirvCompiler.Vertex(PositionedVertex.Hlsl).Code.ToArray();
-        ShaderCode vertex = ShaderCode.FromSpirv(code);
-        ShaderCode red = SpirvCompiler.Fragment(RedFragment.Hlsl);
-        ShaderCode green = SpirvCompiler.Fragment(GreenFragment.Hlsl);
-        using ShaderProgram maskProgram = new(device, vertex, red);
-        using ShaderProgram shadeProgram = new(device, vertex, green);
-        using ShaderProgram secondMaskProgram = new(device, vertex, red);
+        ReadOnlySpan<byte> red = TestShaders.Package(PositionedVertex, RedFragment);
+        ReadOnlySpan<byte> green = TestShaders.Package(PositionedVertex, GreenFragment);
+        ShaderProgramLoader loader = new(device);
+        byte[] code = new byte[Math.Max(red.Length, green.Length)];
+        using ShaderProgram maskProgram = Load(red);
+        using ShaderProgram shadeProgram = Load(green);
+        using ShaderProgram secondMaskProgram = Load(red);
         Array.Clear(code);
 
         VertexFormat vertexFormat = new(new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 12));
@@ -56,6 +56,12 @@ public sealed class OffscreenDrawCompositionTests
             (x, y) => (x is >= 2 and < 9 && y is >= 1 and < 6) || (x is >= 12 and < 16 && y is >= 7 and < 10),
             (0, 255, 0, 255));
 
+        ShaderProgram Load(ReadOnlySpan<byte> package)
+        {
+            package.CopyTo(code);
+            return loader.LoadFromBytes(code.AsSpan(0, package.Length));
+        }
+
         void Draw(long list, RenderPipeline pipeline)
         {
             device.DrawListBindRenderPipeline(list, pipeline);
@@ -72,14 +78,14 @@ public sealed class OffscreenDrawCompositionTests
         RenderingDevice device = session.Device;
         using Texture2D color = OffscreenDraw.Attachment(device, Width, Height);
         using Framebuffer target = new(device, [color]);
-        ShaderCode vertex = SpirvCompiler.Vertex("""
+        ShaderSource vertex = new("""
             float4 main([[vk::location(4)]] float2 position : POSITION,
                         [[vk::location(1)]] float shift : TEXCOORD0) : SV_Position
             {
                 return float4(position.x + shift, position.y, 0.5, 1);
             }
             """);
-        using ShaderProgram program = new(device, vertex, SpirvCompiler.Fragment(RedFragment.Hlsl));
+        using ShaderProgram program = TestShaders.Load(device, vertex, RedFragment);
         ReadOnlySpan<float> vertices = [-1, -1, 0, 1, 3, -1, 0, 1, -1, 3, 0, 1];
         using VertexBuffer buffer = new(device, (uint)vertices.Length * sizeof(float), MemoryMarshal.AsBytes(vertices));
 
@@ -111,9 +117,7 @@ public sealed class OffscreenDrawCompositionTests
         RenderingDevice device = session.Device;
         using Texture2D color = OffscreenDraw.Attachment(device, Width, Height, samples: samples);
         using Framebuffer target = new(device, [color]);
-        ShaderCode vertex = SpirvCompiler.Vertex(ProceduralVertex.Hlsl);
-        ShaderCode fragment = SpirvCompiler.Fragment(RedFragment.Hlsl);
-        using ShaderProgram program = new(device, vertex, fragment);
+        using ShaderProgram program = TestShaders.Load(device, ProceduralVertex, RedFragment);
         using RenderPipeline pipeline = Pipeline(device, program, target, new VertexFormat(), samples,
             new(EnableDepthTest: false, EnableDepthWrite: false));
 
@@ -142,9 +146,7 @@ public sealed class OffscreenDrawCompositionTests
         using IndexArray array = new(device, buffer, sizeof(ushort), 3);
         using Texture2D color = OffscreenDraw.Attachment(device, Width, Height);
         using Framebuffer target = new(device, [color]);
-        ShaderCode vertex = SpirvCompiler.Vertex(ProceduralVertex.Hlsl);
-        ShaderCode fragment = SpirvCompiler.Fragment(RedFragment.Hlsl);
-        using ShaderProgram program = new(device, vertex, fragment);
+        using ShaderProgram program = TestShaders.Load(device, ProceduralVertex, RedFragment);
         using RenderPipeline pipeline = Pipeline(device, program, target, new VertexFormat(), TextureSamples.Samples1,
             new(EnableDepthTest: false, EnableDepthWrite: false));
 
@@ -165,14 +167,13 @@ public sealed class OffscreenDrawCompositionTests
         RenderingDevice device = session.Device;
         using Texture2D color = OffscreenDraw.Attachment(device, Width, Height);
         using Framebuffer target = new(device, [color]);
-        ShaderCode vertex = SpirvCompiler.Vertex("""
+        ShaderSource vertex = new("""
             float4 main(float2 position : POSITION0, float2 offset : INSTANCE_OFFSET0) : SV_Position
             {
                 return float4(position + offset, 0.5, 1);
             }
             """);
-        ShaderCode fragment = SpirvCompiler.Fragment(RedFragment.Hlsl);
-        using ShaderProgram program = new(device, vertex, fragment);
+        using ShaderProgram program = TestShaders.Load(device, vertex, RedFragment);
         VertexFormat layout = new(
             new VertexAttribute(0, DataFormat.R32G32Float, 0, 8),
             new VertexAttribute(1, DataFormat.R32G32Float, 0, 8, VertexFrequency.Instance));
@@ -243,9 +244,7 @@ public sealed class OffscreenDrawCompositionTests
         RenderingDevice device = session.Device;
         using Texture2D color = OffscreenDraw.Attachment(device, Width, Height);
         using Framebuffer target = new(device, [color]);
-        ShaderCode vertex = SpirvCompiler.Vertex(ProceduralVertex.Hlsl);
-        ShaderCode fragment = SpirvCompiler.Fragment(UniformColorFragment.Hlsl);
-        using ShaderProgram program = new(device, vertex, fragment);
+        using ShaderProgram program = TestShaders.Load(device, ProceduralVertex, UniformColorFragment);
         using RenderPipeline pipeline = Pipeline(device, program, target, new VertexFormat(), TextureSamples.Samples1,
             new(EnableDepthTest: false, EnableDepthWrite: false));
         ReadOnlySpan<float> initial = [1, 0, 0, 1];
@@ -271,6 +270,48 @@ public sealed class OffscreenDrawCompositionTests
                 OffscreenDraw.Pixel(pixels, Width, x, y, (255, x < Width / 2 ? 0 : 255, 0, 255));
             }
         }
+    }
+
+    [TestMethod]
+    [DynamicData(nameof(BackendCases.All), typeof(BackendCases))]
+    public void ShaderBindings_BothStagesReadSparseBufferSlotWithDifferentBlockLayouts(string backend)
+    {
+        ShaderSource vertex = new("""
+            cbuffer VertexValues : register(b2) { float red; };
+            struct Output { float4 position : SV_Position; [[vk::location(2)]] float channel : TEXCOORD0; };
+            Output Vertex(uint id : SV_VertexID)
+            {
+                float2 corner = float2((id << 1) & 2, id & 2);
+                Output result = { float4(corner * 2.0 - 1.0, 0.5, 1.0), red };
+                return result;
+            }
+            """, "Vertex");
+        ShaderSource fragment = new("""
+            cbuffer FragmentValues : register(b2) { float4 reserved; float4 tint; };
+            float4 Pixel([[vk::location(2)]] float fromVertex : COLOR0) : SV_Target
+            {
+                return float4(fromVertex, tint.gba);
+            }
+            """, "Pixel");
+        using BackendSession session = BackendSession.Start(backend, 64, 64);
+        RenderingDevice device = session.Device;
+        using Texture2D color = OffscreenDraw.Attachment(device, 1, 1);
+        using Framebuffer target = new(device, [color]);
+        using ShaderProgram program = TestShaders.Load(device, vertex, fragment);
+        using RenderPipeline pipeline = Pipeline(device, program, target, new VertexFormat(), TextureSamples.Samples1,
+            new(EnableDepthTest: false, EnableDepthWrite: false));
+        ReadOnlySpan<float> values = [1, 0, 0, 0, 0, 1, 0, 1];
+        using UniformBuffer shared = new(device, 32, MemoryMarshal.AsBytes(values));
+        using UniformBuffer decoy = new(device, 32, new byte[32]);
+        using UniformSet set = new(device, [new BoundUniform(0, decoy), new BoundUniform(1, decoy), new BoundUniform(2, shared)], program, 0);
+
+        long pass = OffscreenDraw.Begin(device, target, [OffscreenDraw.Black]);
+        device.DrawListBindRenderPipeline(pass, pipeline);
+        device.DrawListBindUniformSet(pass, set, 0);
+        device.DrawListDraw(pass, proceduralVertexCount: 3);
+        device.DrawListEnd();
+
+        OffscreenDraw.Pixel(target.ReadColor(), 1, 0, 0, (255, 255, 0, 255));
     }
 
     [TestMethod]
@@ -353,9 +394,7 @@ public sealed class OffscreenDrawCompositionTests
         RenderingDevice device = session.Device;
         using Texture2D color = OffscreenDraw.Attachment(device, 1, 1);
         using Framebuffer target = new(device, [color]);
-        ShaderCode vertex = SpirvCompiler.Vertex(ProceduralVertex.Hlsl);
-        ShaderCode pixel = SpirvCompiler.Fragment(textures + fragment);
-        using ShaderProgram program = new(device, vertex, pixel);
+        using ShaderProgram program = TestShaders.Load(device, ProceduralVertex, new ShaderSource(textures + fragment));
         using RenderPipeline pipeline = Pipeline(device, program, target, new VertexFormat(), TextureSamples.Samples1,
             new(EnableDepthTest: false, EnableDepthWrite: false));
         using Texture2D image = new(device, 2, 2, DataFormat.R8G8B8A8Unorm,

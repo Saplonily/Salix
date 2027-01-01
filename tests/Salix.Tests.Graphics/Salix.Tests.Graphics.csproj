@@ -21,4 +21,11 @@
     <SalixEmbedAssets>true</SalixEmbedAssets>
   </PropertyGroup>
   <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+  <Target Name="WriteTestAssetToolPath" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(DesignTimeBuild)' != 'true'">
+    <WriteLinesToFile File="$(TargetDir)SalixAssetTool.txt" Lines="@(_SalixAssetTool->'%(FullPath)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(TargetDir)SalixAssetTool.txt" />
+    </ItemGroup>
+  </Target>
 </Project>

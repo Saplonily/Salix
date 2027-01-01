@@ -18,7 +18,8 @@
   <data name="BuildCacheInvalid" xml:space="preserve"><value>Invalid cache '{0}'.</value></data>
   <data name="BuildJobFailed" xml:space="preserve"><value>Building '{0}': {1}</value></data>
   <data name="DxcCompilationFailed" xml:space="preserve"><value>dxc failed for '{0}' ({1}, entry '{2}'): {3}</value></data>
-  <data name="DxcStartFailed" xml:space="preserve"><value>Failed to start dxc.</value></data>
+  <data name="ShaderToolStartFailed" xml:space="preserve"><value>Cannot start '{0}'. Ensure it is on PATH. {1}</value></data>
+  <data name="GlslValidationFailed" xml:space="preserve"><value>{0} validation failed (glslangValidator): {1}</value></data>
   <data name="FontAtlasBudgetExceeded" xml:space="preserve"><value>Font bitmaps exceed the atlas budget at {0}; reduce the size or select fewer glyphs.</value></data>
   <data name="FontCharacterFileInvalid" xml:space="preserve"><value>Expected a UTF-8 character file, got '{0}'.</value></data>
   <data name="FontFileSizeExceeded" xml:space="preserve"><value>Font '{0}' exceeds the {1} MiB input limit.</value></data>
@@ -59,13 +60,18 @@
   <data name="ResourceSelectorExactlyOneRequired" xml:space="preserve"><value>Specify exactly one of key, variants or perFile.</value></data>
   <data name="ResourceTypePerFileUnsupported" xml:space="preserve"><value>Resource type '{0}' does not support perFile.</value></data>
   <data name="ResourceTypeUnknown" xml:space="preserve"><value>Unknown resource type '{0}'.</value></data>
-  <data name="CanvasShaderBindingInvalid" xml:space="preserve"><value>Resource '{0}' must be a non-array binding in space0.</value></data>
+  <data name="ShaderTargetInvalid" xml:space="preserve"><value>Invalid shader target '{0}'. Use a semicolon-separated list of Hlsl50, Glsl330 or GlslEs300.</value></data>
+  <data name="ShaderTranslationFailed" xml:space="preserve"><value>{0} {1} shader translation failed: {2}</value></data>
+  <data name="ShaderVaryingMismatch" xml:space="preserve"><value>Fragment input at location {0} has no matching vertex output with the same type and interpolation.</value></data>
+  <data name="ShaderResourceUnsupported" xml:space="preserve"><value>Unsupported shader resource: {0}.</value></data>
+  <data name="ShaderBindingDuplicate" xml:space="preserve"><value>Overlapping {0} binding at slot {1}.</value></data>
+  <data name="ShaderBindingInvalid" xml:space="preserve"><value>Resource '{0}' must be a non-array binding in space0.</value></data>
   <data name="CanvasShaderBufferInvalid" xml:space="preserve"><value>canvasShader supports one fragment constant buffer at b0, up to 16 KiB.</value></data>
   <data name="CanvasShaderFragmentBuiltins" xml:space="preserve"><value>The only supported fragment built-in is the optional SV_Position input.</value></data>
   <data name="CanvasShaderInterfaceInvalid" xml:space="preserve"><value>Invalid sprite {0}. Expected locations starting at 0 with types: {1} and default interpolation. Unused inputs may be omitted.</value></data>
   <data name="CanvasShaderNameInvalid" xml:space="preserve"><value>Empty or duplicate canvasShader parameter name '{0}'.</value></data>
   <data name="CanvasShaderParameterInvalid" xml:space="preserve"><value>Unsupported canvasShader parameter '{0}'. Use flat float, int, float2, float3 or float4 fields.</value></data>
-  <data name="CanvasShaderReflectionFailed" xml:space="preserve"><value>SPIR-V reflection failed: {0}</value></data>
+  <data name="SpirvFailed" xml:space="preserve"><value>SPIRV-Cross failed: {0}</value></data>
   <data name="CanvasShaderTexturesInvalid" xml:space="preserve"><value>Use matching Texture2D and SamplerState pairs: t0/s0 for the sprite and consecutive t1/s1 through t15/s15 for extra textures.</value></data>
   <data name="CanvasShaderUnsupportedResource" xml:space="preserve"><value>{0} shader does not support resources of type {1} in canvasShader.</value></data>
   <data name="CanvasShaderVertexPosition" xml:space="preserve"><value>The sprite vertex shader must output SV_Position and cannot use other built-ins.</value></data>

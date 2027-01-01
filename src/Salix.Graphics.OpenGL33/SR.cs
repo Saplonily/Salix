@@ -25,11 +25,9 @@ internal static class SR
     internal static string FragmentShaderCompilationFailed(string log)
         => Format(nameof(FragmentShaderCompilationFailed), log);
 
-    internal static string SpirvTranspilationFailed(string log)
-        => Format(nameof(SpirvTranspilationFailed), log);
+    internal static string UniformBlockSlotUnsupported(int slot) => Format(nameof(UniformBlockSlotUnsupported), slot);
 
-    internal static string SpirvEntryPointNotFound(string entryPoint, object stage)
-        => Format(nameof(SpirvEntryPointNotFound), entryPoint, stage);
+    internal static string UniformBlockBindingMissing => Get(nameof(UniformBlockBindingMissing));
 
     internal static string TargetYSignUniformMissing => Get(nameof(TargetYSignUniformMissing));
 

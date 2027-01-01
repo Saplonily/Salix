@@ -42,8 +42,14 @@
   <data name="InvalidUnfocusedFrameRate" xml:space="preserve">
     <value>The unfocused frame rate must be finite and positive.</value>
   </data>
-  <data name="ShaderCodeEmpty" xml:space="preserve">
-    <value>Shader code cannot be empty.</value>
+  <data name="ShaderCodeInvalid" xml:space="preserve">
+    <value>Both shader stages require nonempty UTF-8 source without null characters.</value>
+  </data>
+  <data name="ShaderBindingsInvalid" xml:space="preserve">
+    <value>Only GLSL programs accept bindings. Use unique, nonempty names without null characters and nonnegative slots.</value>
+  </data>
+  <data name="ShaderFormatMismatch" xml:space="preserve">
+    <value>This device requires {0} shader code, but the supplied program uses {1}.</value>
   </data>
   <data name="ResourceDeviceMismatch" xml:space="preserve">
     <value>The resource must belong to the same rendering device.</value>

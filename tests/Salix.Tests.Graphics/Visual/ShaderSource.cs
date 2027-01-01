@@ -1,5 +1,14 @@
 namespace Salix.Tests.Graphics;
 
-/// <summary>HLSL source of one shader stage; compiled to SPIR-V by <see cref="SpirvCompiler"/> at test time.</summary>
-internal readonly record struct ShaderSource(string Hlsl);
+internal readonly record struct ShaderSource
+{
+    public ShaderSource(string hlsl, string entryPoint = "main")
+    {
+        Hlsl = hlsl;
+        EntryPoint = entryPoint;
+    }
+
+    public string Hlsl { get; }
+    public string EntryPoint { get; }
+}
 

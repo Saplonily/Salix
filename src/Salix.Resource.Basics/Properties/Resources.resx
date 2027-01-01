@@ -15,6 +15,9 @@
   <data name="ShaderProgramInvalid" xml:space="preserve">
     <value>The shader program package is invalid or uses an unsupported version.</value>
   </data>
+  <data name="ShaderFormatMissing" xml:space="preserve">
+    <value>The shader program package does not include the required {0} variant. Include it in SalixShaderTargets.</value>
+  </data>
   <data name="BlobNotFound" xml:space="preserve">
     <value>The blob source does not contain a resource for key '{0}'.</value>
   </data>

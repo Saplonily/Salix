@@ -71,7 +71,7 @@
 
 `RenderingDevice` 为无状态门面：资源构造函数直接调用 `IRenderingDeviceBackend`，绑定与组合阶段由设备校验归属并提取 `ResourceId`；`BoundUniform` 在进入 SPI 时转换为 `BackendUniform`。
 
-`ShaderProgram` 是设备管理的最小着色器资源。`ShaderProgramCreate` 按顶点、片元顺序借用两份 `ShaderCode`，后端自行复制创建返回后仍需使用的代码。
+`ShaderProgram` 是设备管理的最小着色器资源。`ShaderProgramCode` 同时借用目标格式的顶点和片元源码、Uniform 块及组合采样器绑定表。`ShaderProgram` 按 `GraphicsCapabilities.ShaderFormat` 校验格式后调用 `ShaderProgramCreate`，后端自行复制创建返回后仍需使用的数据。Dummy 不限定格式。
 
 `IRenderingDeviceBackend.Capabilities` 提供设备初始化时确定的 `GraphicsCapabilities`，不持有原生资源。`RenderingDevice.GetTextureSupport` 先按设备上限检查描述的尺寸、形状、mip 链和附件用途，再由后端查询格式与采样数组合。不支持时返回 `default(TextureSupport)`，不尝试分配纹理或选择替代格式。Dummy 使用固定的虚拟设备能力，不探测宿主 GPU。
 

@@ -34,7 +34,7 @@ GPU 资源通过构造函数创建，首参数统一为 `device`：
 | `VertexArray` | `new VertexArray(device, vertexCount, vertexFormat, buffers, offsets)` | 组合顶点格式与缓冲 |
 | `IndexArray` | `new IndexArray(device, indexBuffer, offsetInBytes, indexCount)` | 指向 `IndexBuffer` 的子区间 |
 | `Sampler` | `new Sampler(device, state)` | 采样器状态 |
-| `ShaderProgram` | `new ShaderProgram(device, vertex, fragment)` | 按顺序传入顶点与片元两份 `ShaderCode` |
+| `ShaderProgram` | `new ShaderProgram(device, code)` | 从设备格式的 `ShaderProgramCode` 创建完整程序 |
 | `UniformSet` | `new UniformSet(device, uniforms, program, setIndex)` | 绑定 Uniform 缓冲、纹理与采样器 |
 | `Framebuffer` | `new Framebuffer(device, textures, formatOverride)` | 离屏帧缓冲 |
 | `RenderPipeline` | `new RenderPipeline(device, program, outputFormat, vertexFormat, primitive, ...)` | 固化管线状态 |
@@ -74,20 +74,26 @@ VertexFormat format = new(
 - `Frequency = VertexFrequency.Instance` 的属性取自 `vertexBuffers[1]` 并按实例步进。
 - 无顶点输入的程序化绘制可传入 `new VertexFormat()`。
 
-从[资源管线](resources.md#支持的资源类型)加载程序时使用 `content.Load<ShaderProgram>("world")`。已有 SPIR-V 字节码时，可以直接创建程序，两个阶段的入口名分别指定，默认均为 `main`：
+通常用 `content.Load<ShaderProgram>("world")` 从[多目标程序包](resources.md#着色器输出目标)加载程序。`device.Capabilities.ShaderFormat` 指明设备需要的源码格式：DirectX 11 使用 `Hlsl50`，OpenGL 3.3 使用 `Glsl330`。Dummy 返回 `null`，接受任一已知格式。
+
+已有目标语言源码时，可直接创建程序。以下示例用于 OpenGL 3.3，块 `Camera` 对应 `b0`，组合采样器 `image` 使用 `t2` 和 `s1`：
 
 ```csharp
-ShaderCode vertex = ShaderCode.FromSpirv(vertexBytes, "Vertex");
-ShaderCode fragment = ShaderCode.FromSpirv(fragmentBytes, "Pixel");
-using ShaderProgram program = new(device, vertex, fragment);
+ShaderProgramCode code = new(ShaderFormat.Glsl330, vertexBytes, fragmentBytes,
+    uniformBlocks: [new ShaderUniformBlockBinding("Camera", 0)],
+    samplers: [new ShaderSamplerBinding("image", 2, 1)]);
+using ShaderProgram program = new(device, code);
 ```
 
-`ShaderCode` 借用调用方的字节，不需要释放。构造 `ShaderProgram` 返回后即可复用或释放输入内存。DirectX 11 和 OpenGL 3.3 接收相同的 SPIR-V，分别转译为 HLSL 和 GLSL 330。
+`ShaderProgramCode` 借用两个阶段的 UTF-8 源码和绑定表，入口均为 `main`。构造 `ShaderProgram` 返回后即可复用输入内存。格式与设备不符时抛出 `ArgumentException`。
+
+- 直接传入 HLSL SM5 时，顶点属性使用 `TEXCOORDn` 对应位置 `n`，资源使用寄存器声明，不传绑定表。
+- 直接传入 GLSL 时，按链接后的名称提供 Uniform 块和组合采样器绑定。顶点阶段须将裁剪空间的 `z` 改为 `2.0 * z - w`，并将 `y` 乘以 `uniform float salix_InternalTargetYSign`（屏幕为 `1`，离屏为 `-1`）。资源管线生成的代码已包含这两项处理。
 
 `UniformSet` 绑定约定：
 
 - 槽位按数组出现顺序从 `0` 连续分配（`b0/b1...`、`t0/t1...`、`s0/s1...`），不按 `BoundUniform.Binding` 排序。仅使用 `t1/s1` 时仍需为 `t0/s0` 占位。
-- 着色器声明的每个 `cbuffer` 都须提供对应的 `UniformBuffer`。OpenGL 缺失时抛出 `UniformBlockCountMismatch`；DirectX 11 不校验但会读取残留数据。
+- 同一 `bN` 在两个阶段共享一个 `UniformBuffer`。仅使用 `b2` 时也须提供 `b0` 和 `b1` 占位。OpenGL 在绘制时检查缓冲数量，不足时抛出 `InvalidOperationException`；DirectX 11 不校验。
 - `DrawListBindUniformSet` 传入的槽位须与创建 `UniformSet` 时的 `setIndex` 一致。
 
 `DrawListDrawIndexed(drawList, indexCount, firstIndex)` 中，`firstIndex` 相对于 `IndexArray` 起点，单位为索引元素个数。
@@ -95,7 +101,7 @@ using ShaderProgram program = new(device, vertex, fragment);
 ## 统一坐标系与深度约定
 
 - 视口、裁剪、纹理行序和 UV 原点对外统一为左上角（`v = 0` 为顶行），OpenGL 后端在内部翻转 Y。
-- NDC 深度统一为 `[0, 1]`（近平面 `0`，远平面 `1`），OpenGL 3.3 后端在顶点着色器尾部重映射原生 `[-1, 1]`。
+- NDC 深度统一为 `[0, 1]`（近平面 `0`，远平面 `1`），构建时生成的 GLSL 顶点着色器负责重映射到原生 `[-1, 1]`。
 - 颜色纹理使用 `R8G8B8A8Srgb`（采样时线性化），数据纹理使用 `R8G8B8A8Unorm`。立方体贴图六个面按 `+X, -X, +Y, -Y, +Z, -Z` 顺序紧密排列。
 
 ## 离屏渲染、MSAA 与模板

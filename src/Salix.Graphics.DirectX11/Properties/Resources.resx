@@ -36,12 +36,6 @@
   <data name="PixelShaderCompilationFailed" xml:space="preserve">
     <value>Pixel shader compilation failed: {0}</value>
   </data>
-  <data name="SpirvTranspilationFailed" xml:space="preserve">
-    <value>SPIR-V transpilation failed: {0}</value>
-  </data>
-  <data name="SpirvEntryPointNotFound" xml:space="preserve">
-    <value>The SPIR-V module has no entry point named '{0}' for the {1} stage.</value>
-  </data>
   <data name="UniformSetIndexMismatch" xml:space="preserve">
     <value>The uniform set was created with set index {0} but is bound to set index {1}.</value>
   </data>

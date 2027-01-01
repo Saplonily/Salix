@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Salix.Tests.Graphics;
 
 /// <summary>
@@ -124,14 +126,35 @@ public sealed class BackendContractTests
         using BackendSession session = BackendSession.Start(backendName, Width, Height);
         RenderingDevice device = session.Device;
 
-        Assert.ThrowsExactly<SalixBackendException>(() =>
+        ShaderFormat format = device.Capabilities.ShaderFormat!.Value;
+        (string vertex, string fragment) = format switch
         {
-            using ShaderProgram program = new(device, SpirvCompiler.Fragment(FragmentHlsl), SpirvCompiler.Fragment(FragmentHlsl));
-        });
-        Assert.ThrowsExactly<SalixBackendException>(() =>
+            ShaderFormat.Hlsl50 => (
+                "float4 main(uint id : SV_VertexID) : SV_Position { return float4(id, 0, 0, 1); }",
+                "float4 main(float4 p : SV_Position) : SV_Target { if (p.x < 0) discard; return p; }"),
+            ShaderFormat.Glsl330 => (
+                """
+                #version 330
+                uniform float salix_InternalTargetYSign;
+                void main() { gl_Position = vec4(0.0, salix_InternalTargetYSign, 0.0, 1.0); }
+                """,
+                """
+                #version 330
+                out vec4 color;
+                void main() { color = gl_FragCoord; }
+                """),
+            _ => throw new AssertFailedException($"Unexpected native shader format: {format}.")
+        };
+
+        Compile(vertex, fragment);
+        Assert.ThrowsExactly<SalixBackendException>(() => Compile(fragment, fragment));
+        Assert.ThrowsExactly<SalixBackendException>(() => Compile(vertex, vertex));
+
+        void Compile(string vs, string ps)
         {
-            using ShaderProgram program = new(device, SpirvCompiler.Vertex(VertexHlsl), SpirvCompiler.Vertex(VertexHlsl));
-        });
+            ShaderProgramCode code = new(format, Encoding.UTF8.GetBytes(vs), Encoding.UTF8.GetBytes(ps));
+            using ShaderProgram program = new(device, code);
+        }
     }
 
     [TestMethod]
@@ -141,9 +164,7 @@ public sealed class BackendContractTests
         using BackendSession session = BackendSession.Start(backendName, Width, Height);
         RenderingDevice device = session.Device;
 
-        ShaderCode vertex = SpirvCompiler.Vertex(VertexHlsl);
-        ShaderCode fragment = SpirvCompiler.Fragment(FragmentHlsl);
-        using ShaderProgram program = new(device, vertex, fragment);
+        using ShaderProgram program = TestShaders.Load(device, new ShaderSource(VertexHlsl), new ShaderSource(FragmentHlsl));
         using UniformSet set = new(device, [], program, setIndex: 0);
 
         long list = device.DrawListBeginForScreen(0, new ClearColor(0.0f, 0.0f, 0.0f, 1.0f));

@@ -27,14 +27,14 @@
   <data name="FragmentShaderCompilationFailed" xml:space="preserve">
     <value>Fragment shader compilation failed: {0}</value>
   </data>
-  <data name="SpirvTranspilationFailed" xml:space="preserve">
-    <value>SPIR-V transpilation failed: {0}</value>
+  <data name="UniformBlockSlotUnsupported" xml:space="preserve">
+    <value>Uniform buffer slot b{0} exceeds this device's binding limit.</value>
   </data>
-  <data name="SpirvEntryPointNotFound" xml:space="preserve">
-    <value>The SPIR-V module has no entry point named '{0}' for the {1} stage.</value>
+  <data name="UniformBlockBindingMissing" xml:space="preserve">
+    <value>The supplied bindings do not cover all active uniform blocks.</value>
   </data>
   <data name="TargetYSignUniformMissing" xml:space="preserve">
-    <value>The linked shader program does not expose the internal target Y-sign uniform; the vertex shader post-processing was not applied.</value>
+    <value>The linked vertex shader must use the float uniform salix_InternalTargetYSign to orient the render target.</value>
   </data>
   <data name="ProgramLinkFailed" xml:space="preserve">
     <value>Shader program linking failed: {0}</value>
@@ -55,7 +55,7 @@
     <value>The shader program samples texture slot t{0}, but the bound uniform sets do not supply it.</value>
   </data>
   <data name="UniformBlockCountMismatch" xml:space="preserve">
-    <value>The shader program declares {0} uniform block(s), but the uniform sets bound to the draw list provide only {1} uniform buffer(s).</value>
+    <value>The shader program requires at least {0} uniform buffer(s), but the bound uniform sets provide only {1}.</value>
   </data>
   <data name="ResourceNotFound" xml:space="preserve">
     <value>Resource {0} does not exist or has already been released.</value>

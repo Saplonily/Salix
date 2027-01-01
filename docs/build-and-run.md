@@ -7,7 +7,7 @@
 - .NET 10 SDK（仓库固定 `net10.0`）。
 - Windows：内置 Win32 + DirectX 11 / OpenGL 3.3。
 - Linux：需要 X11 与 GLX 运行库（Ubuntu/Debian：`sudo apt install libx11-6 libgl1`）。
-- 着色器编译：构建包含 HLSL 的资源项目，以及运行 `Salix.Tests.Graphics`，要求 `PATH` 中存在 `dxc`。
+- 着色器构建需要 `PATH` 中的 `dxc`，生成任一 [GLSL 目标](modules/resources.md#着色器输出目标)还需要 `glslangValidator`。默认桌面构建、`Salix.Rendering` 内置着色器和图形测试都需要这两个工具。
 
 ## 构建
 
@@ -84,9 +84,9 @@ dotnet test
 | --- | --- | --- |
 | `tests/Salix.Tests` | 无 GPU | 宿主循环、生命周期、输入、设备转发、资源句柄、`Canvas2D` / `BitmapFont` CPU 行为、顶点 ABI |
 | `tests/Salix.Tests.Resources` | 无 GPU | blob 源、PNG 解码、纹理/图集/着色器加载、缓存语义 |
-| `tests/Salix.Tests.AssetPipeline` | 无 GPU | 资源声明、自动排版、增量加工、产物列表 |
+| `tests/Salix.Tests.AssetPipeline` | 无 GPU，着色器测试需要 `dxc` 和 `glslangValidator` | 资源声明、自动排版、着色器转译、增量加工、产物列表 |
 | `tests/Salix.Tests.Audio` | 无需声卡（原生用例需 Windows 或 Linux x64/arm64） | 音频管理、离线混音、并发限制、生命周期 |
-| `tests/Salix.Tests.Graphics` | Windows 或 Linux（X11/GLX），可用驱动与 `dxc` | 真实后端成像、参考图比对、属性断言 |
+| `tests/Salix.Tests.Graphics` | Windows 或 Linux（X11/GLX），可用驱动、`dxc` 和 `glslangValidator` | 真实后端成像、参考图比对、属性断言 |
 
 运行单个测试项目：
 

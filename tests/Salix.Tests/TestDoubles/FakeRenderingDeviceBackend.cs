@@ -11,9 +11,10 @@ internal sealed class FakeRenderingDeviceBackend : IRenderingDeviceBackend
 
     public string BackendName => "FakeRenderingDevice";
 
-    public FakeRenderingDeviceBackend(bool supportsIndependentBlend = true)
+    public FakeRenderingDeviceBackend(bool supportsIndependentBlend = true, ShaderFormat? shaderFormat = ShaderFormat.Glsl330)
     {
         Capabilities = new GraphicsCapabilities(
+            shaderFormat: shaderFormat,
             maximumTexture2DSize: 4096, maximumTexture3DSize: 256, maximumTextureCubeSize: 2048,
             maximumTextureArrayLayers: 128, maximumColorAttachments: 4, maximumVertexAttributes: 16,
             maximumUniformBufferSize: 16384, maximumFragmentTextureUnits: 16, maximumAnisotropy: 1,
@@ -46,7 +47,8 @@ internal sealed class FakeRenderingDeviceBackend : IRenderingDeviceBackend
 
     public SamplerState? LastSampler { get; private set; }
 
-    public (byte[] Vertex, string VertexEntry, byte[] Fragment, string FragmentEntry)? LastShaderProgram { get; private set; }
+    public (ShaderFormat Format, byte[] Vertex, byte[] Fragment, ShaderUniformBlockBinding[] UniformBlocks,
+        ShaderSamplerBinding[] Samplers)? LastShaderProgram { get; private set; }
 
     public (BackendUniform[] Uniforms, ResourceId ShaderProgram, uint SetIndex)? LastUniformSet { get; private set; }
 
@@ -133,9 +135,9 @@ internal sealed class FakeRenderingDeviceBackend : IRenderingDeviceBackend
         return NextResourceId();
     }
 
-    public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
+    public ResourceId ShaderProgramCreate(in ShaderProgramCode code)
     {
-        LastShaderProgram = (vertex.Code.ToArray(), vertex.EntryPoint, fragment.Code.ToArray(), fragment.EntryPoint);
+        LastShaderProgram = (code.Format, code.Vertex.ToArray(), code.Fragment.ToArray(), code.UniformBlocks.ToArray(), code.Samplers.ToArray());
         return NextResourceId();
     }
 

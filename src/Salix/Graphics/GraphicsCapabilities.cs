@@ -4,6 +4,7 @@ namespace Salix;
 public sealed class GraphicsCapabilities
 {
     public GraphicsCapabilities(
+        ShaderFormat? shaderFormat,
         int maximumTexture2DSize,
         int maximumTexture3DSize,
         int maximumTextureCubeSize,
@@ -18,6 +19,7 @@ public sealed class GraphicsCapabilities
         bool supportsIndependentBlend,
         bool supportsClampToBorder)
     {
+        ShaderFormat = shaderFormat;
         MaximumTexture2DSize = maximumTexture2DSize;
         MaximumTexture3DSize = maximumTexture3DSize;
         MaximumTextureCubeSize = maximumTextureCubeSize;
@@ -32,6 +34,9 @@ public sealed class GraphicsCapabilities
         SupportsIndependentBlend = supportsIndependentBlend;
         SupportsClampToBorder = supportsClampToBorder;
     }
+
+    /// <summary>The required program format, or null for a headless device accepting any format.</summary>
+    public ShaderFormat? ShaderFormat { get; }
 
     public int MaximumTexture2DSize { get; }
     public int MaximumTexture3DSize { get; }

@@ -2,7 +2,7 @@ namespace Salix.Tests.Graphics;
 
 /// <summary>
 /// Pins the canonical clip-space convention: NDC depth is [0, 1] on every backend, so one projection matrix works
-/// everywhere. GL 3.3 clips natively at [-1, 1], so its backend remaps the vertex shader output.
+/// everywhere. The generated vertex shader remaps depth to GL 3.3's native [-1, 1] clip range.
 /// </summary>
 [TestClass]
 [GraphicsEnvironment]

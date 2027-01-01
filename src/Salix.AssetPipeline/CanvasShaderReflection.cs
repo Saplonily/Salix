@@ -10,52 +10,21 @@ internal sealed class CanvasParameterLayout
     internal List<string> Textures { get; } = [];
 }
 
-internal sealed unsafe class CanvasShaderReflection
+internal sealed unsafe class CanvasShaderReflection : SpirvStage
 {
-    private static readonly Cross Cross = Cross.GetApi();
-    private readonly Context* _context;
-    private readonly Compiler* _compiler;
-    private readonly Resources* _resources;
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);
 
-    internal static CanvasParameterLayout Reflect(ReadOnlySpan<byte> vertex, ReadOnlySpan<byte> fragment)
-    {
-        Context* context;
-        Result result = Cross.ContextCreate(&context);
-        if (result != Result.Success)
-        {
-            throw new InvalidDataException(SR.CanvasShaderReflectionFailed(result.ToString()));
-        }
-        try
-        {
-            new CanvasShaderReflection(context, vertex).ValidateInterface(vertex: true);
-            CanvasShaderReflection shader = new(context, fragment);
-            shader.ValidateInterface(vertex: false);
-            CanvasParameterLayout layout = new();
-            shader.ReadParameters(layout);
-            shader.ReadTextures(layout);
-            return layout;
-        }
-        finally
-        {
-            Cross.ContextDestroy(context);
-        }
-    }
+    private CanvasShaderReflection(SpirvModule module) : base(module, Backend.None) { }
 
-    private CanvasShaderReflection(Context* context, ReadOnlySpan<byte> spirv)
+    internal static CanvasParameterLayout Reflect(SpirvModule vertex, SpirvModule fragment)
     {
-        _context = context;
-        ParsedIr* ir;
-        fixed (byte* bytes = spirv)
-        {
-            Check(Cross.ContextParseSpirv(context, (uint*)bytes, (nuint)(spirv.Length / 4), &ir));
-        }
-        Compiler* compiler;
-        Check(Cross.ContextCreateCompiler(context, Backend.None, ir, CaptureMode.TakeOwnership, &compiler));
-        _compiler = compiler;
-        Resources* resources;
-        Check(Cross.CompilerCreateShaderResources(compiler, &resources));
-        _resources = resources;
+        new CanvasShaderReflection(vertex).ValidateInterface(vertex: true);
+        CanvasShaderReflection shader = new(fragment);
+        shader.ValidateInterface(vertex: false);
+        CanvasParameterLayout layout = new();
+        shader.ReadParameters(layout);
+        shader.ReadTextures(layout);
+        return layout;
     }
 
     private void ValidateInterface(bool vertex)
@@ -82,11 +51,9 @@ internal sealed unsafe class CanvasShaderReflection
             }
         }
 
-        foreach (ResourceType type in Enum.GetValues<ResourceType>())
+        foreach (ResourceType type in BindingKinds)
         {
-            // RayQuery is a local type, not an enumerable resource list in SPIRV-Cross.
-            if (type is ResourceType.Unknown or ResourceType.IntMax or ResourceType.RayQuery or ResourceType.StageInput or ResourceType.StageOutput ||
-                !vertex && type is ResourceType.UniformBuffer or ResourceType.SeparateImage or ResourceType.SeparateSamplers)
+            if (!vertex && type is ResourceType.UniformBuffer or ResourceType.SeparateImage or ResourceType.SeparateSamplers)
             {
                 continue;
             }
@@ -107,10 +74,7 @@ internal sealed unsafe class CanvasShaderReflection
             if (location >= expected.Length || (used & (1 << (int)location)) != 0 ||
                 NumericType(variable.TypeId) != expected[(int)location] ||
                 DecorationValue(variable.Id, Decoration.Component) != 0 || DecorationValue(variable.Id, Decoration.Index) != 0 ||
-                Cross.CompilerHasDecoration(_compiler, variable.Id, Decoration.Flat) != 0 ||
-                Cross.CompilerHasDecoration(_compiler, variable.Id, Decoration.NoPerspective) != 0 ||
-                Cross.CompilerHasDecoration(_compiler, variable.Id, Decoration.Centroid) != 0 ||
-                Cross.CompilerHasDecoration(_compiler, variable.Id, Decoration.Sample) != 0)
+                InterpolationFlags(variable.Id) != 0)
             {
                 throw new InvalidDataException(SR.CanvasShaderInterfaceInvalid(kind.ToString(), string.Join(", ", expected)));
             }
@@ -194,13 +158,9 @@ internal sealed unsafe class CanvasShaderReflection
         }
 
         // Matching declarations do not guarantee the shader actually samples tN with sN.
-        Check(Cross.CompilerBuildCombinedImageSamplers(_compiler));
-        CombinedImageSampler* pairs;
-        nuint count;
-        Check(Cross.CompilerGetCombinedImageSamplers(_compiler, &pairs, &count));
-        for (nuint i = 0; i < count; i++)
+        foreach (CombinedImageSampler pair in CombineSamplers())
         {
-            if (DecorationValue(pairs[i].ImageId, Decoration.Binding) != DecorationValue(pairs[i].SamplerId, Decoration.Binding))
+            if (DecorationValue(pair.ImageId, Decoration.Binding) != DecorationValue(pair.SamplerId, Decoration.Binding))
             {
                 throw new InvalidDataException(SR.CanvasShaderTexturesInvalid);
             }
@@ -214,16 +174,6 @@ internal sealed unsafe class CanvasShaderReflection
             throw new InvalidDataException(SR.CanvasShaderNameInvalid(name));
         }
         return name;
-    }
-
-    private uint Binding(ReflectedResource resource)
-    {
-        if (DecorationValue(resource.Id, Decoration.DescriptorSet) != 0 ||
-            Cross.TypeGetNumArrayDimensions(Cross.CompilerGetTypeHandle(_compiler, resource.TypeId)) != 0)
-        {
-            throw new InvalidDataException(SR.CanvasShaderBindingInvalid(Cross.CompilerGetNameS(_compiler, resource.Id)));
-        }
-        return DecorationValue(resource.Id, Decoration.Binding);
     }
 
     private string? NumericType(uint id)
@@ -242,31 +192,5 @@ internal sealed unsafe class CanvasShaderReflection
             (Basetype.FP32, 4) => "float4",
             _ => null
         };
-    }
-
-    private uint DecorationValue(uint id, Decoration decoration) => Cross.CompilerGetDecoration(_compiler, id, decoration);
-
-    private ReadOnlySpan<ReflectedResource> Resources(ResourceType type)
-    {
-        ReflectedResource* resources;
-        nuint count;
-        Check(Cross.ResourcesGetResourceListForType(_resources, type, &resources, &count));
-        return new ReadOnlySpan<ReflectedResource>(resources, (int)count);
-    }
-
-    private ReadOnlySpan<ReflectedBuiltinResource> Builtins(BuiltinResourceType type)
-    {
-        ReflectedBuiltinResource* resources;
-        nuint count;
-        Check(Cross.ResourcesGetBuiltinResourceListForType(_resources, type, &resources, &count));
-        return new ReadOnlySpan<ReflectedBuiltinResource>(resources, (int)count);
-    }
-
-    private void Check(Result result)
-    {
-        if (result != Result.Success)
-        {
-            throw new InvalidDataException(SR.CanvasShaderReflectionFailed(Cross.ContextGetLastErrorStringS(_context)));
-        }
     }
 }

@@ -193,7 +193,7 @@ public sealed class DummyBackendTests
 
         using Texture2D color = new(device, TextureFormat.ColorAttachment(8, 8, DataFormat.R8G8B8A8Srgb, TextureSamples.Samples1));
         using Framebuffer framebuffer = new(device, [color]);
-        using ShaderProgram program = new(device, ShaderCode.FromSpirv([1, 2, 3, 4]), ShaderCode.FromSpirv([5, 6, 7, 8]));
+        using ShaderProgram program = new(device, new(ShaderFormat.GlslEs300, "vertex"u8, "fragment"u8));
         VertexFormat vertexFormat = new([new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 12)]);
         using RenderPipeline pipeline = new(
             device, program, framebuffer.Format, vertexFormat,
@@ -240,7 +240,7 @@ public sealed class DummyBackendTests
 
         using Texture2D color = new(device, TextureFormat.ColorAttachment(8, 8, DataFormat.R8G8B8A8Srgb, TextureSamples.Samples1));
         using Framebuffer framebuffer = new(device, [color]);
-        using ShaderProgram program = new(device, ShaderCode.FromSpirv([1, 2, 3, 4]), ShaderCode.FromSpirv([5, 6, 7, 8]));
+        using ShaderProgram program = new(device, new(ShaderFormat.Hlsl50, "vertex"u8, "fragment"u8));
         VertexFormat vertexFormat = new([new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 12)]);
         FramebufferFormat otherFormat = new([new AttachmentFormat(DataFormat.R8G8B8A8Unorm)]);
         using RenderPipeline pipeline = new(

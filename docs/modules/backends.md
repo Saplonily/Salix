@@ -48,8 +48,8 @@ using SalixApplication application = SalixApplicationBuilder.Create()
 
 | 项目 | DirectX 11 | OpenGL 3.3 |
 | --- | --- | --- |
-| 转译目标 | HLSL（`vs_5_0` / `ps_5_0`） | GLSL 330 |
-| Uniform 缓冲 | `b0/b1...`，顶点与像素阶段共用；不校验漏绑 | 块绑定点 `0/1...`，`std140` 布局；漏绑抛出 `UniformBlockCountMismatch` |
+| `Capabilities.ShaderFormat` | `Hlsl50`（`vs_5_0` / `ps_5_0`） | `Glsl330` |
+| Uniform 缓冲 | `b0/b1...`，顶点与像素阶段共用；不校验漏绑 | 块按绑定表映射到 `bN`，`std140` 布局；未覆盖最高有效槽位时抛出 `InvalidOperationException` |
 | 纹理与采样器 | `tN`、`sM` 独立槽位，顶点与像素共用 | 按活动的 `tN/sM` 组合分配纹理单元 |
 | 程序创建 | 编译并创建顶点与像素着色器，保留顶点字节码供管线创建输入布局 | 编译并链接两个阶段，释放临时着色器对象 |
 | `DepthClampEnabled` | 映射为关闭深度裁剪（D3D11 无原生夹紧） | 原生深度夹紧 |

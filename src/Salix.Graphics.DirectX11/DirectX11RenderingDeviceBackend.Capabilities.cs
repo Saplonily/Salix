@@ -10,6 +10,7 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend
     {
         bool level11 = level >= D3DFeatureLevel.Level110;
         return new GraphicsCapabilities(
+            shaderFormat: ShaderFormat.Hlsl50,
             maximumTexture2DSize: level11 ? 16384 : 8192,
             maximumTexture3DSize: 2048,
             maximumTextureCubeSize: level11 ? 16384 : 8192,

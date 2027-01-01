@@ -8,8 +8,7 @@ internal sealed class OpenGLShaderProgramResource : OpenGLResource
 
     public (int Location, int TextureSlot, int SamplerSlot)[] Samplers = [];
 
-    /// <summary>Number of uniform blocks declared by the program, used to validate binding coverage while drawing.</summary>
-    public int UniformBlockCount;
+    public int RequiredBufferCount;
     public int TargetYSignLocation;
 
     public override void Destroy(GL gl)

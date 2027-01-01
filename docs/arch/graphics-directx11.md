@@ -1,13 +1,13 @@
 # 图形后端：DirectX 11
 
-`Salix.Graphics.DirectX11` 使用 `Silk.NET.Direct3D11` / `DXGI` / `Direct3D.Compilers` / `SPIRV.Cross` `2.23.0`。所有权通过 `ComPtr<T>` 表达，借用指针保留裸指针。
+`Salix.Graphics.DirectX11` 使用 `Silk.NET.Direct3D11` / `DXGI` / `Direct3D.Compilers` `2.23.0`。所有权通过 `ComPtr<T>` 表达，借用指针保留裸指针。
 
 | 文件 | 职责 |
 | --- | --- |
 | `DirectX11GraphicsBackend.cs` | 校验 Win32 句柄、创建设备与交换链、`Present`、`ResizeBackbuffer` |
 | `DirectX11SwapChain.cs` | 交换链、RTV/DSV、翻页、回读与尺寸重建 |
 | `DirectX11RenderingDeviceBackend.cs` | 资源创建、DrawList 执行与状态应用 |
-| `SpirvTranspiler.cs` | SPIR-V → HLSL（保留独立纹理与采样器绑定） |
+| `DirectX11RenderingDeviceBackend.Shaders.cs` | HLSL 编译、程序与输入布局创建 |
 | `DirectX11Conversions.cs`、`DirectX11Result.cs`、`ResourceTable.cs` | 枚举映射、HRESULT 格式化、代数句柄表 |
 
 ## 设备与交换链
@@ -33,7 +33,7 @@
 
 - `UniformBuffer` 大小向上对齐至 16 字节；局部更新先写入 CPU 副本再整块上传。
 - `TextureCreate`：默认用途的 2D 纹理按 D3D11 要求补全子资源描述（较粗级别临时填入 mip `0`，实际内容由 `TextureUpdate` 写入）。立方体贴图使用 `ArraySize = 6` 与 `TextureCube` 标志。
-- `ShaderProgramCreate` 将两份 SPIR-V 转译为 HLSL 并编译为 `vs_5_0` / `ps_5_0`（转译后入口统一为 `main`）。程序拥有顶点和像素着色器，保留顶点字节码供不同管线创建输入布局。
+- `ShaderProgramCreate` 将 `Hlsl50` 源码传给 D3DCompiler，以 `main` 为入口编译为 `vs_5_0` / `ps_5_0`。程序拥有顶点和像素着色器，保留顶点字节码供不同管线创建输入布局。
 - `RenderPipelineCreate` 使用程序的顶点字节码创建输入布局，按 `VertexAttribute.Location` 匹配 SPIRV-Cross 生成的 `TEXCOORDn` 语义。空 `VertexFormat` 不创建输入布局。管线通过程序句柄借用两个着色器。
 - `VertexArrayCreate` 记录顶点和实例缓冲区的绑定、步幅与偏移。
 

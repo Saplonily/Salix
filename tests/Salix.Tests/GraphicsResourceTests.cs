@@ -32,7 +32,7 @@ public sealed class GraphicsResourceTests
         FakeRenderingDeviceBackend backend = new();
         RenderingDevice device = new(backend);
 
-        using ShaderProgram program = new(device, ShaderCode.FromSpirv([1, 2, 3, 4]), ShaderCode.FromSpirv([5, 6, 7, 8]));
+        using ShaderProgram program = new(device, new(ShaderFormat.Glsl330, "vertex"u8, "fragment"u8));
         using Texture2D texture = new(device, TextureFormat.ColorAttachment(2, 2));
         using VertexBuffer vertexBuffer = new(device, 96);
         using IndexBuffer indexBuffer = new(device, 12);

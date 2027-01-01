@@ -36,11 +36,7 @@ internal abstract class VisualScene : IDisposable
     }
 
     protected ShaderProgram Program(RenderingDevice device, ShaderSource vertex, ShaderSource pixel)
-    {
-        ShaderCode vertexShader = SpirvCompiler.Vertex(vertex.Hlsl);
-        ShaderCode pixelShader = SpirvCompiler.Fragment(pixel.Hlsl);
-        return Track(new ShaderProgram(device, vertexShader, pixelShader));
-    }
+        => Track(TestShaders.Load(device, vertex, pixel));
 
     protected RenderPipeline Pipeline(
         RenderingDevice device,

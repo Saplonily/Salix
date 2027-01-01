@@ -398,14 +398,14 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
     {
         if (!_srgbResolveProgram.IsValid)
         {
-            _srgbResolveProgram = CreateProgram("""
+            OpenGLShaderProgramResource program = LinkProgram("""
                 #version 330 core
                 void main()
                 {
                     vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
                     gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
                 }
-                """, """
+                """u8, """
                 #version 330 core
                 uniform sampler2DMS sourceSamples;
                 uniform int sampleCount;
@@ -418,9 +418,8 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
                         sum += texelFetch(sourceSamples, pixel, i);
                     color = sum / float(sampleCount);
                 }
-                """, []);
-
-            OpenGLShaderProgramResource program = Get<OpenGLShaderProgramResource>(_srgbResolveProgram);
+                """u8);
+            _srgbResolveProgram = _resources.Add(program);
             _srgbResolveSampleCountLocation = _gl.GetUniformLocation(program.Handle, "sampleCount");
         }
 
@@ -432,7 +431,6 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
         // OpenGL 3.3 does not guarantee a linear-space framebuffer blit. Fetch decoded samples explicitly
         // and let GL_FRAMEBUFFER_SRGB encode the average when the shader writes to the sRGB attachment.
         _gl.UseProgram(program.Handle);
-        _gl.Uniform1(program.TargetYSignLocation, 1.0f);
         _gl.Uniform1(_srgbResolveSampleCountLocation, source.SampleCount);
         _gl.ActiveTexture(TextureUnit.Texture0);
         _gl.BindTexture(source.Target, source.Handle);
@@ -713,9 +711,9 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
         }
 
         // An unbound uniform block makes the shader read zeros and the draw silently disappears, so fail loudly with a locatable error.
-        if (blockBinding < (uint)program.UniformBlockCount)
+        if (blockBinding < (uint)program.RequiredBufferCount)
         {
-            throw new InvalidOperationException(SR.UniformBlockCountMismatch(program.UniformBlockCount, blockBinding));
+            throw new InvalidOperationException(SR.UniformBlockCountMismatch(program.RequiredBufferCount, blockBinding));
         }
     }
 

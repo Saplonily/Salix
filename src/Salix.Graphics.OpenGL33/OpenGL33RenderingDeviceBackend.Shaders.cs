@@ -1,6 +1,4 @@
-using System.Text.RegularExpressions;
 using Silk.NET.OpenGL;
-using ExecutionModel = Silk.NET.SPIRV.ExecutionModel;
 
 namespace Salix.Graphics.OpenGL33;
 
@@ -12,19 +10,57 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
         return _resources.Add(new OpenGLSamplerResource { Handle = handle, State = state });
     }
 
-    public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
+    public ResourceId ShaderProgramCreate(in ShaderProgramCode code)
     {
-        string vs = SpirvTranspiler.TranspileToGlsl(vertex.Code, ExecutionModel.Vertex, vertex.EntryPoint, out var vertexSamplers);
-        string ps = SpirvTranspiler.TranspileToGlsl(fragment.Code, ExecutionModel.Fragment, fragment.EntryPoint, out var fragmentSamplers);
-        return CreateProgram(vs, ps, vertexSamplers.Union(fragmentSamplers));
+        OpenGLShaderProgramResource program = LinkProgram(code.Vertex, code.Fragment);
+        try
+        {
+            uint handle = program.Handle;
+            program.TargetYSignLocation = _gl.GetUniformLocation(handle, "salix_InternalTargetYSign");
+            if (program.TargetYSignLocation < 0) throw new SalixBackendException(SR.TargetYSignUniformMissing);
+
+            int mappedBlocks = 0;
+            int maxBindings = _gl.GetInteger(GLEnum.MaxUniformBufferBindings);
+            foreach (ShaderUniformBlockBinding block in code.UniformBlocks)
+            {
+                uint index = _gl.GetUniformBlockIndex(handle, block.Name);
+                if (index == uint.MaxValue) continue;
+                if (block.BufferSlot >= maxBindings) throw new SalixBackendException(SR.UniformBlockSlotUnsupported(block.BufferSlot));
+                _gl.UniformBlockBinding(handle, index, (uint)block.BufferSlot);
+                // Different stages may share a slot, and unused lower slots still count in the bound array.
+                program.RequiredBufferCount = Math.Max(program.RequiredBufferCount, block.BufferSlot + 1);
+                mappedBlocks++;
+            }
+            if (mappedBlocks != _gl.GetProgram(handle, ProgramPropertyARB.ActiveUniformBlocks))
+                throw new SalixBackendException(SR.UniformBlockBindingMissing);
+
+            List<(int Location, int TextureSlot, int SamplerSlot)> samplers = [];
+            foreach (ShaderSamplerBinding sampler in code.Samplers)
+            {
+                int location = _gl.GetUniformLocation(handle, sampler.Name);
+                if (location >= 0) samplers.Add((location, sampler.TextureSlot, sampler.SamplerSlot));
+            }
+            program.Samplers = samplers.ToArray();
+            return _resources.Add(program);
+        }
+        catch
+        {
+            program.Destroy(_gl);
+            throw;
+        }
     }
 
-    private uint CompileAndAttach(uint program, ShaderType type, string source)
+    private uint CompileAndAttach(uint program, ShaderType type, ReadOnlySpan<byte> source)
     {
         uint shader = _gl.CreateShader(type);
         try
         {
-            _gl.ShaderSource(shader, source);
+            int length = source.Length;
+            fixed (byte* bytes = source)
+            {
+                byte* pointer = bytes;
+                _gl.ShaderSource(shader, 1, &pointer, &length);
+            }
             _gl.CompileShader(shader);
             if (_gl.GetShader(shader, ShaderParameterName.CompileStatus) == 0)
             {
@@ -43,44 +79,12 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
         }
     }
 
-    // Salix fixes two clip-space conventions that GL 3.3 cannot express natively:
-    // - NDC depth is [0, 1] (near 0, far 1), while GL clips at z = -w and stores (z / w + 1) / 2 as window depth.
-    // - Texture row zero is the top row, while GL rasterizes with the origin at the bottom left. An offscreen target
-    //   therefore flips Y so its rows match a CPU upload; screen rendering stays native.
-    private const string TargetYSign = "salix_InternalTargetYSign";
-
-    private static string PostProcessVertexShaderSource(string source)
-    {
-        // A GLSL version directive may follow whitespace and comments, but must precede the injected macro.
-        Match version = Regex.Match(source, @"\A(?:\s|//[^\r\n]*|/\*[\s\S]*?\*/)*\#[ \t]*version\b[^\r\n]*");
-        int insertion = version.Length;
-
-        return string.Concat(
-            source.AsSpan(0, insertion),
-            "\n#define main salix_InternalVertexMain\n",
-            source.AsSpan(insertion),
-            $$"""
-
-            #undef main
-            uniform float {{TargetYSign}};
-            void main()
-            {
-                salix_InternalVertexMain();
-                gl_Position.y *= {{TargetYSign}};
-                // [0, 1] NDC depth to GL's [-1, 1] clip range; the divide by w is unchanged.
-                gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;
-            }
-
-            """);
-    }
-
-    private ResourceId CreateProgram(string vertexSource, string fragmentSource,
-        IEnumerable<(string Name, int TextureSlot, int SamplerSlot)> samplers)
+    private OpenGLShaderProgramResource LinkProgram(ReadOnlySpan<byte> vertexSource, ReadOnlySpan<byte> fragmentSource)
     {
         uint handle = _gl.CreateProgram();
         try
         {
-            uint vertex = CompileAndAttach(handle, ShaderType.VertexShader, PostProcessVertexShaderSource(vertexSource));
+            uint vertex = CompileAndAttach(handle, ShaderType.VertexShader, vertexSource);
             uint fragment = CompileAndAttach(handle, ShaderType.FragmentShader, fragmentSource);
             _gl.LinkProgram(handle);
             if (_gl.GetProgram(handle, ProgramPropertyARB.LinkStatus) == 0)
@@ -90,25 +94,7 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend : IRendering
             _gl.DetachShader(handle, vertex);
             _gl.DetachShader(handle, fragment);
 
-            int targetYSignLocation = _gl.GetUniformLocation(handle, TargetYSign);
-            if (targetYSignLocation < 0)
-            {
-                throw new SalixBackendException(SR.TargetYSignUniformMissing);
-            }
-            int blockCount = _gl.GetProgram(handle, ProgramPropertyARB.ActiveUniformBlocks);
-            for (uint blockIndex = 0; blockIndex < (uint)blockCount; blockIndex++)
-            {
-                _gl.UniformBlockBinding(handle, blockIndex, blockIndex);
-            }
-
-            return _resources.Add(new OpenGLShaderProgramResource
-            {
-                Handle = handle,
-                Samplers = samplers.Select(pair => (Location: _gl.GetUniformLocation(handle, pair.Name), pair.TextureSlot, pair.SamplerSlot))
-                    .Where(pair => pair.Location >= 0).ToArray(),
-                UniformBlockCount = blockCount,
-                TargetYSignLocation = targetYSignLocation
-            });
+            return new OpenGLShaderProgramResource { Handle = handle };
         }
         catch
         {

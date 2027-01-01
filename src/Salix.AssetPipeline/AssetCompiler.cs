@@ -16,7 +16,8 @@ internal static class AssetCompiler
         _ => throw new InvalidDataException(SR.ResourceTypeUnknown(type))
     };
 
-    internal static void Plan(AssetBuild build, string directory, string type, string key, JsonObject config, string packing)
+    internal static void Plan(AssetBuild build, string directory, string type, string key, JsonObject config, string packing,
+        ShaderTarget[] shaderTargets)
     {
         switch (type)
         {
@@ -30,7 +31,7 @@ internal static class AssetCompiler
                 var vertex = canvasShader && !config.ContainsKey("vertex")
                     ? (Path.Combine(AppContext.BaseDirectory, "Includes", "Salix", "SpriteVertex.hlsl"), "main")
                     : ReadStage("vertex");
-                ShaderProgramBuilder.Plan(build, key, vertex, ReadStage("fragment"), canvasShader);
+                ShaderProgramBuilder.Plan(build, key, vertex, ReadStage("fragment"), canvasShader, shaderTargets);
                 break;
             case "bitmapFont" when config.ContainsKey("sources"):
                 if (config.ContainsKey("source") || config["sources"] is not JsonArray sources || sources.Count == 0)

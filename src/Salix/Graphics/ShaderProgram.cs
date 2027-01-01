@@ -2,11 +2,12 @@ namespace Salix;
 
 public sealed class ShaderProgram : GraphicsResource
 {
-    public ShaderProgram(RenderingDevice device, in ShaderCode vertex, in ShaderCode fragment) : base(device)
+    public ShaderProgram(RenderingDevice device, in ShaderProgramCode code) : base(device)
     {
-        if (vertex.Code.IsEmpty) throw new ArgumentException(SR.ShaderCodeEmpty, nameof(vertex));
-        if (fragment.Code.IsEmpty) throw new ArgumentException(SR.ShaderCodeEmpty, nameof(fragment));
-        Handle = device.Backend.ShaderProgramCreate(vertex, fragment);
+        if (code.Vertex.IsEmpty) throw new ArgumentException(SR.ShaderCodeInvalid, nameof(code));
+        if (device.Capabilities.ShaderFormat is ShaderFormat required && code.Format != required)
+            throw new ArgumentException(SR.ShaderFormatMismatch(required, code.Format), nameof(code));
+        Handle = device.Backend.ShaderProgramCreate(code);
     }
 }
 

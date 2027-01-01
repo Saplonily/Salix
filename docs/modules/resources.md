@@ -59,7 +59,7 @@ var icons = source.MapKeys((int id) => $"icons/{id}.png");
 - **精灵集合**：`SpriteSet` 一次性加载集合的全部纹理，支持 `aliases` 别名（与原名共享实例）。
 - **纹理集**：`TextureAtlas` 读取 `<name>.png` 与同名 `.txt`（首行 `# salix-atlas v1`，每行 `<name> <x> <y> <w> <h>`），释放时同步释放纹理。
 - **位图字体**：`BitmapFontLoader` 读取 `<name>.png` 与 `<name>.font`，按 `R8G8B8A8Unorm` 预乘，上传后四个通道均为覆盖率。
-- **着色器**：`UseGraphics` 将 `content.Load<ShaderProgram>("world")` 映射到 `world.shader`，文件包含顶点与片元代码及各自的入口名。`UseCanvasShaders` 将 `content.Load<CanvasShader>("haze")` 映射到 `haze.canvasshader`，其中还包含 [Canvas 参数布局](rendering-2d.md#材质自定义着色器与后处理)。直接调用 `ShaderProgramLoader.Load` 或 `CanvasShaderLoader.Load` 时传入完整的 Blob 键；`ShaderProgramLoader.LoadFromBytes` 可读取内存中的程序包。
+- **着色器**：`UseGraphics` 将 `content.Load<ShaderProgram>("world")` 映射到 `world.shader`。`UseCanvasShaders` 将 `content.Load<CanvasShader>("haze")` 映射到 `haze.canvasshader`，其中还包含 [Canvas 参数布局](rendering-2d.md#材质自定义着色器与后处理)。直接调用 `ShaderProgramLoader.Load` 或 `CanvasShaderLoader.Load` 时传入完整的 Blob 键；`ShaderProgramLoader.LoadFromBytes` 可读取内存中的程序包。加载器按 `device.Capabilities.ShaderFormat` 选择完整变体，缺少所需目标时抛出 `InvalidDataException`，不回退到其他语言。
 
 单一资源类型的独立缓存可使用 `ResourceCache<TKey, TResource>`。
 
@@ -77,6 +77,7 @@ var icons = source.MapKeys((int id) => $"icons/{id}.png");
 | --- | --- | --- |
 | `SalixAssetProject` | `Assets/assets.salix.json` | 资源声明路径（相对 `.csproj`） |
 | `SalixAssetProfile` | 空 | 选择声明中定义的 Profile，不随 Debug/Release 自动切换 |
+| `SalixShaderTargets` | 按目标平台选择 | 指定以分号分隔的[着色器输出目标](#着色器输出目标)，对本次资源构建中的所有程序生效 |
 | `SalixEmbedAssets` | `false` | 设为 `true` 时将产物嵌入程序集，不再复制到输出目录 |
 | `SalixContentRoot` | `Content` | 复制目录名或嵌入前缀（末尾不带 `/`） |
 
@@ -96,6 +97,26 @@ dotnet $tool build MyGame\Assets\assets.salix.json --profile development --outpu
 ```
 
 传入 `--output-list <文件>` 可导出本次应交付的相对路径列表（每行一个）。
+
+### 着色器输出目标
+
+每个 `shaderProgram` 或 `canvasShader` 生成一个文件，各目标变体包含顶点与片元源码及绑定信息。清单的 `entryPoint` 指定 HLSL 源文件中的入口，产物入口统一为 `main`。所有目标共享一份 Canvas 参数布局。
+
+| 构建目标 | 默认变体 |
+| --- | --- |
+| 通用桌面、Windows、直接调用 CLI | `Hlsl50`（DirectX 11）和 `Glsl330`（OpenGL 3.3） |
+| Linux RID（`linux-*`） | `Glsl330` |
+| Android 或浏览器目标框架、`android-*` 或 `browser-wasm` RID | `GlslEs300`（GLSL ES 300 源码） |
+
+默认选择与构建机器的操作系统无关。生成 GLSL ES 源码不代表提供了 GLES 或浏览器运行时。可以在项目中设置 `<SalixShaderTargets>Glsl330</SalixShaderTargets>` 只交付 OpenGL 变体，或从 CLI 显式指定多个目标。目标顺序和重复项不影响增量构建。`Salix.Rendering` 的内置着色器始终包含全部三种变体，不随应用裁剪。
+
+```powershell
+dotnet $tool build MyGame\Assets\assets.salix.json --shader-targets "Hlsl50;Glsl330;GlslEs300" --output MyGame\Content
+```
+
+转译时，片元输入与顶点输出按位置、类型和插值方式匹配。资源使用 `space0`，不支持绑定数组或在同一阶段重复占用同类寄存器。纹理槽和采样器槽相互独立。GLSL 目标需要显式配对采样，不支持无采样器的 `Texture2D.Load`。
+
+生成任一 GLSL 目标时，`PATH` 中必须有 `glslangValidator`，用于离线编译并链接两个阶段。此检查不替代设备驱动的最终编译。任一目标失败时保留上次成功的产物。生成 `Hlsl50` 不需要 Windows SDK，DirectX 11 在运行时将源码编译为 DXBC。
 
 ### 声明文件示例
 
@@ -159,7 +180,7 @@ dotnet $tool build MyGame\Assets\assets.salix.json --profile development --outpu
 
 - **图集打包**：`sprites.packing` 默认为 `atlas`。每个精灵与字形在四边和四角各复制 1 纹素防线性过滤串色，区域表仅记录原图尺寸。单页上限 `4096×4096`。区域名不可包含空白、以 `#` 开头或使用 `size`。
 - **位图字体**：`pixelSize` 范围为 `1..1024`。多字体回退使用 `sources`，按顺序选用首个包含对应字符的字体，支持为每个来源配置 `scale` 与 `baselineOffset`。字符由 `ranges`、`characters`、`characterFiles`（UTF-8 文本）取并集，最多 16,384 个标量；建议包含 `?` 作为缺字替代。`kerning: true` 烘焙同一来源内的非零水平字偶距。
-- **着色器编译**：管线调用 `PATH` 中的 `dxc` 并附带 `-fvk-use-gl-layout` 生成 SPIR-V，双后端均使用 `std140` 布局。更换 `dxc` 版本后需删除输出目录旁的 `<目录名>.salix-cache.json` 以强制重建。
+- **着色器编译**：管线调用 `PATH` 中的 `dxc` 并附带 `-fvk-use-gl-layout` 生成 SPIR-V，双后端均使用 `std140` 布局。更换 `dxc` 或 `glslangValidator` 版本后需删除输出目录旁的 `<目录名>.salix-cache.json` 以强制重建。
 - **`canvasShader`**：支持 `#include <Salix/Sprite.hlsli>` 使用 `SpriteInput` 与 `SampleSprite(input)`。片元仅使用 `space0`，不支持数组；最多一个 `b0`，字段仅支持平铺的 `float`、`int`、`float2`、`float3`、`float4`（对齐后不超过 16 KiB）；`t0/s0` 保留给主纹理，额外纹理与采样器自 `t1/s1` 连续配对，上限 `t15/s15`。
 - **缓存与交付**：输出目录旁的 `<目录名>.salix-cache.json` 仅供构建工具使用，不随应用分发。`dotnet publish --no-build` 不会重新运行资源构建。当前不支持资源热重载。
 

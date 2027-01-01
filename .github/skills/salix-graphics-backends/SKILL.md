@@ -9,7 +9,7 @@ description: Use for implementation changes in src/Salix.Graphics.OpenGL33, src/
 
 Each graphics backend implements `IGraphicsBackend` and `IRenderingDeviceBackend` and references `Salix` only. The backend owns its native device/context, swapchain or backbuffer, native resource tables, and backend state. The host owns the backend lifetime and calls initialization, resize, present, and disposal on the host thread.
 
-OpenGL 3.3 obtains `IOpenGLPlatformContext` from the platform window and uses Silk.NET OpenGL plus SPIRV-Cross. DirectX 11 consumes the portable native window handle, creates a D3D11 device with hardware-to-WARP fallback, and uses Silk.NET Direct3D 11, DXGI, compiler, and SPIRV-Cross packages. The Dummy backend is intended for deterministic host and CPU tests.
+OpenGL 3.3 obtains `IOpenGLPlatformContext` from the platform window and uses Silk.NET OpenGL. DirectX 11 consumes the portable native window handle, creates a D3D11 device with hardware-to-WARP fallback, and uses Silk.NET Direct3D 11, DXGI and compiler packages. `ShaderProgramCreate` consumes `Glsl330` or `Hlsl50` program sources with entry point `main`; translation belongs to the asset pipeline. Dummy accepts any supported format for headless runs.
 
 ## Resource handles and release
 
@@ -23,7 +23,7 @@ DrawList calls execute in order. Begin binds the target and resets per-list stat
 
 Use the Silk.NET `GL` instance created from the platform procedure resolver; do not create a second handwritten function table. Vertex attribute locations map to shader `layout(location = N)`. Vertex-frequency data uses buffer slot 0 and instance-frequency data uses slot 1. Screen viewport/scissor Y is converted from the public top-left origin to OpenGL’s bottom-left origin. The backend remaps public `[0, 1]` depth to OpenGL’s native range and keeps texture upload/readback row order consistent with the public contract.
 
-Preserve the SPIR-V texture and sampler slots for each combined sampler. `BoundUniform` entries populate texture and sampler slots independently in appearance order; GLSL active-uniform order is not a slot index. Uniform buffers map in appearance order to `std140` binding points. A texture with one mip level must not be sampled with an incomplete mipmapped sampler. Multisampled off-screen color requires explicit resolve; the default screen target is single-sampled.
+Use the program's named block and combined sampler bindings. `BoundUniform` entries populate buffer, texture and sampler slots independently in appearance order; GL active-uniform order is not a slot index. Multiple blocks may share the same `bN`; require buffers through the highest active slot. The generated vertex shader already converts depth and uses `salix_InternalTargetYSign` for target orientation. A texture with one mip level must not be sampled with an incomplete mipmapped sampler. Multisampled off-screen color requires explicit resolve; the default screen target is single-sampled.
 
 ## DirectX 11-specific details
 

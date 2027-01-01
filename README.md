@@ -18,7 +18,7 @@
 
 ## 依赖
 
-图形绑定使用 `Silk.NET`。构建时，资源管线调用 `dxc` 将 HLSL 编译为 SPIR-V，并将顶点和片元阶段打包成一个程序。运行时，桌面图形后端通过 SPIRV-Cross 转译到各自的着色器语言。
+图形绑定使用 `Silk.NET`。着色器统一用 HLSL 编写，资源管线在构建时生成[多目标程序包](docs/modules/resources.md#着色器输出目标)，运行时按设备选择对应的源码和绑定。默认构建需要 `PATH` 中的 `dxc` 和 `glslangValidator`，应用运行时不依赖这两个工具或 SPIRV-Cross。
 
 音频库则依赖 `miniaudio` 本机库。
 

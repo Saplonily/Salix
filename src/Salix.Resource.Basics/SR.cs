@@ -19,6 +19,8 @@ internal static class SR
 
     internal static string ShaderProgramInvalid => Get(nameof(ShaderProgramInvalid));
 
+    internal static string ShaderFormatMissing(ShaderFormat format) => Format(nameof(ShaderFormatMissing), format);
+
     internal static string EmptyImageData => Get(nameof(EmptyImageData));
 
     internal static string ImageDecodeFailed(string reason) => Format(nameof(ImageDecodeFailed), reason);

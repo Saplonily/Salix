@@ -187,26 +187,30 @@ public sealed class RenderingDeviceTests
     }
 
     [TestMethod]
-    public void ShaderProgram_ForwardsBothStagesAndTheirEntryPoints()
+    public void ShaderProgram_ForwardsBothStagesAndTheirSharedBindings()
     {
         (RenderingDevice device, FakeRenderingDeviceBackend backend) = CreateDevice();
-        byte[] vertex = [1, 2, 3, 4];
-        byte[] fragment = [4, 3, 2, 1];
-        using ShaderProgram program = new(device, ShaderCode.FromSpirv(vertex, "VS"), ShaderCode.FromSpirv(fragment, "PS"));
+        ShaderUniformBlockBinding[] blocks = [new("Camera", 3), new("Surface", 3)];
+        ShaderSamplerBinding[] samplers = [new("first", 2, 0), new("second", 2, 1)];
+        using ShaderProgram program = new(device, new(ShaderFormat.Glsl330, "vertex"u8, "fragment"u8, blocks, samplers));
 
         var created = backend.LastShaderProgram!.Value;
-        Assert.AreEqual("VS", created.VertexEntry);
-        Assert.AreEqual("PS", created.FragmentEntry);
-        CollectionAssert.AreEqual(vertex, created.Vertex);
-        CollectionAssert.AreEqual(fragment, created.Fragment);
+        Assert.AreEqual(ShaderFormat.Glsl330, created.Format);
+        CollectionAssert.AreEqual("vertex"u8.ToArray(), created.Vertex);
+        CollectionAssert.AreEqual("fragment"u8.ToArray(), created.Fragment);
+        CollectionAssert.AreEqual(blocks, created.UniformBlocks);
+        CollectionAssert.AreEqual(samplers, created.Samplers);
     }
 
     [TestMethod]
-    public void ShaderProgram_RejectsMissingCodeBeforeCallingTheBackend()
+    public void ShaderProgram_RejectsInvalidOrIncompatibleCodeBeforeCallingTheBackend()
     {
         (RenderingDevice device, FakeRenderingDeviceBackend backend) = CreateDevice();
-        Assert.ThrowsExactly<ArgumentException>(() => new ShaderProgram(device, default, ShaderCode.FromSpirv([1, 2, 3, 4])));
-        Assert.ThrowsExactly<ArgumentException>(() => new ShaderProgram(device, ShaderCode.FromSpirv([1, 2, 3, 4]), default));
+        Assert.ThrowsExactly<ArgumentException>(() => new ShaderProgram(device, default));
+        Assert.ThrowsExactly<ArgumentException>(() => new ShaderProgram(device, new(ShaderFormat.Glsl330, "v"u8, [])));
+        Assert.ThrowsExactly<ArgumentException>(() => new ShaderProgram(device, new(ShaderFormat.Hlsl50, "v"u8, "f"u8)));
+        Assert.ThrowsExactly<ArgumentException>(() => new ShaderProgram(device, new(ShaderFormat.Glsl330, "v"u8, "f"u8,
+            samplers: [new("image", 0, 0), new("image", 1, 0)])));
         Assert.IsNull(backend.LastShaderProgram);
     }
 
@@ -445,5 +449,5 @@ public sealed class RenderingDeviceTests
     }
 
     private static ShaderProgram CreateProgram(RenderingDevice device)
-        => new(device, ShaderCode.FromSpirv([1, 2, 3, 4]), ShaderCode.FromSpirv([5, 6, 7, 8]));
+        => new(device, new(ShaderFormat.Glsl330, "vertex"u8, "fragment"u8));
 }

@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace Salix.Tests.Graphics;
 
@@ -19,9 +18,7 @@ public sealed class OffscreenColorInteractionTests
         using Texture2D linear = OffscreenDraw.Attachment(device, Width, Height);
         using Texture2D srgb = OffscreenDraw.Attachment(device, Width, Height, DataFormat.R8G8B8A8Srgb);
         using Framebuffer framebuffer = new(device, [linear, srgb]);
-        ShaderCode vertex = SpirvCompiler.Vertex(VertexSource.Hlsl);
-        ShaderCode fragment = SpirvCompiler.Fragment(BlendFragment.Hlsl);
-        using ShaderProgram program = new(device, vertex, fragment);
+        using ShaderProgram program = TestShaders.Load(device, VertexSource, BlendFragment);
         VertexFormat vertexFormat = new(new VertexAttribute(0, DataFormat.R32G32B32Float, 0, 12));
         ReadOnlySpan<byte> vertexData = MemoryMarshal.AsBytes(OversizedTriangle);
         using VertexBuffer buffer = new(device, (uint)vertexData.Length, vertexData);

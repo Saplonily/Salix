@@ -35,7 +35,9 @@ Keep file access in the provider and default layouts outside the loaders. `Conte
 
 `CanvasShader.CreateParameters()` creates independent `CanvasParameters` collections reusable across materials borrowing the same shader instance. Keep `CanvasParameter<T>` handles scoped to their collection. `Canvas2D.WithMaterial(material, parameters)` captures values and borrowed texture references at derivation. Preserve snapshots across transforms, clips and opacity changes. Only the program, target format and blend state affect pipeline reuse. Validate device ownership and attachment feedback for additional textures too.
 
-The built-in sprite program is declared in `src\Salix.Rendering\Assets\assets.salix.json`. Custom `canvasShader` assets bundle reflected fragment parameters and SPIR-V in `.canvasshader`; use `src\Salix.AssetPipeline\Includes\Salix\Sprite.hlsli` for the HLSL interface. Material parameters occupy `b0`, the sprite uses `t0/s0`, and named texture pairs use consecutive slots from `t1/s1` (up to `t15/s15`, `space0`, no arrays). A shader change must be checked against the manifest, source entry point, vertex ABI, bindings, generated SPIR-V, and embedding/copy behavior. Do not hand-edit generated output under `artifacts`.
+The built-in sprite program is declared in `src\Salix.Rendering\Assets\assets.salix.json`. A `canvasShader` bundles one reflected parameter layout and a complete multi-target program in `.canvasshader`. `Salix.Rendering` embeds all three targets regardless of application trimming. `CanvasShaderLoader` delegates device-specific program selection to `ShaderProgramLoader`.
+
+Use `src\Salix.AssetPipeline\Includes\Salix\Sprite.hlsli` for the HLSL interface. Material parameters occupy `b0`, the sprite uses `t0/s0`, and named texture pairs use consecutive slots from `t1/s1` (up to `t15/s15`, `space0`, no arrays). A shader change must be checked against the manifest, source entry point, vertex ABI, bindings, generated program, and embedding/copy behavior. Do not hand-edit generated output under `artifacts`.
 
 ## Change checklist
 

@@ -29,6 +29,8 @@ Preserve these backend-independent meanings:
 - `FreeResource` must not permit a released handle to alias a later resource;
 - `CaptureBackbuffer` returns top-row-first RGBA8 data.
 
+`GraphicsCapabilities.ShaderFormat` selects the required program variant, or null for headless devices. `ShaderProgramCode` borrows both target sources and their shared bindings through `ShaderProgramCreate`. Package decoding belongs to `Salix.Resource.Basics`, and source translation to `Salix.AssetPipeline`.
+
 Backend-specific conversion belongs in the concrete project. Do not expose Silk.NET types, native handles, GL/D3D enums, driver names, scene objects, materials, sprite draws, or a second presentation API through the contract.
 
 ## Contract change workflow

@@ -1,8 +1,6 @@
 using System.Runtime.InteropServices;
-using System.Text;
 using Silk.NET.Core.Native;
 using Silk.NET.Direct3D11;
-using ExecutionModel = Silk.NET.SPIRV.ExecutionModel;
 
 namespace Salix.Graphics.DirectX11;
 
@@ -30,10 +28,10 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
         return _resources.Add(new DirectX11SamplerResource { Sampler = sampler });
     }
 
-    public ResourceId ShaderProgramCreate(in ShaderCode vertex, in ShaderCode fragment)
+    public ResourceId ShaderProgramCreate(in ShaderProgramCode code)
     {
-        byte[] vertexBytecode = CompileSpirvToBytecode(ExecutionModel.Vertex, vertex);
-        byte[] pixelBytecode = CompileSpirvToBytecode(ExecutionModel.Fragment, fragment);
+        byte[] vertexBytecode = CompileHlsl(code.Vertex, vertex: true);
+        byte[] pixelBytecode = CompileHlsl(code.Fragment, vertex: false);
         DirectX11ShaderProgramResource program = new() { VertexShaderBytecode = vertexBytecode };
         try
         {
@@ -59,53 +57,32 @@ internal sealed unsafe partial class DirectX11RenderingDeviceBackend : IRenderin
         }
     }
 
-    private static byte[] CompileSpirvToBytecode(ExecutionModel stage, in ShaderCode code)
+    private static byte[] CompileHlsl(ReadOnlySpan<byte> source, bool vertex)
     {
-        string source = SpirvTranspiler.TranspileToHlsl(code.Code, stage, code.EntryPoint);
-        byte[] sourceBytes = Encoding.UTF8.GetBytes(source);
-        string profile = stage == ExecutionModel.Vertex ? "vs_5_0" : "ps_5_0";
-
         ComPtr<ID3D10Blob> shaderBlob = default;
         ComPtr<ID3D10Blob> errorBlob = default;
-        int result;
-
-        fixed (byte* sourcePointer = sourceBytes)
+        try
         {
-            result = Compiler.Compile(
-                sourcePointer,
-                (nuint)sourceBytes.Length,
-                "SalixShader",
-                null,
-                null,
-                // SPIRV-Cross wraps the selected SPIR-V entry point in an HLSL main function.
-                "main",
-                profile,
-                0,
-                0,
-                shaderBlob.GetAddressOf(),
-                errorBlob.GetAddressOf());
+            int result;
+            fixed (byte* pointer = source)
+            {
+                result = Compiler.Compile(pointer, (nuint)source.Length, "SalixShader", null, null, "main",
+                    vertex ? "vs_5_0" : "ps_5_0", 0, 0, shaderBlob.GetAddressOf(), errorBlob.GetAddressOf());
+            }
+            if (result < 0)
+            {
+                string log = errorBlob.Handle is null
+                    ? DirectX11Result.Describe(result)
+                    : Marshal.PtrToStringAnsi((nint)errorBlob.Get().GetBufferPointer()) ?? string.Empty;
+                throw new SalixBackendException(vertex ? SR.VertexShaderCompilationFailed(log) : SR.PixelShaderCompilationFailed(log));
+            }
+            return shaderBlob.Get().Buffer.ToArray();
         }
-
-        if (result < 0)
+        finally
         {
-            string log = errorBlob.Handle is null
-                ? DirectX11Result.Describe(result)
-                : Marshal.PtrToStringAnsi((nint)errorBlob.Get().GetBufferPointer()) ?? string.Empty;
-
             shaderBlob.Dispose();
             errorBlob.Dispose();
-
-            throw new SalixBackendException(stage == ExecutionModel.Vertex
-                ? SR.VertexShaderCompilationFailed(log)
-                : SR.PixelShaderCompilationFailed(log));
         }
-
-        byte[] bytecode = shaderBlob.Get().Buffer.ToArray();
-
-        shaderBlob.Dispose();
-        errorBlob.Dispose();
-
-        return bytecode;
     }
 
     public ResourceId UniformSetCreate(ReadOnlySpan<BackendUniform> uniforms, ResourceId shaderProgram, uint setIndex)

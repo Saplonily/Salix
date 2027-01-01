@@ -10,6 +10,7 @@ internal sealed unsafe partial class OpenGL33RenderingDeviceBackend
             || _gl.IsExtensionPresent("GL_EXT_texture_filter_anisotropic");
         int colorTargets = Math.Min(_gl.GetInteger(GLEnum.MaxColorAttachments), _gl.GetInteger(GLEnum.MaxDrawBuffers));
         return new GraphicsCapabilities(
+            shaderFormat: ShaderFormat.Glsl330,
             maximumTexture2DSize: _gl.GetInteger(GLEnum.MaxTextureSize),
             maximumTexture3DSize: _gl.GetInteger(GLEnum.Max3DTextureSize),
             maximumTextureCubeSize: _gl.GetInteger(GLEnum.MaxCubeMapTextureSize),

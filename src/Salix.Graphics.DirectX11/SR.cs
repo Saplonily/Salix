@@ -35,12 +35,6 @@ internal static class SR
     internal static string PixelShaderCompilationFailed(string log)
         => Format(nameof(PixelShaderCompilationFailed), log);
 
-    internal static string SpirvTranspilationFailed(string log)
-        => Format(nameof(SpirvTranspilationFailed), log);
-
-    internal static string SpirvEntryPointNotFound(string entryPoint, object stage)
-        => Format(nameof(SpirvEntryPointNotFound), entryPoint, stage);
-
     internal static string UniformSetIndexMismatch(object declaredSetIndex, object boundSetIndex)
         => Format(nameof(UniformSetIndexMismatch), declaredSetIndex, boundSetIndex);
 

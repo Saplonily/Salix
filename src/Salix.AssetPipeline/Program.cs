@@ -2,7 +2,7 @@ namespace Salix.AssetPipeline;
 
 internal static class Program
 {
-    private const string Usage = "Usage: Salix.AssetPipeline build [project] [--output directory] [--profile name] [--output-list file]";
+    private const string Usage = "Usage: Salix.AssetPipeline build [project] [--output directory] [--profile name] [--output-list file] [--shader-targets \"Hlsl50;Glsl330;GlslEs300\"]";
 
     public static int Main(string[] args)
     {
@@ -20,6 +20,7 @@ internal static class Program
         string output = "Content";
         string? profile = null;
         string? outputList = null;
+        string? shaderTargets = null;
         int i = 1;
         if (args.Length > 1 && !args[i].StartsWith('-'))
         {
@@ -27,27 +28,27 @@ internal static class Program
         }
         for (; i < args.Length; i += 2)
         {
-            if (i + 1 == args.Length || args[i + 1].StartsWith('-') || args[i] is not ("--output" or "--profile" or "--output-list"))
+            if (i + 1 == args.Length || args[i + 1].StartsWith('-'))
             {
                 Console.Error.WriteLine(Usage);
                 return 1;
             }
-            if (args[i] == "--output")
+            string value = args[i + 1];
+            switch (args[i])
             {
-                output = args[i + 1];
-            }
-            else if (args[i] == "--output-list")
-            {
-                outputList = args[i + 1];
-            }
-            else
-            {
-                profile = args[i + 1];
+                case "--output": output = value; break;
+                case "--output-list": outputList = value; break;
+                case "--profile": profile = value; break;
+                case "--shader-targets" when shaderTargets is null: shaderTargets = value; break;
+                default:
+                    Console.Error.WriteLine(Usage);
+                    return 1;
             }
         }
         try
         {
-            IReadOnlyCollection<string> files = new AssetProject(output).Build(project, profile);
+            ShaderTarget[] targets = ShaderProgramBuilder.ParseTargets(shaderTargets);
+            IReadOnlyCollection<string> files = new AssetProject(output, targets).Build(project, profile);
             if (outputList is not null)
             {
                 string[] paths = files.Order(StringComparer.Ordinal).ToArray();

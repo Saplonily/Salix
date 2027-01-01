@@ -41,7 +41,7 @@ When changing source art, font ranges, shader source, or a resource declaration,
 
 ## Shader conventions
 
-Shader packages carry both SPIR-V stages and their manifest entry points. The asset pipeline supplies the default vertex stage for fragment-only `canvasShader` declarations. Check vertex attribute locations, uniform ordering, sampler bindings, public top-left coordinates, and the public `[0, 1]` depth range when changing a shader. A shader build failure should remain visible rather than being replaced by a fallback blob.
+Author shaders in HLSL. `SalixShaderTargets` selects complete target variants per application; include `Hlsl50` for DirectX 11 and `Glsl330` for OpenGL 3.3. Default desktop builds require `dxc` and `glslangValidator`. The asset pipeline supplies the default vertex stage for fragment-only `canvasShader` declarations. Check vertex attribute locations, uniform ordering, sampler bindings, public top-left coordinates, and the public `[0, 1]` depth range when changing a shader. A shader build failure should remain visible rather than being replaced by a fallback blob.
 
 ## Screenshots and visual evidence
 
