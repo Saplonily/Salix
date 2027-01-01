@@ -1,4 +1,4 @@
-using Salix;
+using Salix.IO;
 
 namespace Salix.Resource;
 

@@ -15,7 +15,7 @@
 dotnet build Salix.slnx
 ```
 
-也可以只构建单个项目，例如 `dotnet build samples\Salix.Sample.2048`。包含 `Assets/assets.salix.json` 的项目在 `dotnet build` 和 `dotnet run` 期间会自动增量加工资源。
+也可以只构建单个宿主，例如 `dotnet build samples\Salix.Sample.2048.Desktop`。导入资源管线的项目会在 `dotnet build` 和 `dotnet run` 期间增量加工自身和[显式引用的资源清单](modules/resources.md#跨项目资源)。
 
 仓库开启了 `UseArtifactsOutput=true`，输出统一位于 `artifacts/` 下：
 
@@ -34,7 +34,7 @@ dotnet run --project samples/Salix.Sample.FlappyBird
 dotnet run --project samples/Salix.Sample.Skytrail
 dotnet run --project samples/Salix.Sample.Text
 dotnet run --project samples/Salix.Sample.Audio
-dotnet run --project samples/Salix.Sample.2048
+dotnet run --project samples/Salix.Sample.2048.Desktop
 dotnet run --project samples/Salix.Sample.CraftGame
 ```
 
@@ -55,7 +55,7 @@ PowerShell：
 ```powershell
 $env:SALIX_GRAPHICS = "OpenGL33"
 $env:SALIX_SAMPLE_FRAMES = "3"
-dotnet run --project samples\Salix.Sample.2048
+dotnet run --project samples\Salix.Sample.2048.Desktop
 Remove-Item Env:\SALIX_GRAPHICS, Env:\SALIX_SAMPLE_FRAMES
 ```
 
@@ -126,7 +126,7 @@ Remove-Item Env:\SALIX_UPDATE_REFERENCE
 普通发布：
 
 ```powershell
-dotnet publish samples\Salix.Sample.2048 -c Release
+dotnet publish samples\Salix.Sample.2048.Desktop -c Release
 ```
 
 Salix 运行时程序集均声明了 `IsTrimmable` 和 `IsAotCompatible`，裁剪发布和 Native AOT 可沿用同一 `SalixDesktop.CreateBuilder()` 入口。Native AOT 需安装目标平台的原生工具链（Windows 上为 Visual Studio C++ 桌面开发工具与 Windows SDK）。
@@ -149,5 +149,5 @@ foreach ($project in Get-ChildItem .\samples\Salix.Sample.*\*.csproj) {
 分发要求：
 
 - 保留发布目录中的原生库（如有）。
-- 未开启 `SalixEmbedAssets` 的项目（如 FlappyBird、Skytrail、Text、Audio）需一并分发 `Content/` 目录；2048 和 CraftGame 已嵌入资源，HelloQuad 无外部素材。
+- 未开启 `SalixEmbedAssets` 的桌面项目（如 FlappyBird、Skytrail、Text、Audio）需一并分发 `Content/` 目录；2048 桌面版和 CraftGame 已嵌入资源，HelloQuad 无外部素材。
 - 裁剪与 AOT 模式下避免未配置 `JsonTypeInfo` 的反射 JSON 序列化、`dynamic`、`Expression.Compile` 以及对关键类型的运行时 `Activator` 调用。

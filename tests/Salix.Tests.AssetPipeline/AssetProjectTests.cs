@@ -71,6 +71,95 @@ public sealed class AssetProjectTests
     }
 
     [TestMethod]
+    public void MissingDefaultAndAdditionalManifestsReportTheirPaths()
+    {
+        StringAssert.StartsWith(Run(false), Path.Combine("Assets", "assets.salix.json") + ": error SALIX001:");
+        File.WriteAllText(Project, """{ "version": 1 }""");
+        string error = Run(false, Project, "missing.json");
+        StringAssert.Contains(error, "error SALIX001:");
+        StringAssert.Contains(error, "missing.json");
+        Assert.IsFalse(Directory.Exists(Content));
+    }
+
+    [TestMethod]
+    [DataRow("icon", "Duplicate resource key")]
+    [DataRow("icon.png", "Multiple resources")]
+    public void RootsShareLogicalKeysAndOutputPathsBeforePublishing(string key, string message)
+    {
+        File.WriteAllText(Project, """
+            { "version": 1, "resources": [{ "type": "texture2D", "key": "icon", "source": "image" }] }
+            """);
+        File.WriteAllText(Path.Combine(Assets, "image"), "data");
+        File.WriteAllText(Path.Combine(_root, "other.json"), $$"""
+            { "version": 1, "resources": [{ "type": "raw", "key": "{{key}}", "source": "Assets/image" }] }
+            """);
+        string error = Run(false, Project, "other.json");
+        StringAssert.Contains(error, "error SALIX001:");
+        StringAssert.Contains(error, "other.json");
+        StringAssert.Contains(error, message);
+        Assert.IsFalse(Directory.Exists(Content));
+    }
+
+    [TestMethod]
+    public void HostBuildsMarkedReferencesWithAnOptionalLocalManifestAndOwnsPackaging()
+    {
+        string shared = Directory.CreateDirectory(Path.Combine(_root, "Shared One", "Assets")).FullName;
+        File.WriteAllText(Path.Combine(shared, "assets.salix.json"), """
+            { "version": 1, "resources": [{ "type": "spriteSet", "key": "ui", "source": "*.png" }] }
+            """);
+        string image = Path.Combine(AppContext.BaseDirectory, "corners.png");
+        File.Copy(image, Path.Combine(shared, "icon.png"));
+        string data = Directory.CreateDirectory(Path.Combine(_root, "Shared Two", "Data")).FullName;
+        File.WriteAllText(Path.Combine(data, "custom assets.json"), """
+            { "version": 1, "profiles": { "dev": { "sprites": { "packing": "none" } } },
+              "resources": [{ "type": "raw", "key": "data", "source": "input" }] }
+            """);
+        File.WriteAllText(Path.Combine(data, "input"), "shared");
+        File.WriteAllText(Path.Combine(_root, "Host.proj"), """
+            <Project>
+              <PropertyGroup>
+                <BuildingProject>true</BuildingProject>
+                <IntermediateOutputPath>obj</IntermediateOutputPath>
+                <SalixAssetProfile>dev</SalixAssetProfile>
+              </PropertyGroup>
+              <ItemGroup>
+                <ProjectReference Include="Shared One/One.csproj" SalixAssets="true" />
+                <ProjectReference Include="Shared Two/Two.csproj" SalixAssets="true" SalixAssetProject="Data/custom assets.json" />
+                <ProjectReference Include="Other/Other.csproj" />
+                <_SalixAssetTool Include="$(ToolDir)/Salix.AssetPipeline.dll" />
+              </ItemGroup>
+              <Import Project="$(ToolDir)/Salix.AssetPipeline.targets" />
+              <Target Name="ResolveProjectReferences" />
+              <Target Name="AssignTargetPaths">
+                <WriteLinesToFile File="items.txt" Overwrite="true"
+                  Lines="@(Content->'loose:%(TargetPath)');@(AndroidAsset->'android:%(LogicalName)');@(EmbeddedResource->'embedded:%(LogicalName)')" />
+              </Target>
+            </Project>
+            """);
+
+        string[] BuildHost(params string[] properties)
+        {
+            string toolDir = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+            RunDotNet(true, ["msbuild", "Host.proj", "-nologo", "-t:AssignTargetPaths", $"-p:ToolDir={toolDir}", .. properties]);
+            return File.ReadAllLines(Path.Combine(_root, "items.txt"));
+        }
+
+        CollectionAssert.AreEquivalent(new[] { "loose:Content/data", "loose:Content/ui.sprites", "loose:Content/ui/icon.png" }, BuildHost());
+        string icon = Path.Combine(_root, "obj", "SalixAssets", "Content", "ui", "icon.png");
+        CollectionAssert.AreEqual(File.ReadAllBytes(image), File.ReadAllBytes(icon));
+        File.SetLastWriteTimeUtc(icon, DateTime.UnixEpoch);
+        File.WriteAllText(Project, """
+            { "version": 1, "resources": [{ "type": "raw", "key": "host", "source": "local" }] }
+            """);
+        File.WriteAllText(Path.Combine(Assets, "local"), "host");
+        CollectionAssert.AreEquivalent(new[] { "android:Content/data", "android:Content/ui.sprites", "android:Content/ui/icon.png", "android:Content/host" },
+            BuildHost("-p:TargetPlatformIdentifier=android"));
+        Assert.AreEqual(DateTime.UnixEpoch, File.GetLastWriteTimeUtc(icon));
+        CollectionAssert.AreEquivalent(new[] { "embedded:Pack/data", "embedded:Pack/ui.sprites", "embedded:Pack/ui/icon.png", "embedded:Pack/host" },
+            BuildHost("-p:TargetPlatformIdentifier=android", "-p:SalixEmbedAssets=true", "-p:SalixContentRoot=Pack", "-p:NoBuild=true"));
+    }
+
+    [TestMethod]
     public void OutputListTracksOnlyDeclaredDeliverablesAcrossCacheHitsAndRemovals()
     {
         File.WriteAllText(Project, """
@@ -771,13 +860,15 @@ public sealed class AssetProjectTests
     }
 
     private string Run(bool success, params string[] arguments)
+        => RunDotNet(success, [Path.Combine(AppContext.BaseDirectory, "Salix.AssetPipeline.dll"), "build", .. arguments]);
+
+    private string RunDotNet(bool success, params string[] arguments)
     {
         ProcessStartInfo command = new("dotnet")
         {
             WorkingDirectory = _root,
             UseShellExecute = false,
-            RedirectStandardError = true,
-            ArgumentList = { Path.Combine(AppContext.BaseDirectory, "Salix.AssetPipeline.dll"), "build" }
+            RedirectStandardError = true
         };
         foreach (string argument in arguments)
         {

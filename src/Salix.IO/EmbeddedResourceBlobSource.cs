@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
-namespace Salix.Resource;
+namespace Salix.IO;
 
 /// <summary>A blob source over manifest resources embedded in an already referenced assembly.</summary>
 /// <remarks>Resource names are case-sensitive. Keys are appended verbatim to the prefix, with no path or namespace conversion.</remarks>

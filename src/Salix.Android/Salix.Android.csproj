@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Salix\Salix.csproj" />
+    <ProjectReference Include="..\Salix.IO\Salix.IO.csproj" />
     <ProjectReference Include="..\Salix.Platform.Android\Salix.Platform.Android.csproj" />
     <ProjectReference Include="..\Salix.Graphics.OpenGLES30\Salix.Graphics.OpenGLES30.csproj" />
   </ItemGroup>

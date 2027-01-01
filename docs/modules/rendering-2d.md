@@ -162,7 +162,7 @@ using (RenderPass output = frame.BeginPass(frame.Output, new ClearColor(0, 0, 0,
 构建期 `bitmapFont` 资源生成字形图集与同名 `.font` 描述文件，通过 `UseBitmapFonts`（或 `UseRendering2D`）注册后加载：
 
 ```csharp
-var source = new FileSystemBlobSource(Path.Combine(AppContext.BaseDirectory, "Content"));
+var source = SalixDesktop.CreateAssetSource();
 using var content = new ContentManager<string>(config => config.UseBitmapFonts(device, source));
 BitmapFont font = content.Load<BitmapFont>("ui-30");
 canvas.Text(font, "Score: 2048", new Vector2(24, 16));

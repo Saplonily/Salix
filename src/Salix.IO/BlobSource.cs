@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Salix.Resource;
+namespace Salix.IO;
 
 /// <summary>Composes borrowed blob sources without taking ownership of them.</summary>
 public static partial class BlobSource

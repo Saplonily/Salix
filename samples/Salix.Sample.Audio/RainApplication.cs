@@ -47,7 +47,7 @@ internal sealed class RainApplication : Game
     {
         if (Environment.GetEnvironmentVariable("SALIX_HEADLESS") == "1") _clock = new DummyAudioBackend();
         _audio = new AudioServer(_clock is null ? new MiniAudioBackend() : _clock);
-        FileSystemBlobSource assets = new(Path.Combine(AppContext.BaseDirectory, "Content"));
+        var assets = SalixDesktop.CreateAssetSource();
         _content = new(config =>
         {
             config.UseAudio(_audio, assets);

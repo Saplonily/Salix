@@ -3,6 +3,7 @@ namespace Salix.Tests.Audio;
 using System.Runtime.InteropServices;
 using Salix.Audio;
 using Salix.Audio.MiniAudio;
+using Salix.IO;
 using Salix.Resource;
 
 [TestClass]

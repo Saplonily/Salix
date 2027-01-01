@@ -1,3 +1,5 @@
+using Salix.IO;
+
 namespace Salix.Resource;
 
 /// <summary>Default graphics loaders and blob layouts for the Salix asset pipeline.</summary>

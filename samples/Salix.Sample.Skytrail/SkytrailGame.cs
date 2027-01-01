@@ -24,7 +24,7 @@ internal sealed class SkytrailGame : ECGame
 
     protected override Scene LoadScene()
     {
-        var source = new FileSystemBlobSource(Path.Combine(AppContext.BaseDirectory, "Content"));
+        var source = SalixDesktop.CreateAssetSource();
         _content = new(config => config.UseRendering2D(RenderingDevice, source));
         var renderer = _content.Own(new Renderer2D(RenderingDevice));
         var art = new Artwork(_content.Load<SpriteSet>("sprites"), _content.Load<BitmapFont>("hud"));

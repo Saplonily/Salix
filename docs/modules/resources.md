@@ -1,16 +1,18 @@
 # 资源与素材构建
 
-Salix 的资源层分为两部分：运行时由 `Salix.Resource` / `Salix.Resource.Basics` 提供字节读取、解码与缓存管理；构建期由 `Salix.AssetPipeline` 将源素材（PNG、字体、音频、HLSL）加工为运行时产物。
+构建期由 `Salix.AssetPipeline` 将源素材（PNG、字体、音频、HLSL）加工为运行时产物。运行时由 `Salix.IO` 提供字节读取，`Salix.Resource` 负责加载与缓存，`Salix.Resource.Graphics` 提供 PNG 解码与图形资源加载器。
 
 ## 运行时加载：`ContentManager<TKey>`
 
-通常在 `OnLoad` 中创建 `FileSystemBlobSource`（或 `EmbeddedResourceBlobSource`）与 `ContentManager<string>` 并保存为字段，在 `OnUnload` 中统一释放：
+宿主可以在启动游戏前创建 `IBlobSource<string>` 并通过构造函数传给游戏。游戏在 `OnLoad` 中用该源创建 `ContentManager<string>`，在 `OnUnload` 中释放管理器。例如，桌面单项目也可以直接在 `OnLoad` 中读取程序目录下的 `Content/`：
 
 ```csharp
-using Salix.Resource;
+using Salix;
+using Salix.IO;
 using Salix.Rendering;
+using Salix.Resource;
 
-var source = new FileSystemBlobSource(Path.Combine(AppContext.BaseDirectory, "Content"));
+IBlobSource<string> source = SalixDesktop.CreateAssetSource();
 _content = new ContentManager<string>(config => config.UseRendering2D(device, source));
 _renderer = _content.Own(new Renderer2D(device));
 
@@ -36,10 +38,11 @@ BitmapFont font = _content.Load(title);
 | 类型 | 键 | 用途 |
 | --- | --- | --- |
 | `FileSystemBlobSource` | `string` | 读取根目录下的相对路径，拒绝越出根目录的路径穿越 |
-| `EmbeddedResourceBlobSource` | `string` | 读取已引用程序集的嵌入资源，区分大小写，直接拼接前缀（默认 `"Content/"`） |
+| `EmbeddedResourceBlobSource` | `string` | 读取指定程序集的嵌入资源，区分大小写，直接拼接前缀（默认空；使用管线默认布局时传入 `"Content/"`） |
+| `AndroidAssetBlobSource` | `string` | `Salix.Android` 提供，读取 APK 的 `assets/Content/`，在 `SalixActivity` 中可调用 `CreateAssetSource()` |
 | `MemoryBlobSource<TKey>` | 任意非空类型 | 内存字典，适用于测试或动态内容 |
 
-组合方式：
+`IBlobSource<TKey>.TryOpenRead` 仅在资源不存在时返回 `false`，其他错误向上传播。调用者负责释放打开的流，不应假设流支持随机访问。可以将多个源组合为同一个读取入口：
 
 ```csharp
 var patches = new FileSystemBlobSource("Patches");
@@ -78,8 +81,8 @@ var icons = source.MapKeys((int id) => $"icons/{id}.png");
 | `SalixAssetProject` | `Assets/assets.salix.json` | 资源声明路径（相对 `.csproj`） |
 | `SalixAssetProfile` | 空 | 选择声明中定义的 Profile，不随 Debug/Release 自动切换 |
 | `SalixShaderTargets` | 按目标平台选择 | 指定以分号分隔的[着色器输出目标](#着色器输出目标)，对本次资源构建中的所有程序生效 |
-| `SalixEmbedAssets` | `false` | 设为 `true` 时将产物嵌入程序集，不再复制到输出目录 |
-| `SalixContentRoot` | `Content` | 复制目录名或嵌入前缀（末尾不带 `/`） |
+| `SalixEmbedAssets` | `false` | 为 `true` 时嵌入构建项目的程序集；否则桌面复制到输出和发布目录，Android 注册为 `AndroidAsset` |
+| `SalixContentRoot` | `Content` | 输出目录、APK 中相对 `assets/` 的目录或嵌入前缀（末尾不带 `/`） |
 
 ```xml
 <PropertyGroup>
@@ -96,7 +99,24 @@ $tool = (Resolve-Path artifacts\bin\Salix.AssetPipeline\debug\Salix.AssetPipelin
 dotnet $tool build MyGame\Assets\assets.salix.json --profile development --output MyGame\Content
 ```
 
-传入 `--output-list <文件>` 可导出本次应交付的相对路径列表（每行一个）。
+`build` 后可以连续指定多个清单路径，再传入选项。`--output-list <文件>` 可导出本次应交付的相对路径列表（每行一个）。
+
+### 跨项目资源
+
+共享游戏库保存代码、素材与清单，不导入管线 targets。每个宿主在直接引用共享库时标记 `SalixAssets="true"`，并在自己的项目中导入 targets：
+
+```xml
+<ItemGroup>
+  <ProjectReference Include="..\MyGame\MyGame.csproj" SalixAssets="true" />
+</ItemGroup>
+<Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+```
+
+标记按引用生效，不递归收集其他项目。每个引用默认读取对应项目目录下的 `Assets/assets.salix.json`，可在该 `ProjectReference` 上用 `SalixAssetProject="Data/game.json"` 指定其他相对路径。有标记引用时，宿主可以没有自己的清单；若存在默认清单或显式指定了 `SalixAssetProject` 属性，也会一起加工。清单中的素材和 `imports` 路径相对各自的清单解析。
+
+宿主统一选择 Profile、着色器目标和交付方式，使用自己的增量缓存。所有清单共享逻辑键、Profile 名和产物路径，冲突会使构建失败。Android 项目自身的 `Assets/` 还受 Android SDK 的打包规则约束，建议将源素材放在共享库中。
+
+以 [2048](../../samples/Salix.Sample.2048/Assets/assets.salix.json) 为例，[桌面宿主](../../samples/Salix.Sample.2048.Desktop/Salix.Sample.2048.Desktop.csproj) 启用嵌入，使用 `new EmbeddedResourceBlobSource(typeof(Program).Assembly, "Content/")` 读取宿主程序集；[Android 宿主](../../samples/Salix.Sample.2048.Android/Salix.Sample.2048.Android.csproj) 使用 `SalixActivity.CreateAssetSource()` 读取 APK。两者都向共享游戏传入 `IBlobSource<string>`。
 
 ### 着色器输出目标
 

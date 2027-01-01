@@ -13,6 +13,16 @@ dotnet run --project samples\Salix.Sample.HelloQuad.Android -c Debug -f net11.0-
 
 [Android 入口](../../samples/Salix.Sample.HelloQuad.Android/MainActivity.cs) 和桌面版使用同一个 [RotatingQuadApplication](../../samples/Salix.Sample.HelloQuad/RotatingQuadApplication.cs)。屏幕旋转或视图尺寸变化时按实际像素重新计算布局。
 
+## 运行 2048
+
+```powershell
+dotnet run --project samples\Salix.Sample.2048.Android -c Debug -f net11.0-android --device <serial>
+```
+
+[Android 宿主](../../samples/Salix.Sample.2048.Android/Salix.Sample.2048.Android.csproj) 通过 `SalixAssets="true"` 引用[共享游戏](../../samples/Salix.Sample.2048/PuzzleGame.cs)，将精灵集合、字体和许可证打包到 APK。用物理键盘的 `Enter` 开始，方向键或 `WASD` 移动，`R` 重开；不支持触摸操作。
+
+[入口](../../samples/Salix.Sample.2048.Android/MainActivity.cs) 在 `CreateGame` 中调用 `new PuzzleGame(CreateAssetSource())`。`CreateAssetSource()` 默认读取 APK 的 `assets/Content/`；自定义 `SalixContentRoot` 时传入相同的目录名。使用普通 Activity 时可直接创建 `new AndroidAssetBlobSource(Assets!)`，它借用系统的 `AssetManager`。资源键以 `/` 分隔，不包含 `assets/` 或内容根目录前缀。详见[跨项目资源](../modules/resources.md#跨项目资源)。
+
 ## 独占 Activity
 
 应用项目使用 `net11.0-android`，`SupportedOSPlatformVersion` 至少为 `24`。引用 `Salix.Android` 和游戏使用的可选模块；不引用 `Salix.Desktop`。在 [AndroidManifest.xml](../../samples/Salix.Sample.HelloQuad.Android/AndroidManifest.xml) 中声明 GLES 3.0 要求。以 `SalixActivity` 为入口，提供每次都能创建新实例的游戏工厂：

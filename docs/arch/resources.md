@@ -1,10 +1,12 @@
 # 资源层与素材管线
 
-本文记录 `Salix.Resource`、`Salix.Resource.Basics` 与 `Salix.AssetPipeline` 的内部结构及产物格式。用法见 [资源与素材构建](../modules/resources.md)。
+本文记录数据访问、资源管理与 `Salix.AssetPipeline` 的内部结构及产物格式。用法见 [资源与素材构建](../modules/resources.md)。
 
 ## 资源层
 
-`Salix.Resource` 与 `Salix.Resource.Basics` 共用 `Salix.Resource` 命名空间。前者仅额外引用 `Salix`（共享 `DataFormat` 等类型）；后者依赖 `StbImageSharp`，提供基础源、PNG 解码与纹理/图集/着色器加载器。
+`Salix.IO` 仅依赖 .NET，提供 `IBlobSource<TKey>`、组合操作及文件、内存和程序集嵌入源。`Salix.Desktop` 和 `Salix.Android` 提供平台默认源，游戏直接接收所需的源；核心运行时和平台后端均不依赖 `Salix.IO`。
+
+`Salix.Resource` 只引用 `Salix.IO`，负责加载器注册、缓存和资源释放。`Salix.Resource.Graphics` 与它共用 `Salix.Resource` 命名空间，引用资源层、核心运行时和 `StbImageSharp`，提供使用 `DataFormat` 的 `RawImageData`、PNG 解码与纹理、图集、着色器加载器。
 
 - `ContentManager<TKey>` 为同步单线程实现，维护独立缓存与固定加载器集。仅构造成功的条目进入缓存；卸载/释放前先摘除整批条目，尝试全部释放回调后通过 `AggregateException` 汇总异常。`ResourceCache<TKey, TResource>` 为单类型版本，复用相同语义。
 - `BlobSource.Overlay` 与 `MapKeys` 仅借用输入源；`TryOpenRead` 仅在确认缺失时返回 `false`。
@@ -23,7 +25,7 @@
 
 `Salix.AssetPipeline.targets` 通过仅用于构建的 `ProjectReference` 调用 CLI。工具在构建机上运行，不继承应用的 RID 或自包含部署设置，也不参与应用的可执行依赖一致性检查。应用的目标平台仍决定着色器变体。
 
-管线在 `AssignTargetPaths` 之前将产物写入 `$(IntermediateOutputPath)SalixAssets/Content/`，并通过 `--output-list` 读取 `outputs.txt` 登记 `Content` 或 `EmbeddedResource`。导入 targets 的项目会禁用 Visual Studio 的快速最新检查，避免漏检外部文件、Glob 或 `#include` 变化。
+`_SalixBuildAssets` 将宿主清单和 `SalixAssets="true"` 的直接项目引用清单传给同一次 CLI 调用。所有入口共享导入去重、冲突检查和宿主的增量缓存。`_SalixRegisterAssetOutputs` 在 `AssignTargetPaths` 和 Android 的 `_ComputeAndroidAssetsPaths` 前登记 `$(IntermediateOutputPath)SalixAssets/Content/` 下由 `outputs.txt` 列出的文件。嵌入模式使用 `EmbeddedResource`；否则 Android 使用带 `LogicalName` 的 `AndroidAsset`，桌面使用 `Content`。导入 targets 的项目会禁用 Visual Studio 的快速最新检查，避免漏检外部文件、Glob 或 `#include` 变化。
 
 ## 产物格式
 

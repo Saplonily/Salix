@@ -12,9 +12,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="BlobNotFound" xml:space="preserve">
-    <value>The blob source does not contain a resource for key '{0}'.</value>
-  </data>
   <data name="ConfigurationClosed" xml:space="preserve">
     <value>Loaders can only be registered during content manager configuration.</value>
   </data>

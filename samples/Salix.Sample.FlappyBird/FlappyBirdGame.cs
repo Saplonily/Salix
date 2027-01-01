@@ -14,7 +14,7 @@ public sealed class FlappyBirdGame : ECGame
 
     protected override Scene LoadScene()
     {
-        FileSystemBlobSource source = new(Path.Combine(AppContext.BaseDirectory, "Content"));
+        var source = SalixDesktop.CreateAssetSource();
         _content = new(config => config.UseRendering2D(RenderingDevice, source));
         Renderer2D renderer = _content.Own(new Renderer2D(RenderingDevice));
         FlightArt art = new(_content.Load(GameAssets.Sprites), _content.Load(GameAssets.HudFont));

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Salix.Sample2048</RootNamespace>
+    <SalixEmbedAssets>true</SalixEmbedAssets>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Salix.Desktop\Salix.Desktop.csproj" />
+    <ProjectReference Include="..\Salix.Sample.2048\Salix.Sample.2048.csproj" SalixAssets="true" />
+  </ItemGroup>
+  <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+</Project>

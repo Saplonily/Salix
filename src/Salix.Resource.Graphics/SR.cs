@@ -13,10 +13,6 @@ internal static class SR
         "Salix.Resource.Properties.Resources",
         typeof(SR).Assembly);
 
-    internal static string BlobNotFound(object key) => Format(nameof(BlobNotFound), key);
-
-    internal static string BlobEscapesRoot(string path) => Format(nameof(BlobEscapesRoot), path);
-
     internal static string ShaderProgramInvalid => Get(nameof(ShaderProgramInvalid));
 
     internal static string ShaderFormatMissing(ShaderFormat format) => Format(nameof(ShaderFormatMissing), format);

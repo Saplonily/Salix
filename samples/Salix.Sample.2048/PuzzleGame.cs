@@ -1,14 +1,15 @@
 using System.Numerics;
 using Salix.Actions;
+using Salix.IO;
 using Salix.Rendering;
 using Salix.Resource;
 
 namespace Salix.Sample2048;
 
-internal sealed class PuzzleGame : Game
+public sealed class PuzzleGame : Game
 {
-    internal const string AssetPrefix = "Content/";
     private const float SpawnDuration = 0.16f;
+    private readonly IBlobSource<string> _assets;
     private readonly Board _board = new(new Random());
     private readonly PuzzleControls _controls = new();
     private Renderer2D _renderer = null!;
@@ -20,11 +21,18 @@ internal sealed class PuzzleGame : Game
     private ulong _frameLimit;
     private ulong _renderedFrames;
 
+    public static (int Width, int Height) DefaultWindowSize =>
+        ((int)(GameView.DesignWidth * GameView.DefaultScale), (int)(GameView.DesignHeight * GameView.DefaultScale));
+
+    public PuzzleGame(IBlobSource<string> assets)
+    {
+        _assets = assets;
+    }
+
     protected override void OnLoad()
     {
         RenderingDevice device = RenderingDevice;
-        EmbeddedResourceBlobSource source = new(typeof(PuzzleGame).Assembly, AssetPrefix);
-        _content = new(config => config.UseRendering2D(device, source));
+        _content = new(config => config.UseRendering2D(device, _assets));
         SpriteSet sprites = _content.Load<SpriteSet>("sprites");
         Dictionary<int, BitmapFont> fonts = [];
         foreach (int size in GameView.FontSizes)

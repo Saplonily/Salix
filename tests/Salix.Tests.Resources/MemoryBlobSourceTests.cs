@@ -1,6 +1,7 @@
 namespace Salix.Tests.Resources;
 
 using System.Diagnostics.CodeAnalysis;
+using Salix.IO;
 using Salix.Resource;
 
 /// <summary>Tests for <see cref="MemoryBlobSource{TKey}"/> and its contract as a blob source.</summary>

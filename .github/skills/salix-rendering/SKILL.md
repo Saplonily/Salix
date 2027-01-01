@@ -1,13 +1,13 @@
 ---
 name: salix-rendering
-description: Use for high-level 2D drawing in src/Salix.Rendering and its interaction with Salix.Resource.Basics, including Renderer2D, RenderFrame, RenderPass, Canvas2D, ViewportLayout, materials, sprite batching, and bitmap text. For the scene's entity drawing index, use salix-ec.
+description: Use for high-level 2D drawing in src/Salix.Rendering and its interaction with Salix.Resource.Graphics, including Renderer2D, RenderFrame, RenderPass, Canvas2D, ViewportLayout, materials, sprite batching, and bitmap text. For the scene's entity drawing index, use salix-ec.
 ---
 
 # Salix.Rendering
 
 ## Module boundary
 
-Rendering references `Salix` and `Salix.Resource.Basics`. It consumes `RenderingDevice`, graphics wrappers, and blob-source contracts, but does not create windows, select backends, call native APIs, own application lifecycle, or define file-system policy.
+Rendering references `Salix` and `Salix.Resource.Graphics`. It consumes `RenderingDevice`, graphics wrappers, and blob-source contracts, but does not create windows, select backends, call native APIs, own application lifecycle, or define file-system policy.
 
 ## Frame, pass, and canvas
 

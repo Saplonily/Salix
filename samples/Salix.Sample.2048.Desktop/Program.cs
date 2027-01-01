@@ -1,4 +1,4 @@
-using Salix.Resource;
+using Salix.IO;
 
 namespace Salix.Sample2048;
 
@@ -6,9 +6,9 @@ internal static class Program
 {
     public static void Main(string[] args)
     {
+        EmbeddedResourceBlobSource assets = new(typeof(Program).Assembly, "Content/");
         if (args is ["--font-license"])
         {
-            EmbeddedResourceBlobSource assets = new(typeof(Program).Assembly, PuzzleGame.AssetPrefix);
             using StreamReader license = new(assets.OpenRead("SalixSampleSans.OFL.txt"));
             Console.Write(license.ReadToEnd());
             return;
@@ -18,13 +18,12 @@ internal static class Program
             .ConfigureWindow(window =>
             {
                 window.Title = "Salix · 2048";
-                window.Width = (int)(GameView.DesignWidth * GameView.DefaultScale);
-                window.Height = (int)(GameView.DesignHeight * GameView.DefaultScale);
+                (window.Width, window.Height) = PuzzleGame.DefaultWindowSize;
                 window.Resizable = true;
             })
             .ConfigureGraphics(graphics => graphics.VerticalSync = VerticalSyncMode.On)
             .Build();
 
-        application.Run(new PuzzleGame());
+        application.Run(new PuzzleGame(assets));
     }
 }

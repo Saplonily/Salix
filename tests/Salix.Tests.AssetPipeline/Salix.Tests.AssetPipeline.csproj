@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.csproj" />
+    <None Include="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" Link="Salix.AssetPipeline.targets" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Salix.Tests.Resources\Assets\corners.png" Link="corners.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\samples\Shared\Fonts\SalixSampleSans.ttf;..\..\samples\Shared\Fonts\OFL.txt" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

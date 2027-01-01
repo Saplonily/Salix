@@ -1,5 +1,6 @@
 using Android.App;
 using Android.OS;
+using Salix.IO;
 
 namespace Salix.Android;
 
@@ -7,6 +8,10 @@ namespace Salix.Android;
 public abstract class SalixActivity : Activity
 {
     private AndroidGameHost? _host;
+
+    /// <summary>Reads packaged assets under the application's content root.</summary>
+    protected IBlobSource<string> CreateAssetSource(string contentRoot = "Content")
+        => new AndroidAssetBlobSource(Assets!, contentRoot);
 
     /// <summary>Creates a fresh game on the game thread, including after EGL context loss.</summary>
     protected abstract Game CreateGame();

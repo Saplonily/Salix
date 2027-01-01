@@ -64,6 +64,28 @@ public sealed class DesktopSelectionTests
     }
 
     [TestMethod]
+    public void DesktopAssets_ResolveRelativeToApplicationBeforeStartup()
+    {
+        string root = $"assets-{Guid.NewGuid():N}";
+        string directory = Path.Combine(AppContext.BaseDirectory, root);
+        string workingDirectory = Environment.CurrentDirectory;
+        Directory.CreateDirectory(directory);
+        try
+        {
+            Environment.CurrentDirectory = directory;
+            File.WriteAllBytes(Path.Combine(directory, "level.bin"), [1, 2]);
+            var assets = SalixDesktop.CreateAssetSource(root);
+            CollectionAssert.AreEqual(new byte[] { 1, 2 }, assets.ReadAllBytes("level.bin"));
+            Assert.IsFalse(assets.Exists("missing.bin"));
+        }
+        finally
+        {
+            Environment.CurrentDirectory = workingDirectory;
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void Headless_OverridesGraphicsSelectionAndAllowsExplicitOverrides()
     {
         Environment.SetEnvironmentVariable("SALIX_HEADLESS", "1");

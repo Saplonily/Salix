@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Numerics;
+using Salix.IO;
 using Salix.Rendering;
-using Salix.Resource;
 
 namespace Salix.Sample.CraftGame;
 

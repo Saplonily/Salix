@@ -1,3 +1,5 @@
+using Salix.IO;
+
 namespace Salix.Resource;
 
 /// <summary>Registers one loader per result type during content manager construction.</summary>

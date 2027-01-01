@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Salix.Resource;
+namespace Salix.IO;
 
 public static partial class BlobSource
 {

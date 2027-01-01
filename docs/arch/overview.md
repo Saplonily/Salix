@@ -4,14 +4,15 @@
 
 ```text
 应用 / 示例
-  ├──> Salix.Desktop ──> Salix + 桌面与 Dummy 后端
-  ├──> Salix.Android ──> Salix + Salix.Platform.Android + Salix.Graphics.OpenGLES30
+  ├──> Salix.Desktop ──> Salix + Salix.IO + 桌面与 Dummy 后端
+  ├──> Salix.Android ──> Salix + Salix.IO + Salix.Platform.Android + Salix.Graphics.OpenGLES30
   ├──> Salix.Actions ──> Salix
   ├──> Salix.Gameplay（纯 .NET，无 Salix 依赖）
   ├──> Salix.EC.2D ──> Salix.EC ──> Salix
   │                ├──> Salix.Rendering
   │                └──> Salix.Collision2D（纯 .NET，无 Salix 依赖）
-  ├──> Salix.Rendering ──> Salix.Resource.Basics ──> Salix.Resource ──> Salix
+  ├──> Salix.Rendering ──> Salix + Salix.Resource.Graphics
+  │                                └──> Salix + Salix.Resource ──> Salix.IO
   └──> Salix.Audio.MiniAudio / Salix.Audio.Dummy ──> Salix.Audio ──> Salix.Resource
 
 src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不被应用引用）
@@ -24,8 +25,10 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | [Android 入口](platform-android.md) | `Salix.Android` | `SalixActivity`、可组合的 `AndroidGameHost`、游戏线程和帧调度 |
 | 平台 | `Salix.Platform.Win32`、`Linux`、`Android`、`Dummy` | 单向引用 `Salix` |
 | 图形 | `Salix.Graphics.OpenGL33`、`OpenGLES30`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
-| 资源 | `Salix.Resource`、`Salix.Resource.Basics` | `Salix.Resource` 仅额外引用 `Salix`（共享 `DataFormat` 等纯数据）；基础源与解码器位于 `Basics` |
-| 绘制 | `Salix.Rendering` | 可选 2D 层，单向引用 `Salix` 与 `Salix.Resource.Basics` |
+| 数据访问 | `Salix.IO` | 仅依赖 .NET，提供 Blob 源契约、通用实现和组合操作；平台默认源由宿主提供 |
+| 资源 | `Salix.Resource` | 仅引用 `Salix.IO`，负责加载器注册、缓存与所有权管理 |
+| 图形资源 | `Salix.Resource.Graphics` | 引用 `Salix`、`Salix.Resource` 和 `StbImageSharp`，提供 PNG 解码与图形资源加载器 |
+| 绘制 | `Salix.Rendering` | 可选 2D 层，单向引用 `Salix` 与 `Salix.Resource.Graphics` |
 | 语义输入 | `Salix.Actions` | 仅引用 `Salix`，不依赖 EC |
 | [计时与缓动](../modules/gameplay.md) | `Salix.Gameplay` | 仅依赖 .NET，调用方持有状态并传入步长，不注册到宿主或 EC |
 | 音频 | `Salix.Audio`、`MiniAudio`、`Dummy` | 仅引用 `Salix.Resource`，独立于宿主生命周期 |
@@ -61,7 +64,7 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
                                    │
                             窗口尺寸变化 ──> ResizeBackbuffer ──> OnResize
 
-构建期：assets.salix.json ──> Salix.AssetPipeline ──> 复制到 Content/ 或嵌入程序集
+构建期：assets.salix.json ──> Salix.AssetPipeline ──> Content/、APK Assets 或程序集嵌入资源
 加载期：OnLoad ──> ContentManager<TKey> ──> Loader + BlobSource ──> Texture2D / Atlas / Font / ...
 绘制期：OnRender ──> RenderingDevice（门面） ──> IRenderingDeviceBackend ──> 立即下发 GPU API
 ```

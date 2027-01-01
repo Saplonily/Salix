@@ -1,4 +1,4 @@
-using Salix.Resource;
+using Salix.IO;
 
 namespace Salix.Sample.CraftGame;
 

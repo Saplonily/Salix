@@ -7,7 +7,6 @@ internal static class SR
 {
     private static readonly ResourceManager ResourceManager = new("Salix.Resource.Properties.Resources", typeof(SR).Assembly);
 
-    internal static string BlobNotFound(object? key) => Format(nameof(BlobNotFound), key);
     internal static string ConfigurationClosed => Get(nameof(ConfigurationClosed));
     internal static string LoaderAlreadyRegistered(Type type) => Format(nameof(LoaderAlreadyRegistered), type);
     internal static string LoaderNotRegistered(Type type) => Format(nameof(LoaderNotRegistered), type);

@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Salix.Resource;
+namespace Salix.IO;
 
 /// <summary>A source of raw binary blobs addressed by keys.</summary>
 public interface IBlobSource<in TKey>

@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Salix.IO;
 using Salix.Resource;
 
 namespace Salix.Sample.CraftGame;

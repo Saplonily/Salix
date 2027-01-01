@@ -6,7 +6,7 @@ Salix is a code-first .NET 10 game framework. The implementation is the authorit
 
 - [`src/Salix/`](../src/Salix/) is the core assembly: `SalixApplication`, `SalixApplicationBuilder`, lifecycle callbacks, fixed-step loop, input state, backend SPI, `RenderingDevice`, resource handles, and graphics value types.
 - [`src/Salix.Platform.Win32/`](../src/Salix.Platform.Win32/) and [`src/Salix.Platform.Linux/`](../src/Salix.Platform.Linux/) implement native windows and event pumps. Linux uses X11/GLX; Windows provides Win32/WGL.
-- [`src/Salix.Platform.Android/`](../src/Salix.Platform.Android/) provides the Surface window, keyboard queue and EGL feature. [`src/Salix.Android/`](../src/Salix.Android/) drives the game thread, Choreographer and lifecycle. These and [`samples/Salix.Sample.HelloQuad.Android/`](../samples/Salix.Sample.HelloQuad.Android/) target `net11.0-android` separately from `Salix.slnx`.
+- [`src/Salix.Platform.Android/`](../src/Salix.Platform.Android/) provides the Surface window, keyboard queue and EGL feature. [`src/Salix.Android/`](../src/Salix.Android/) drives the game thread, Choreographer and lifecycle. These, [`samples/Salix.Sample.HelloQuad.Android/`](../samples/Salix.Sample.HelloQuad.Android/) and [`samples/Salix.Sample.2048.Android/`](../samples/Salix.Sample.2048.Android/) target `net11.0-android` separately from `Salix.slnx`.
 - [`src/Salix.Platform.Dummy/`](../src/Salix.Platform.Dummy/) and [`src/Salix.Graphics.Dummy/`](../src/Salix.Graphics.Dummy/) provide headless fakes.
 - [`src/Salix.Graphics.OpenGL33/`](../src/Salix.Graphics.OpenGL33/) and [`src/Salix.Graphics.OpenGLES30/`](../src/Salix.Graphics.OpenGLES30/) each compile [`src/OpenGLShared/`](../src/OpenGLShared/) with their own Silk.NET binding. [`src/Salix.Graphics.DirectX11/`](../src/Salix.Graphics.DirectX11/) uses Silk.NET Direct3D 11, DXGI and compiler packages. SPIRV-Cross belongs to the build-time asset pipeline.
 - [`src/Salix.Rendering/`](../src/Salix.Rendering/) owns high-level 2D rendering through `Renderer2D`, render passes, `Canvas2D`, viewport layouts, materials, and bitmap text.
@@ -14,13 +14,13 @@ Salix is a code-first .NET 10 game framework. The implementation is the authorit
 - [`src/Salix.Audio/`](../src/Salix.Audio/), [`src/Salix.Audio.MiniAudio/`](../src/Salix.Audio.MiniAudio/), and [`src/Salix.Audio.Dummy/`](../src/Salix.Audio.Dummy/) own optional audio playback, buses, snapshots, cues, and backends.
 - [`src/Salix.EC/`](../src/Salix.EC/) owns optional scene and entity-component infrastructure. [`src/Salix.EC.2D/`](../src/Salix.EC.2D/) adds scene drawing and colliders. See the [EC skill](skills/salix-ec/SKILL.md).
 - [`src/Salix.Collision2D/`](../src/Salix.Collision2D/) implements .NET-only geometry; typed scene queries live in `Salix.EC.2D`. See the [collision skill](skills/salix-collision2d/SKILL.md).
-- [`src/Salix.Resource/`](../src/Salix.Resource/) defines blob-source and resource-cache abstractions; [`src/Salix.Resource.Basics/`](../src/Salix.Resource.Basics/) provides file, memory, embedded, PNG, texture, shader, and atlas implementations.
+- [`src/Salix.IO/`](../src/Salix.IO/) provides blob contracts and portable sources. Desktop and Android hosts supply default sources. [`src/Salix.Resource/`](../src/Salix.Resource/) depends only on IO for loader and cache abstractions; [`src/Salix.Resource.Graphics/`](../src/Salix.Resource.Graphics/) provides PNG, texture, shader, and atlas implementations.
 - [`src/Salix.AssetPipeline/`](../src/Salix.AssetPipeline/) is a build-time executable and MSBuild targets for sprite atlases, fonts, audio clips, and shader assets.
 - [`samples/`](../samples/) contains executable examples (`HelloQuad`, `FlappyBird`, `Skytrail`, `Text`, `Audio`, `2048`, `CraftGame`); [`tests/`](../tests/) contains core, resource, asset-pipeline, audio, and graphics tests.
 
 ## Dependency and layer rules
 
-Applications choose optional layers and concrete backends. `Salix.Actions` depends only on `Salix`; `Salix.Audio` depends only on `Salix.Resource` (with `MiniAudio`/`Dummy` referencing `Salix.Audio`); `Salix.Rendering` depends on `Salix` and `Salix.Resource.Basics`; `Salix.EC` depends only on `Salix`; `Salix.EC.2D` depends on EC, Rendering, and Collision2D. Keep dependencies one-way: the core must not reference backends or higher layers, and pure geometry must not depend on other Salix projects. Graphics and platform backends use `Salix` as their shared contract; graphics obtains platform-specific context through `IPlatformWindow.GetFeature<TFeature>()`, not by referencing a platform project. Keep file I/O and image decoding out of `Salix`.
+Applications choose optional layers and concrete backends. `Salix.Actions` depends only on `Salix`; `Salix.Audio` depends only on `Salix.Resource` (with `MiniAudio`/`Dummy` referencing `Salix.Audio`); `Salix.Rendering` depends on `Salix` and `Salix.Resource.Graphics`; `Salix.EC` depends only on `Salix`; `Salix.EC.2D` depends on EC, Rendering, and Collision2D. Keep dependencies one-way: the core must not reference backends or higher layers, and pure geometry must not depend on other Salix projects. Graphics and platform backends use `Salix` as their shared contract; graphics obtains platform-specific context through `IPlatformWindow.GetFeature<TFeature>()`, not by referencing a platform project. Keep file I/O and image decoding out of `Salix`.
 
 Keep low-level GPU handles, DrawList recording, framebuffers, pipelines, shaders, and presentation in `Salix.Graphics` types under the core assembly. Keep sprite batching, atlas regions, bitmap fonts, and other draw intent in `Salix.Rendering`. Keep game rules, UI, scene state, and sample-specific formats in the sample that owns them.
 
@@ -53,7 +53,7 @@ dotnet test --project tests\Salix.Tests.Resources
 dotnet test --project tests\Salix.Tests.AssetPipeline
 dotnet test --project tests\Salix.Tests.Audio
 dotnet test --project tests\Salix.Tests.Graphics
-dotnet run --project samples\Salix.Sample.2048
+dotnet run --project samples\Salix.Sample.2048.Desktop
 ```
 
 Build output is under `artifacts\bin\<ProjectName>\<Configuration>` and intermediates under `artifacts\obj\<ProjectName>\<Configuration>`. Core, resource, and asset-pipeline tests are headless; audio tests need no sound card (native cases require Windows or Linux x64/arm64). Native graphics tests use DirectX11 and OpenGL33 on Windows, and OpenGL33 on Linux with manual X11/GLX bindings. Linux skips those tests if `DISPLAY` is unset or blank. For short sample runs use `SALIX_SAMPLE_FRAMES`; choose a graphics backend with `SALIX_GRAPHICS`; use `SALIX_HEADLESS=1` for Dummy backends. Do not report routine successful validation in product documentation or commit messages.

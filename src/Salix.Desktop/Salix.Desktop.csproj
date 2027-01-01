@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Salix\Salix.csproj" />
+    <ProjectReference Include="..\Salix.IO\Salix.IO.csproj" />
     <ProjectReference Include="..\Salix.Platform.Win32\Salix.Platform.Win32.csproj" />
     <ProjectReference Include="..\Salix.Platform.Linux\Salix.Platform.Linux.csproj" />
     <ProjectReference Include="..\Salix.Platform.Dummy\Salix.Platform.Dummy.csproj" />

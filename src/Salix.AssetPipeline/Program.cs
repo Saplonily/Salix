@@ -2,7 +2,7 @@ namespace Salix.AssetPipeline;
 
 internal static class Program
 {
-    private const string Usage = "Usage: Salix.AssetPipeline build [project] [--output directory] [--profile name] [--output-list file] [--shader-targets \"Hlsl50;Glsl330;GlslEs300\"]";
+    private const string Usage = "Usage: Salix.AssetPipeline build [project ...] [--output directory] [--profile name] [--output-list file] [--shader-targets \"Hlsl50;Glsl330;GlslEs300\"]";
 
     public static int Main(string[] args)
     {
@@ -16,16 +16,16 @@ internal static class Program
             Console.Error.WriteLine(Usage);
             return 1;
         }
-        string project = Path.Combine("Assets", "assets.salix.json");
+        int i = 1;
+        while (i < args.Length && !args[i].StartsWith('-'))
+        {
+            i++;
+        }
+        string[] projects = i == 1 ? [Path.Combine("Assets", "assets.salix.json")] : args[1..i];
         string output = "Content";
         string? profile = null;
         string? outputList = null;
         string? shaderTargets = null;
-        int i = 1;
-        if (args.Length > 1 && !args[i].StartsWith('-'))
-        {
-            project = args[i++];
-        }
         for (; i < args.Length; i += 2)
         {
             if (i + 1 == args.Length || args[i + 1].StartsWith('-'))
@@ -48,7 +48,7 @@ internal static class Program
         try
         {
             ShaderTarget[] targets = ShaderProgramBuilder.ParseTargets(shaderTargets);
-            IReadOnlyCollection<string> files = new AssetProject(output, targets).Build(project, profile);
+            IReadOnlyCollection<string> files = new AssetProject(output, targets).Build(projects, profile);
             if (outputList is not null)
             {
                 string[] paths = files.Order(StringComparer.Ordinal).ToArray();
@@ -61,7 +61,8 @@ internal static class Program
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"{project}: error SALIX001: {exception.Message}");
+            string source = projects.Length == 1 ? projects[0] : "Salix.AssetPipeline";
+            Console.Error.WriteLine($"{source}: error SALIX001: {exception.Message}");
             return 1;
         }
     }

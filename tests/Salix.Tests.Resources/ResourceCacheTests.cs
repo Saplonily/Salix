@@ -1,5 +1,6 @@
 namespace Salix.Tests.Resources;
 
+using Salix.IO;
 using Salix.Resource;
 
 /// <summary>

@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Salix\Salix.csproj" />
-    <ProjectReference Include="..\Salix.Resource.Basics\Salix.Resource.Basics.csproj" />
+    <ProjectReference Include="..\Salix.Resource.Graphics\Salix.Resource.Graphics.csproj" />
   </ItemGroup>
   <Import Project="../Salix.AssetPipeline/Salix.AssetPipeline.targets" />
 </Project>

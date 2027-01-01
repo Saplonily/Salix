@@ -9,6 +9,7 @@
 ```csharp
 using Salix.Audio;
 using Salix.Audio.MiniAudio;
+using Salix.IO;
 using Salix.Resource;
 
 var source = new FileSystemBlobSource(Path.Combine(AppContext.BaseDirectory, "Content"));

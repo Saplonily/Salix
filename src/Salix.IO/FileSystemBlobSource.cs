@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Salix.Resource;
+namespace Salix.IO;
 
 /// <summary>
 /// A <see cref="IBlobSource{TKey}"/> over a directory on the local file system. Keys are relative paths under the root

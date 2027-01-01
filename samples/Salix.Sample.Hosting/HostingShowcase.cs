@@ -51,7 +51,7 @@ internal sealed class HostingShowcase : Game
 
     protected override void OnLoad()
     {
-        FileSystemBlobSource assets = new(Path.Combine(AppContext.BaseDirectory, "Content"));
+        var assets = SalixDesktop.CreateAssetSource();
         _content = new(config => config.UseBitmapFonts(RenderingDevice, assets));
         _font = _content.Load<BitmapFont>("ui");
         _renderer = _content.Own(new Renderer2D(RenderingDevice));

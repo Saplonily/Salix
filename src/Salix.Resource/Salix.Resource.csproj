@@ -4,6 +4,6 @@
     <NeutralLanguage>en</NeutralLanguage>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Salix\Salix.csproj" />
+    <ProjectReference Include="..\Salix.IO\Salix.IO.csproj" />
   </ItemGroup>
 </Project>

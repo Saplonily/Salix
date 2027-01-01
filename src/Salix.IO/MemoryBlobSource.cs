@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Salix.Resource;
+namespace Salix.IO;
 
 /// <summary>
 /// A <see cref="IBlobSource{TKey}"/> backed by an in-memory dictionary of keys to bytes. Useful for embedded assets and

@@ -16,7 +16,7 @@ See `docs\samples.md` for entry points, controls, and asset modes.
 - `Salix.Sample.Skytrail`: entity-first platforming (1920×1080 world, 640×360 camera), 120 Hz fixed step, `Salix.Actions` controls, `Box2` sweeps against `SolidCollider` with `SafePosition`, `Raycast` ground shadow, `Overlap` triggers/`GoalArea`, and multi-pass offscreen Glow/Bloom compositing (`GlowMaterial`).
 - `Salix.Sample.Text`: `TextLayout` per-glyph animation, typewriter, `Clipped` fill, `TextPen` multi-color kerning, and layout guide overlay (`G`).
 - `Salix.Sample.Audio`: rain soundscape using `Salix.Audio` streaming rain FLAC, compressed drops, decoded shuffled steps, bus tree, indoor snapshot, and `DummyAudioBackend` under `SALIX_HEADLESS=1`.
-- `Salix.Sample.2048`: derives directly from `Game` (no EC), pure `Board` rules, immediate-mode UI via `ViewportLayout.Fit`, six baked font sizes, embedded assets (`-- --font-license`).
+- `Salix.Sample.2048`: derives directly from `Game` (no EC), pure `Board` rules, immediate-mode UI via `ViewportLayout.Fit`, six baked font sizes. `Salix.Sample.2048.Desktop` embeds assets (`-- --font-license`); `Salix.Sample.2048.Android` uses APK assets. Both hosts import the targets and mark the shared project reference `SalixAssets="true"`.
 - `Salix.Sample.CraftGame`: low-level `RenderingDevice` 3D skybox (`TextureCube`) and voxel mesh followed by `RenderPassOptions.Load` `Canvas2D` HUD, cursor capture with keyboard-look fallback, embedded assets (`-- --font-license`).
 
 Use `salix-ec` and `salix-collision2d` for framework contracts. Keep gameplay state, HUDs, response to collisions, keyboard/mouse policy, and sample content formats in the sample that owns them. Use EC or generic collision queries when they fit the sample, not as requirements for every executable.
@@ -31,7 +31,7 @@ Desktop samples reference `Salix.Desktop` and use `SalixDesktop.CreateBuilder()`
 
 ## Asset manifests and generated content
 
-For samples with build-time assets, `Assets/assets.salix.json` declares source resources and imports. The imported `Salix.AssetPipeline.targets` runs before compilation: `spriteSet` produces `.sprites` + packed PNG (or loose images under `packing none`), `bitmapFont` produces PNG + `.font`, `audioClip` produces `.audio` (8-byte `SLAU` header + raw source), `shaderProgram` produces one `.shader` package, `canvasShader` produces `.canvasshader`, and `raw` copies as-is. Output goes to `Content/` by default; `SalixEmbedAssets=true` embeds it in the assembly.
+For samples with build-time assets, `Assets/assets.salix.json` declares source resources and imports. The imported `Salix.AssetPipeline.targets` runs before compilation: `spriteSet` produces `.sprites` + packed PNG (or loose images under `packing none`), `bitmapFont` produces PNG + `.font`, `audioClip` produces `.audio` (8-byte `SLAU` header + raw source), `shaderProgram` produces one `.shader` package, `canvasShader` produces `.canvasshader`, and `raw` copies as-is. Output goes to `Content/` on desktop or `assets/Content/` in the APK by default; `SalixEmbedAssets=true` embeds it in the assembly.
 
 When changing source art, font ranges, shader source, or a resource declaration, rebuild the owning sample. Do not edit `artifacts/obj` or `artifacts/bin` output manually. Verify that copied content is present under `Content/` next to the executable, while an embedded-content sample can run without an external content directory.
 
@@ -58,7 +58,7 @@ dotnet test --project tests\Salix.Tests.Resources
 dotnet test --project tests\Salix.Tests.AssetPipeline
 dotnet test --project tests\Salix.Tests.Audio
 dotnet test --project tests\Salix.Tests.Graphics
-dotnet run --project samples\Salix.Sample.2048
+dotnet run --project samples\Salix.Sample.2048.Desktop
 ```
 
 For a bounded sample run, set `SALIX_SAMPLE_FRAMES` before `dotnet run`. Native graphics validation requires the target platform and driver; core and resource tests should remain runnable without a window or GPU.

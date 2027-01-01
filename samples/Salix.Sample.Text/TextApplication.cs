@@ -33,7 +33,7 @@ internal sealed class TextApplication : Game
 
     protected override void OnLoad()
     {
-        FileSystemBlobSource assets = new(Path.Combine(AppContext.BaseDirectory, "Content"));
+        var assets = SalixDesktop.CreateAssetSource();
         _content = new(config => config.UseBitmapFonts(RenderingDevice, assets));
         _showcase = new TextShowcase(_content.Load<BitmapFont>("ui"), _content.Load<BitmapFont>("headline"));
         _renderer = _content.Own(new Renderer2D(RenderingDevice));

@@ -1,6 +1,6 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
-using Salix.Resource;
+using Salix.IO;
 
 namespace Salix.Rendering;
 

@@ -19,9 +19,12 @@ internal sealed class AssetProject
         _shaderTargets = shaderTargets;
     }
 
-    internal IReadOnlyCollection<string> Build(string project, string? profile)
+    internal IReadOnlyCollection<string> Build(IEnumerable<string> projects, string? profile)
     {
-        Import(Path.GetFullPath(project));
+        foreach (string project in projects)
+        {
+            Import(Path.GetFullPath(project));
+        }
         string packing = profile is null ? "atlas" : _profiles.GetValueOrDefault(profile)
             ?? throw new InvalidDataException(SR.ProfileNotFound(profile));
 

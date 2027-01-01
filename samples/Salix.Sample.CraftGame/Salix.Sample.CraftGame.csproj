@@ -7,7 +7,7 @@
     <ProjectReference Include="../../src/Salix.Desktop/Salix.Desktop.csproj" />
     <ProjectReference Include="../../src/Salix.Actions/Salix.Actions.csproj" />
     <ProjectReference Include="../../src/Salix.Rendering/Salix.Rendering.csproj" />
-    <ProjectReference Include="../../src/Salix.Resource.Basics/Salix.Resource.Basics.csproj" />
+    <ProjectReference Include="../../src/Salix.Resource.Graphics/Salix.Resource.Graphics.csproj" />
   </ItemGroup>
   <Import Project="../../src/Salix.AssetPipeline/Salix.AssetPipeline.targets" />
 </Project>

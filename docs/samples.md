@@ -1,6 +1,6 @@
 # 示例导览
 
-仓库提供十个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad 另有独立 Android 入口。
+仓库提供十个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad 和 2048 另有独立 Android 入口。
 
 | 示例 | 主要演示 | 资源方式 |
 | --- | --- | --- |
@@ -12,7 +12,7 @@
 | [Salix.Sample.Skytrail](../samples/Salix.Sample.Skytrail/Trail.cs) | 平台跳跃、碰撞扫掠、语义输入、多 Pass Glow/Bloom 后处理 | 图集、字体、Canvas 着色器，复制到 `Content/` |
 | [Salix.Sample.Text](../samples/Salix.Sample.Text/TextApplication.cs) | 逐字动画、打字机、裁剪填充、分色画笔、排版辅助线 | 位图字体，复制到 `Content/` |
 | [Salix.Sample.Audio](../samples/Salix.Sample.Audio/RainMix.cs) | 流式雨声循环、随机水滴、洗牌脚步、总线与混音快照 | 音频片段和字体，复制到 `Content/` |
-| [Salix.Sample.2048](../samples/Salix.Sample.2048/PuzzleGame.cs) | 不依赖 EC 的状态机、规则与表现分离、逻辑坐标命中 | 图集和多字号字体，嵌入程序集 |
+| [Salix.Sample.2048](../samples/Salix.Sample.2048/PuzzleGame.cs) | 共享游戏库、状态机、规则与表现分离、逻辑坐标命中 | 桌面宿主嵌入图集和多字号字体，Android 宿主打包到 APK Assets |
 | [Salix.Sample.CraftGame](../samples/Salix.Sample.CraftGame/CraftGame.cs) | 低层图形 API 绘制 3D 天空与方块世界，叠加 `Canvas2D` HUD | 程序生成贴图，字体和着色器嵌入程序集 |
 
 桌面示例均通过 `SalixDesktop.CreateBuilder()` 启动，支持 `SALIX_GRAPHICS`、`SALIX_HEADLESS=1` 和 `SALIX_SAMPLE_FRAMES`。FlappyBird、Skytrail 和 2048 默认打包为图集，可通过 `-p:SalixAssetProfile=dev` 切换为散图输出。
@@ -120,7 +120,7 @@ dotnet run --project samples\Salix.Sample.Audio
 ## 2048
 
 ```powershell
-dotnet run --project samples\Salix.Sample.2048
+dotnet run --project samples\Salix.Sample.2048.Desktop
 ```
 
 方向键或 `WASD` 滑动，`R` 重开，标题和结算面板支持鼠标点击或 `Enter` / `Space` 确认，`Esc` 退出。传入 `-- --font-license` 可输出内嵌字体许可证。
@@ -129,7 +129,7 @@ dotnet run --project samples\Salix.Sample.2048
 - `PuzzleGame` 直接继承 `Game`，不依赖 `Salix.EC`。
 - `GameView` 采用即时模式绘制 UI，绘制与点击命中共用同一组矩形；坐标通过 `ViewportLayout.Fit` 的 `TryToLogical` / `ToLogical` 换算。
 - 字体通过 `variants` 烘焙六个字号，在默认 720×960 窗口下按 1:1 像素绘制。
-- 开启了 `SalixEmbedAssets`，运行时通过 `EmbeddedResourceBlobSource` 读取嵌入资源。
+- [桌面入口](../samples/Salix.Sample.2048.Desktop/Program.cs) 通过 `EmbeddedResourceBlobSource` 读取宿主程序集资源，[Android 入口](../samples/Salix.Sample.2048.Android/MainActivity.cs) 通过 `CreateAssetSource()` 读取 APK Assets。两个宿主都将源传给同一个 `PuzzleGame`，见 [Android 运行说明](guide/android.md#运行-2048)。
 
 ## CraftGame
 

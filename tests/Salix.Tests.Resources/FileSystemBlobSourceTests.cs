@@ -1,6 +1,6 @@
 namespace Salix.Tests.Resources;
 
-using Salix.Resource;
+using Salix.IO;
 
 /// <summary>
 /// Tests for <see cref="FileSystemBlobSource"/>. Each test uses its own temporary directory so it stays isolated, and the

@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text;
+using Salix.IO;
 using Salix.Rendering;
 using Salix.Resource;
 

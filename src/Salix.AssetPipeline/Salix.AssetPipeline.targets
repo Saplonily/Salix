@@ -1,6 +1,8 @@
 <Project>
   <PropertyGroup>
-    <SalixAssetProject Condition="'$(SalixAssetProject)' == ''">Assets/assets.salix.json</SalixAssetProject>
+    <_SalixDefaultAssetProject>Assets/assets.salix.json</_SalixDefaultAssetProject>
+    <!-- With no explicit inputs the CLI still requires the default manifest. -->
+    <SalixAssetProject Condition="'$(SalixAssetProject)' == '' and Exists('$(_SalixDefaultAssetProject)')">$(_SalixDefaultAssetProject)</SalixAssetProject>
     <SalixContentRoot Condition="'$(SalixContentRoot)' == ''">Content</SalixContentRoot>
     <!-- Only the pipeline knows all imported files, globs and shader dependencies. -->
     <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>
@@ -14,6 +16,7 @@
     <PropertyGroup>
       <_SalixAssets>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'SalixAssets'))</_SalixAssets>
       <_SalixOutputList>$(_SalixAssets)outputs.txt</_SalixOutputList>
+      <_SalixAndroid Condition="'$(TargetPlatformIdentifier)' == 'android' or $(RuntimeIdentifier.StartsWith('android-'))">true</_SalixAndroid>
     </PropertyGroup>
   </Target>
 
@@ -26,13 +29,19 @@
       <_SalixProfile Condition="'$(SalixAssetProfile)' != ''">--profile &quot;$(SalixAssetProfile)&quot;</_SalixProfile>
       <_SalixTargets>$(SalixShaderTargets)</_SalixTargets>
       <_SalixTargets Condition="'$(_SalixTargets)' == '' and $(RuntimeIdentifier.StartsWith('linux-'))">Glsl330</_SalixTargets>
-      <_SalixTargets Condition="'$(_SalixTargets)' == '' and ('$(TargetPlatformIdentifier)' == 'android' or '$(TargetPlatformIdentifier)' == 'browser' or $(RuntimeIdentifier.StartsWith('android-')) or '$(RuntimeIdentifier)' == 'browser-wasm')">GlslEs300</_SalixTargets>
+      <_SalixTargets Condition="'$(_SalixTargets)' == '' and ('$(_SalixAndroid)' == 'true' or '$(TargetPlatformIdentifier)' == 'browser' or '$(RuntimeIdentifier)' == 'browser-wasm')">GlslEs300</_SalixTargets>
       <_SalixShaderTargets Condition="'$(_SalixTargets)' != ''">--shader-targets &quot;$(_SalixTargets)&quot;</_SalixShaderTargets>
     </PropertyGroup>
-    <Exec Command="&quot;$(_SalixDotNet)&quot; &quot;@(_SalixAssetTool)&quot; build &quot;$(SalixAssetProject)&quot; --output &quot;$(_SalixAssets)Content&quot; --output-list &quot;$(_SalixOutputList)&quot; $(_SalixProfile) $(_SalixShaderTargets)" />
+    <ItemGroup>
+      <_SalixManifest Include="$(SalixAssetProject)" />
+      <_SalixManifest Condition="'%(ProjectReference.SalixAssets)' == 'true'"
+                      Include="$([MSBuild]::NormalizePath('%(ProjectReference.RootDir)%(ProjectReference.Directory)',
+                               $([MSBuild]::ValueOrDefault('%(ProjectReference.SalixAssetProject)', '$(_SalixDefaultAssetProject)'))))" />
+    </ItemGroup>
+    <Exec Command="&quot;$(_SalixDotNet)&quot; &quot;@(_SalixAssetTool)&quot; build @(_SalixManifest->'&quot;%(Identity)&quot;', ' ') --output &quot;$(_SalixAssets)Content&quot; --output-list &quot;$(_SalixOutputList)&quot; $(_SalixProfile) $(_SalixShaderTargets)" />
   </Target>
 
-  <Target Name="_SalixRegisterAssetOutputs" BeforeTargets="AssignTargetPaths" DependsOnTargets="_SalixAssetPaths;_SalixBuildAssets"
+  <Target Name="_SalixRegisterAssetOutputs" BeforeTargets="AssignTargetPaths;_ComputeAndroidAssetsPaths" DependsOnTargets="_SalixAssetPaths;_SalixBuildAssets"
           Condition="'$(DesignTimeBuild)' != 'true'">
     <Error Condition="'$(NoBuild)' == 'true' and !Exists('$(_SalixOutputList)')" Text="Build the Salix asset project before publishing with --no-build." />
     <ReadLinesFromFile File="$(_SalixOutputList)">
@@ -42,8 +51,10 @@
       <_SalixGeneratedAsset Include="$(_SalixAssets)Content\%(_SalixOutput.Identity)" Condition="'@(_SalixOutput)' != ''">
         <ContentPath>$(SalixContentRoot)/$([System.String]::Copy('%(_SalixOutput.Identity)').Replace('\', '/'))</ContentPath>
       </_SalixGeneratedAsset>
-      <Content Include="@(_SalixGeneratedAsset)" Condition="'$(SalixEmbedAssets)' != 'true'"
+      <Content Include="@(_SalixGeneratedAsset)" Condition="'$(SalixEmbedAssets)' != 'true' and '$(_SalixAndroid)' != 'true'"
                TargetPath="%(_SalixGeneratedAsset.ContentPath)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+      <AndroidAsset Include="@(_SalixGeneratedAsset)" Condition="'$(SalixEmbedAssets)' != 'true' and '$(_SalixAndroid)' == 'true'"
+                    LogicalName="%(_SalixGeneratedAsset.ContentPath)" />
       <EmbeddedResource Include="@(_SalixGeneratedAsset)" Condition="'$(SalixEmbedAssets)' == 'true'"
                         LogicalName="%(_SalixGeneratedAsset.ContentPath)" WithCulture="false" />
       <FileWrites Include="@(_SalixGeneratedAsset);$(_SalixOutputList);$(_SalixAssets)Content.salix-cache.json" />

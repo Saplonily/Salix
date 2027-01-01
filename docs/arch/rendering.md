@@ -1,6 +1,6 @@
 # 2D 绘制 `Salix.Rendering`
 
-`Salix.Rendering` 单向引用 `Salix` 与 `Salix.Resource.Basics`。外部用法见 [2D 绘制与字体](../modules/rendering-2d.md)。
+`Salix.Rendering` 单向引用 `Salix` 与 `Salix.Resource.Graphics`。外部用法见 [2D 绘制与字体](../modules/rendering-2d.md)。
 
 ## 核心组件与生命周期
 

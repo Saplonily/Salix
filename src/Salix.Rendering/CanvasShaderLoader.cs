@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Salix.IO;
 using Salix.Resource;
 
 namespace Salix.Rendering;

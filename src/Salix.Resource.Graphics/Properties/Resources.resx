@@ -18,12 +18,6 @@
   <data name="ShaderFormatMissing" xml:space="preserve">
     <value>The shader program package does not include the required {0} variant. Include it in SalixShaderTargets.</value>
   </data>
-  <data name="BlobNotFound" xml:space="preserve">
-    <value>The blob source does not contain a resource for key '{0}'.</value>
-  </data>
-  <data name="BlobEscapesRoot" xml:space="preserve">
-    <value>The resolved path '{0}' escapes the configured root directory.</value>
-  </data>
   <data name="EmptyImageData" xml:space="preserve">
     <value>The image data is empty, so there is nothing to decode.</value>
   </data>
