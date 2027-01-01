@@ -27,25 +27,22 @@ public sealed class EmbeddedResourceBlobSource : IBlobSource<string>
     }
 
     /// <inheritdoc />
-    public bool Exists(string key)
-    {
-        bool found = TryOpenRead(key, out Stream? stream);
-        stream?.Dispose();
-        return found;
-    }
+    public ValueTask<Stream?> TryOpenReadAsync(string key, CancellationToken cancellationToken = default)
+        => BlobSource.TryOpenReadAsValueTask(this, key, cancellationToken);
 
     /// <inheritdoc />
-    public Stream OpenRead(string key)
-        => _assembly.GetManifestResourceStream(GetName(key)) ?? throw new BlobNotFoundException(key);
+    public bool Exists(string key) => BlobSource.ExistsViaOpen(this, key);
 
     /// <inheritdoc />
-    public byte[] ReadAllBytes(string key)
-    {
-        using Stream stream = OpenRead(key);
-        using MemoryStream bytes = new();
-        stream.CopyTo(bytes);
-        return bytes.ToArray();
-    }
+    public ValueTask<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+        => BlobSource.ExistsViaOpenAsync(this, key, cancellationToken);
+
+    /// <inheritdoc />
+    public byte[] ReadAllBytes(string key) => BlobSource.ReadAllBytesViaStream(this, key);
+
+    /// <inheritdoc />
+    public ValueTask<byte[]> ReadAllBytesAsync(string key, CancellationToken cancellationToken = default)
+        => BlobSource.ReadAllBytesViaStreamAsync(this, key, cancellationToken);
 
     private string GetName(string key)
     {

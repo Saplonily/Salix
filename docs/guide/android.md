@@ -102,6 +102,17 @@ private void ShowMenu(bool visible)
 
 嵌入现有 Activity 时，外层应用负责返回优先级。在 UI 线程读取 `AndroidGameHost.CanHandleBack`，订阅 `CanHandleBackChanged` 以按需注册或注销系统回调。仅在返回提交时调用 `TryHandleBack()`；返回值表示是否已投递给游戏，不等待游戏处理。不要在 `CanHandleBack` 为假时保留拦截回调。
 
+## 应用私有存储
+
+在 `SalixActivity` 中调用 `CreateUserStorage()` 和 `CreateCacheStorage()`，将返回的 `IStorage` 传给共享游戏。两者分别使用应用的 `FilesDir` 和 `CacheDir`，不需要外部存储权限。存档和设置放在用户存储中；系统可清除缓存，缓存中只应放可重建的数据。
+
+```csharp
+protected override Game CreateGame()
+    => new MyGame(CreateAssetSource(), CreateUserStorage(), CreateCacheStorage());
+```
+
+应在进度变化时及时保存，不要等到 Activity 销毁。写入和枚举示例见[可写存储](../modules/resources.md#可写存储)。
+
 ## 帧、资源与输入
 
 - Activity 已恢复且 Surface 尺寸为正时才调度帧。首帧和恢复首帧的 `DeltaSeconds` 为 `0`，不补算后台时间。调度跟随系统显示节拍；即使关闭垂直同步，软件限帧也只能跳过部分显示节拍。

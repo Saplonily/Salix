@@ -77,6 +77,31 @@ public sealed class MemoryBlobSourceTests
         Assert.IsFalse(first.Data.CanRead);
     }
 
+    [TestMethod]
+    public async Task AsyncOverlay_PropagatesReadFailureAndDisposesOnlyTheStream()
+    {
+        using BrokenSource first = new();
+        MemoryBlobSource<string> fallback = new();
+        fallback.Add("a", new byte[] { 1 });
+        var overlay = BlobSource.Overlay(first, fallback);
+
+        await Assert.ThrowsExactlyAsync<InvalidDataException>(async () => await overlay.ReadAllBytesAsync("a"));
+
+        Assert.IsFalse(first.IsDisposed);
+        Assert.IsFalse(first.Data.CanRead);
+    }
+
+    [TestMethod]
+    public async Task Overlay_ExistenceQueriesDoNotConsumeAReadableStream()
+    {
+        using BrokenSource first = new();
+        var overlay = BlobSource.Overlay(first, new MemoryBlobSource<string>());
+
+        Assert.IsTrue(overlay.Exists("a"));
+        Assert.IsTrue(await overlay.ExistsAsync("a"));
+        Assert.IsTrue(first.Data.CanRead);
+    }
+
     private sealed class BrokenSource : IBlobSource<string>, IDisposable
     {
         public bool IsDisposed { get; private set; }
@@ -87,6 +112,17 @@ public sealed class MemoryBlobSourceTests
             stream = new System.IO.Compression.GZipStream(Data, System.IO.Compression.CompressionMode.Decompress);
             return true;
         }
+
+        public ValueTask<Stream?> TryOpenReadAsync(string key, CancellationToken cancellationToken = default)
+            => BlobSource.TryOpenReadAsValueTask(this, key, cancellationToken);
+
+        public bool Exists(string key) => true;
+        public ValueTask<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+            => ValueTask.FromResult(Exists(key));
+
+        public byte[] ReadAllBytes(string key) => BlobSource.ReadAllBytesViaStream(this, key);
+        public ValueTask<byte[]> ReadAllBytesAsync(string key, CancellationToken cancellationToken = default)
+            => BlobSource.ReadAllBytesViaStreamAsync(this, key, cancellationToken);
 
         public void Dispose()
         {

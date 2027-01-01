@@ -4,14 +4,26 @@
 
 ## 资源层
 
-`Salix.IO` 仅依赖 .NET，提供 `IBlobSource<TKey>`、组合操作及文件、内存和程序集嵌入源。`Salix.Desktop` 和 `Salix.Android` 提供平台默认源，游戏直接接收所需的源；核心运行时和平台后端均不依赖 `Salix.IO`。
+`Salix.IO` 仅依赖 .NET，提供 `IAsyncBlobSource<TKey>`、`IBlobSource<TKey>`、组合操作及文件、内存和程序集嵌入源。`Salix.Desktop` 和 `Salix.Android` 提供平台默认源，游戏直接接收所需的源；核心运行时和平台后端均不依赖 `Salix.IO`。
+
+`IAsyncBlobSource<TKey>` 要求实现 `TryOpenReadAsync`、`ExistsAsync` 和 `ReadAllBytesAsync`。`IBlobSource<TKey>` 继承该接口，并要求实现对应的三个同步操作。两者均无默认实现。`BlobSource.OpenRead` 和 `OpenReadAsync` 是扩展方法，直接尝试打开，仅在源确认缺失时用调用方传入的键构造 `BlobNotFoundException`。
+
+`MemoryBlobSource<TKey>` 直接查询字典和复制字节。`FileSystemBlobSource` 同步打开支持异步读取的文件流，整块异步读取直接使用 `File.ReadAllBytesAsync`。程序集嵌入源和 APK 源在调用线程上打开流，显式使用 `BlobSource` 的流式辅助方法完成存在性查询和整块读取。
 
 `Salix.Resource` 只引用 `Salix.IO`，负责加载器注册、缓存和资源释放。`Salix.Resource.Graphics` 与它共用 `Salix.Resource` 命名空间，引用资源层、核心运行时和 `StbImageSharp`，提供使用 `DataFormat` 的 `RawImageData`、PNG 解码与纹理、图集、着色器加载器。
 
 - `ContentManager<TKey>` 为同步单线程实现，维护独立缓存与固定加载器集。仅构造成功的条目进入缓存；卸载/释放前先摘除整批条目，尝试全部释放回调后通过 `AggregateException` 汇总异常。`ResourceCache<TKey, TResource>` 为单类型版本，复用相同语义。
-- `BlobSource.Overlay` 与 `MapKeys` 仅借用输入源；`TryOpenRead` 仅在确认缺失时返回 `false`。
+- `BlobSource.Overlay` 与 `MapKeys` 仅借用输入源，异步请求转发到底层源的异步接口。叠加源按序尝试打开，仅在 `TryOpenRead` 返回 `false` 或 `TryOpenReadAsync` 返回 `null` 时尝试下一个源。
 - `FileSystemBlobSource` 对规范化路径执行带分隔符的根前缀比较，防止兄弟目录前缀碰撞与 `..` 路径穿越。
 - `Texture2DLoader` 与 `TextureAtlasLoader` 在独立像素副本上调用 `TexturePixels.PremultiplyAlpha`（`Srgb` 在线性空间相乘后重编码，`Unorm` 直接相乘），不修改解码器缓冲。
+
+## 可写存储
+
+`IAsyncStorage` 继承 `IAsyncBlobSource<string>`，`IStorage` 同时继承 `IAsyncStorage` 和 `IBlobSource<string>`。子视图对传入路径增加目录前缀，对查询和流式枚举返回的路径去掉前缀。路径按段验证，目录由可见文件隐式形成，Blob 查询不把目录当成文件。
+
+`MemoryStorage` 在发布时替换私有字节数组，已打开的流继续读取原数组。`FileSystemStorage` 在目标目录内创建独占临时文件，关闭写入流后再替换目标。Windows 对已有目标使用 `File.Replace`，读取流允许删除共享；其他情况下使用同目录 `File.Move`。临时名称保留，不参与查询和枚举。文件后端拒绝经过根目录下的符号链接或重解析点，要求目录树由应用控制，不作为对抗外部并发修改的安全沙箱。
+
+`SalixDesktop` 和 `SalixActivity` 分别为用户数据与可清除缓存创建 `FileSystemStorage`。宿主决定根目录，核心运行时不持有或调度存储。位置和写入契约见[可写存储](../modules/resources.md#可写存储)。
 
 ## `Salix.AssetPipeline` 与 MSBuild 集成
 

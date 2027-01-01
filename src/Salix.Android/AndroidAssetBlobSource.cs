@@ -33,4 +33,22 @@ public sealed class AndroidAssetBlobSource : IBlobSource<string>
             return false;
         }
     }
+
+    /// <inheritdoc />
+    public ValueTask<Stream?> TryOpenReadAsync(string key, CancellationToken cancellationToken = default)
+        => BlobSource.TryOpenReadAsValueTask(this, key, cancellationToken);
+
+    /// <inheritdoc />
+    public bool Exists(string key) => BlobSource.ExistsViaOpen(this, key);
+
+    /// <inheritdoc />
+    public ValueTask<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+        => BlobSource.ExistsViaOpenAsync(this, key, cancellationToken);
+
+    /// <inheritdoc />
+    public byte[] ReadAllBytes(string key) => BlobSource.ReadAllBytesViaStream(this, key);
+
+    /// <inheritdoc />
+    public ValueTask<byte[]> ReadAllBytesAsync(string key, CancellationToken cancellationToken = default)
+        => BlobSource.ReadAllBytesViaStreamAsync(this, key, cancellationToken);
 }

@@ -26,6 +26,14 @@ public abstract class SalixActivity : Activity
     protected IBlobSource<string> CreateAssetSource(string contentRoot = "Content")
         => new AndroidAssetBlobSource(Assets!, contentRoot);
 
+    /// <summary>Creates persistent storage in the application's private files directory.</summary>
+    protected IStorage CreateUserStorage()
+        => new FileSystemStorage(FilesDir?.AbsolutePath ?? throw new IOException(SR.StorageUnavailable));
+
+    /// <summary>Creates private cache storage whose contents Android may evict.</summary>
+    protected IStorage CreateCacheStorage()
+        => new FileSystemStorage(CacheDir?.AbsolutePath ?? throw new IOException(SR.StorageUnavailable));
+
     /// <summary>Creates a fresh game on the game thread, including after EGL context loss.</summary>
     protected abstract Game CreateGame();
 

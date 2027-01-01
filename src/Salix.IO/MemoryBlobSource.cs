@@ -43,13 +43,28 @@ public sealed class MemoryBlobSource<TKey> : IBlobSource<TKey>
     }
 
     /// <inheritdoc />
+    public ValueTask<Stream?> TryOpenReadAsync(TKey key, CancellationToken cancellationToken = default)
+        => BlobSource.TryOpenReadAsValueTask(this, key, cancellationToken);
+
+    /// <inheritdoc />
     public bool Exists(TKey key) => _blobs.ContainsKey(key);
 
     /// <inheritdoc />
-    public Stream OpenRead(TKey key) => new MemoryStream(ReadAllBytes(key), writable: false);
+    public ValueTask<bool> ExistsAsync(TKey key, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(Exists(key));
+    }
 
     /// <inheritdoc />
     public byte[] ReadAllBytes(TKey key) => Get(key).ToArray();
+
+    /// <inheritdoc />
+    public ValueTask<byte[]> ReadAllBytesAsync(TKey key, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(ReadAllBytes(key));
+    }
 
     private ReadOnlyMemory<byte> Get(TKey key)
     {

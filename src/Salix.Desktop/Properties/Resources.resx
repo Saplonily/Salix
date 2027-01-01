@@ -18,4 +18,10 @@
   <data name="UnsupportedGraphicsBackend" xml:space="preserve">
     <value>SALIX_GRAPHICS='{0}' is not supported on this platform. Supported graphics backends: {1}.</value>
   </data>
+  <data name="InvalidApplicationId" xml:space="preserve">
+    <value>The application identifier must be a single valid storage name.</value>
+  </data>
+  <data name="StorageUnavailable" xml:space="preserve">
+    <value>The current user's storage directory is unavailable.</value>
+  </data>
 </root>

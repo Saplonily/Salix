@@ -5,7 +5,7 @@
 | 项目 | 范围 | 环境 |
 | --- | --- | --- |
 | `tests/Salix.Tests` | 宿主循环与生命周期、输入双窗口、`Salix.Actions`、`Salix.Gameplay` 计时与缓动、EC、二维碰撞、`RenderingDevice` 转发、句柄释放、桌面后端选择，以及 `Salix.Rendering` 在 fake 设备上的 CPU 行为 | 无 GPU |
-| `tests/Salix.Tests.Resources` | blob 源、穿越防护、Overlay / MapKeys、`ContentManager` / `ResourceCache`、PNG 解码、预乘 Alpha、图集 sidecar 解析、着色器加载 | 无 GPU |
+| `tests/Salix.Tests.Resources` | Blob 源、内存与文件存储、原子写入、穿越防护、Overlay / MapKeys、`ContentManager` / `ResourceCache`、PNG 解码、预乘 Alpha、图集 sidecar 解析、着色器加载 | 无 GPU |
 | `tests/Salix.Tests.AssetPipeline` | 资源项目导入、展开、图集排版、增量指纹、产物列表与失败路径 | 临时目录，无 GPU |
 | `tests/Salix.Tests.Audio` | `DummyAudioBackend` 逻辑测试与 `MiniAudioBackend.CreateOffline` 原生离线混音 | 无需声卡（原生用例需 Windows 或 Linux x64/arm64） |
 | `tests/Salix.Tests.Graphics` | 真实后端隐藏窗口渲染：参考图比对、窗口缩放重建、属性断言、MRT/MSAA/模板/立方体贴图/Canvas 材质/位图字体 | Windows 或 Linux（X11/GLX），需可用驱动、`dxc` 和 `glslangValidator` |

@@ -37,6 +37,23 @@ public sealed class FileSystemBlobSourceTests
     }
 
     [TestMethod]
+    public async Task AsyncReads_RespectTheRootAndReportMissingKeys()
+    {
+        FileSystemBlobSource source = new(_root);
+        File.WriteAllBytes(Path.Combine(_root, "asset.bin"), [5, 6]);
+        CollectionAssert.AreEqual(new byte[] { 5, 6 }, await source.ReadAllBytesAsync("asset.bin"));
+        await using Stream stream = await source.OpenReadAsync("asset.bin");
+        Assert.AreEqual(5, stream.ReadByte());
+
+        string missing = Path.Combine("sub", "missing.bin");
+        Assert.IsNull(await source.TryOpenReadAsync(missing));
+        BlobNotFoundException failure = await Assert.ThrowsExactlyAsync<BlobNotFoundException>(
+            async () => await source.ReadAllBytesAsync(missing));
+        Assert.AreEqual(missing, failure.Key);
+        await Assert.ThrowsExactlyAsync<IOException>(async () => await source.OpenReadAsync(Path.Combine("..", "escape.bin")));
+    }
+
+    [TestMethod]
     public void ReadAllBytes_ReadsANestedRelativePath()
     {
         Directory.CreateDirectory(Path.Combine(_root, "sub"));

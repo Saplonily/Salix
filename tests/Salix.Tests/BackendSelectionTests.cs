@@ -86,6 +86,37 @@ public sealed class DesktopSelectionTests
     }
 
     [TestMethod]
+    public void DesktopStorage_RejectsPathsAsApplicationIdentifiers()
+    {
+        Assert.Throws<ArgumentException>(() => SalixDesktop.CreateUserStorage("../other"));
+        Assert.Throws<ArgumentException>(() => SalixDesktop.CreateCacheStorage(Path.GetTempPath()));
+    }
+
+    [TestMethod]
+    [OSCondition(OperatingSystems.Linux)]
+    public void DesktopStorage_UsesSeparateXdgRoots()
+    {
+        string? data = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+        string? cache = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
+        DirectoryInfo root = Directory.CreateTempSubdirectory();
+        try
+        {
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", Path.Combine(root.FullName, "data"));
+            Environment.SetEnvironmentVariable("XDG_CACHE_HOME", Path.Combine(root.FullName, "cache"));
+            SalixDesktop.CreateUserStorage("game").WriteAllBytes("item", [1]);
+            SalixDesktop.CreateCacheStorage("game").WriteAllBytes("item", [2]);
+            CollectionAssert.AreEqual(new byte[] { 1 }, File.ReadAllBytes(Path.Combine(root.FullName, "data", "game", "item")));
+            CollectionAssert.AreEqual(new byte[] { 2 }, File.ReadAllBytes(Path.Combine(root.FullName, "cache", "game", "item")));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("XDG_DATA_HOME", data);
+            Environment.SetEnvironmentVariable("XDG_CACHE_HOME", cache);
+            root.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void Headless_OverridesGraphicsSelectionAndAllowsExplicitOverrides()
     {
         Environment.SetEnvironmentVariable("SALIX_HEADLESS", "1");

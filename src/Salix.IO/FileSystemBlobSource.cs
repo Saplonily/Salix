@@ -8,6 +8,8 @@ namespace Salix.IO;
 /// </summary>
 public sealed class FileSystemBlobSource : IBlobSource<string>
 {
+    private static readonly FileStreamOptions AsyncReadOptions = new() { Options = FileOptions.Asynchronous };
+
     private readonly string _root;
     private readonly string _rootWithSeparator;
 
@@ -26,40 +28,36 @@ public sealed class FileSystemBlobSource : IBlobSource<string>
     /// <inheritdoc />
     public bool TryOpenRead(string key, [NotNullWhen(true)] out Stream? stream)
     {
-        string path = Resolve(key);
-        try
-        {
-            stream = File.OpenRead(path);
-            return true;
-        }
-        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
-        {
-            stream = null;
-            return false;
-        }
+        stream = TryOpenFile(key, useAsync: false);
+        return stream is not null;
     }
 
     /// <inheritdoc />
-    public bool Exists(string key)
+    public ValueTask<Stream?> TryOpenReadAsync(string key, CancellationToken cancellationToken = default)
     {
-        bool found = TryOpenRead(key, out Stream? stream);
-        stream?.Dispose();
-        return found;
+        cancellationToken.ThrowIfCancellationRequested();
+        return ValueTask.FromResult(TryOpenFile(key, useAsync: true));
     }
 
-    /// <inheritdoc />
-    public Stream OpenRead(string key)
+    private Stream? TryOpenFile(string key, bool useAsync)
     {
         string path = Resolve(key);
         try
         {
-            return File.OpenRead(path);
+            return useAsync ? File.Open(path, AsyncReadOptions) : File.OpenRead(path);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {
-            throw new BlobNotFoundException(key);
+            return null;
         }
     }
+
+    /// <inheritdoc />
+    public bool Exists(string key) => BlobSource.ExistsViaOpen(this, key);
+
+    /// <inheritdoc />
+    public ValueTask<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+        => BlobSource.ExistsViaOpenAsync(this, key, cancellationToken);
 
     /// <inheritdoc />
     public byte[] ReadAllBytes(string key)
@@ -68,6 +66,21 @@ public sealed class FileSystemBlobSource : IBlobSource<string>
         try
         {
             return File.ReadAllBytes(path);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            throw new BlobNotFoundException(key);
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<byte[]> ReadAllBytesAsync(string key, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        string path = Resolve(key);
+        try
+        {
+            return await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
         {

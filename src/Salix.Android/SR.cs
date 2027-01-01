@@ -8,6 +8,7 @@ internal static class SR
 
     internal static string GameThreadStopped => Get(nameof(GameThreadStopped));
     internal static string UiThreadRequired => Get(nameof(UiThreadRequired));
+    internal static string StorageUnavailable => Get(nameof(StorageUnavailable));
 
     private static string Get(string key) => Resources.GetString(key) ?? throw new MissingManifestResourceException(key);
 }

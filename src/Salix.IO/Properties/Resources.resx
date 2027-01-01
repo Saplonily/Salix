@@ -6,4 +6,7 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="BlobNotFound" xml:space="preserve"><value>The blob source does not contain a resource for key '{0}'.</value></data>
   <data name="BlobEscapesRoot" xml:space="preserve"><value>The resolved path '{0}' escapes the configured root directory.</value></data>
+  <data name="InvalidStoragePath" xml:space="preserve"><value>'{0}' is not a valid relative storage path.</value></data>
+  <data name="StoragePathConflict" xml:space="preserve"><value>The path '{0}' conflicts with an existing file or directory.</value></data>
+  <data name="StorageLink" xml:space="preserve"><value>The storage path '{0}' crosses a symbolic link or reparse point.</value></data>
 </root>

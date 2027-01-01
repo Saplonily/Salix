@@ -42,7 +42,30 @@ BitmapFont font = _content.Load(title);
 | `AndroidAssetBlobSource` | `string` | `Salix.Android` 提供，读取 APK 的 `assets/Content/`，在 `SalixActivity` 中可调用 `CreateAssetSource()` |
 | `MemoryBlobSource<TKey>` | 任意非空类型 | 内存字典，适用于测试或动态内容 |
 
-`IBlobSource<TKey>.TryOpenRead` 仅在资源不存在时返回 `false`，其他错误向上传播；`OpenRead` 和 `ReadAllBytes` 在资源不存在时抛出 `BlobNotFoundException`。调用者负责释放打开的流，不应假设流支持随机访问。可以将多个源组合为同一个读取入口：
+`IAsyncBlobSource<TKey>` 支持异步读取，`IBlobSource<TKey>` 在此基础上提供同步读取。只需要异步访问时可以接收 `IAsyncBlobSource<TKey>`，既能使用上表中的源，也能使用只能异步打开资源的源。`ContentManager<TKey>` 和现有资源加载器使用同步接口。
+
+| 操作 | 同步 | 异步 | 资源缺失时 |
+| --- | --- | --- | --- |
+| 尝试打开 | `TryOpenRead` | `TryOpenReadAsync` | 同步返回 `false` 且输出流为 `null`，异步返回 `null` |
+| 打开（扩展方法） | `OpenRead` | `OpenReadAsync` | 抛出 `BlobNotFoundException` |
+| 读取全部字节 | `ReadAllBytes` | `ReadAllBytesAsync` | 抛出 `BlobNotFoundException` |
+| 查询是否存在 | `Exists` | `ExistsAsync` | 返回 `false` |
+
+`TryOpenRead` 和 `TryOpenReadAsync` 只把资源不存在视为缺失。空资源也会成功打开；无效键、权限错误、取消和其他异常直接向上传播。引入 `Salix.IO` 命名空间后，可用 `OpenRead` 和 `OpenReadAsync` 打开必需的资源。
+
+`Exists` 和 `ExistsAsync` 只反映查询时的状态，不保证稍后仍能打开资源。读取可选资源时应直接尝试打开，不要先查询再打开。调用者负责释放打开的流，不应假设流支持随机访问：
+
+```csharp
+await using Stream? stream = await source.TryOpenReadAsync(key, cancellationToken);
+if (stream is not null)
+{
+    await stream.CopyToAsync(destination, cancellationToken);
+}
+```
+
+异步方法返回 `ValueTask<T>`，接受可选的 `CancellationToken`。打开后继续读取流时要单独传入取消令牌。操作可能同步完成，不保证切换到后台线程；例如，本地文件的打开仍可能阻塞调用线程。
+
+可以将多个源组合为同一个读取入口：
 
 ```csharp
 var patches = new FileSystemBlobSource("Patches");
@@ -51,8 +74,77 @@ var source = BlobSource.Overlay(patches, bundled);
 var icons = source.MapKeys((int id) => $"icons/{id}.png");
 ```
 
-- `Overlay` 按顺序查找每份 blob，仅在源确认缺失（`TryOpenRead` 返回 `false`）时回退至下一源；读取或解析错误直接向上传播。
-- `MapKeys` 将逻辑键完整映射为源键。
+- `Overlay` 按顺序查找每份 blob，仅在源确认缺失时回退至下一源。打开失败、读取失败或操作取消都不会触发回退。
+- `MapKeys` 将逻辑键完整映射为源键，映射失败不视为缺失。
+- 两种操作都按输入的静态类型保留读取能力：全部输入为 `IBlobSource<TKey>` 时结果支持同步和异步读取；有输入为 `IAsyncBlobSource<TKey>` 时结果只提供异步接口。
+
+### 实现自定义 Blob 源
+
+`IAsyncBlobSource<TKey>` 要求分别实现尝试打开、查询是否存在和读取全部字节。`IBlobSource<TKey>` 还要求实现这三项操作的同步版本。若底层支持直接查询或整块读取，可以直接使用这些能力，无需先打开流。
+
+需要通过流实现时，可显式调用 `BlobSource.ExistsViaOpen`、`BlobSource.ReadAllBytesViaStream` 或对应的 `Async` 方法。它们负责释放自己打开的流。若打开操作本身是同步的，`BlobSource.TryOpenReadAsValueTask` 会先检查取消令牌，再在当前线程调用 `TryOpenRead`。
+
+## 可写存储
+
+`IAsyncStorage` 在 `IAsyncBlobSource<string>` 上增加写入、删除、枚举和条目查询。`IStorage` 同时支持这些操作的同步版本和 `IBlobSource<string>`。宿主创建存储并传给游戏；分发资源、用户数据和可清除的缓存应分别管理。
+
+```csharp
+using Salix;
+using Salix.IO;
+
+IStorage user = SalixDesktop.CreateUserStorage("MyGame");
+IStorage cache = SalixDesktop.CreateCacheStorage("MyGame");
+IStorage saves = user.Substorage("saves");
+var assets = BlobSource.Overlay(user.Substorage("mods"), SalixDesktop.CreateAssetSource());
+```
+
+| 宿主 | 用户数据 | 可清除缓存 |
+| --- | --- | --- |
+| Windows | `%LOCALAPPDATA%\MyGame\Data` | `%LOCALAPPDATA%\MyGame\Cache` |
+| Linux | `$XDG_DATA_HOME/MyGame`，默认 `~/.local/share/MyGame` | `$XDG_CACHE_HOME/MyGame`，默认 `~/.cache/MyGame` |
+| [Android](../guide/android.md#应用私有存储) | `SalixActivity.CreateUserStorage()`，使用 `FilesDir` | `SalixActivity.CreateCacheStorage()`，使用 `CacheDir` |
+
+桌面应用标识应是稳定的单个名称。Linux 仅使用绝对的 XDG 目录。需要自行指定目录时使用 `new FileSystemStorage(directory)`，选择由应用控制、支持原子替换的本地目录。`new MemoryStorage()` 适合测试或临时数据，不跨实例持久化。
+
+### 写入与提交
+
+已有字节数据时使用 `WriteAllBytes` 或 `WriteAllBytesAsync`，异步调用完成前不要修改传入的内存。流式序列化使用 `Write` 或 `WriteAsync`：
+
+```csharp
+saves.Write("slot1.dat", stream =>
+{
+    using var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true);
+    writer.Write(level);
+    writer.Write(score);
+});
+
+await saves.WriteAsync("replay.dat", async (stream, token) =>
+{
+    await replay.CopyToAsync(stream, token);
+}, cancellationToken);
+```
+
+写入委托只在执行期间借用流，返回前应刷新或释放自己创建的缓冲写入器。**不要向 `Write` 传入异步 lambda**：它会变成 `async void`，无法等待写入完成。`WriteAsync` 等待委托完成，不保证在后台线程执行。涉及游戏状态时先取得要保存的数据，再开始异步写入。必须完成的存档应在请求退出前等待提交，见[异步操作与游戏线程](../guide/lifecycle-and-loop.md#异步操作与游戏线程)。
+
+一次写入只替换一个文件。提交前读者看到旧版本或缺失，委托抛错或提交前观察到取消时不会发布部分内容。已经提交的写入不会因后续取消而撤销。这不提供多文件事务、并发更新冲突检测或断电后的持久性保证。
+
+### 路径与枚举
+
+路径相对于当前存储根，使用 `/` 分隔。`Substorage` 创建共享数据的子视图，子视图中的路径和返回的 `StorageEntry.Path` 都相对于该视图。每段名称可用 `Storage.IsValidName` 检查；不接受空段、`.`、`..`、反斜杠、盘符、保留设备名或 `.salix-tmp-` 前缀。文件后端遵循所在文件系统的大小写规则，内存后端区分大小写。不要仅用大小写区分两个存档。
+
+```csharp
+await foreach (StorageEntry entry in saves.EnumerateAsync("worlds", cancellationToken))
+{
+    if (!entry.IsDirectory)
+    {
+        byte[] data = await saves.ReadAllBytesAsync(entry.Path, cancellationToken);
+    }
+}
+```
+
+- 写入自动形成目录，删除最后一个文件后对应的空目录不再可见。`Delete` 和 `DeleteAsync` 只删除单个文件，没有对应文件时返回 `false`。
+- `Enumerate` 和 `EnumerateAsync` 流式返回直接子项，省略目录或传 `""` 表示根目录。不存在的目录返回空序列；不保证顺序或一致性快照。内置后端的目录枚举和元数据查询均在调用线程上执行。
+- `Exists` 等 Blob 操作只针对文件。`TryGetEntry` 和 `TryGetEntryAsync` 可查询文件或目录，缺失时分别返回 `false` 和 `null`。`Size` 是字节数，`LastModified` 是修改时间，两者均可能不可用。
 
 ## 加载器
 
