@@ -222,17 +222,21 @@ public sealed class Canvas2DTests
             canvas.Circle(new(8, 8), 4, Vector4.One);
             canvas.Ring(new(16, 16), 8, 2, Vector4.One, 0.5f);
             canvas.Ring(new(16, 16), new Vector2(8, 4), 2, Vector4.One);
+            canvas.Circle(new(4, 4), 3, 12, Vector4.One);
+            canvas.Ring(new(16, 16), 8, 2, 20, Vector4.One, 0.5f);
             canvas.Circle(Vector2.Zero, 0, Vector4.One);
             canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, 0);
 
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Circle(Vector2.Zero, -1, Vector4.One));
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, -1, Vector4.One));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Circle(Vector2.Zero, 8, 2, Vector4.One));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, new Vector2(8), 2, 2, Vector4.One));
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, float.NaN));
             Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => canvas.Ring(Vector2.Zero, 8, 2, Vector4.One, 1.1f));
         }
 
         Assert.AreEqual(1, backend.DrawListCalls.Count(call => call == "DrawIndexed"));
-        Assert.AreEqual(120u * 6u, backend.LastIndexedDraw!.Value.IndexCount);
+        Assert.AreEqual(142u * 6u, backend.LastIndexedDraw!.Value.IndexCount);
     }
 
     [TestMethod]

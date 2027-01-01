@@ -70,11 +70,7 @@ internal sealed class RainView
     {
         for (int row = 0; row < 72; row++)
             canvas.Rectangle(new(0, row * 4), new(960, 4), Vector4.Lerp(Ink, Sky, row / 72f));
-        for (int y = -36; y <= 36; y += 2)
-        {
-            float half = MathF.Sqrt(36 * 36 - y * y);
-            canvas.Rectangle(new(723 - half, 102 + y), new(half * 2, 2), Mist);
-        }
+        canvas.Circle(new(723, 102), 36, 72, Mist);
         for (int i = 0; i < 24; i++)
         {
             int x = i * 41;

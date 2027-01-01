@@ -7,16 +7,20 @@ public readonly partial struct Canvas2D
 {
     /// <summary>Fills a circle with its center and radius in local coordinates.</summary>
     public void Circle(Vector2 center, float radius, Vector4 color, CanvasMaterial? material = null)
+        => Circle(center, radius, 48, color, material);
+
+    /// <summary>Fills a circle using the requested number of segments around its circumference.</summary>
+    public void Circle(Vector2 center, float radius, int resolution, Vector4 color, CanvasMaterial? material = null)
     {
         RequireActive();
         ValidateRadius(radius);
+        ValidateResolution(resolution);
         if (IsClipEmpty || radius == 0) return;
 
-        const int segments = 48;
         Vector2 previous = center + new Vector2(0, -radius);
-        for (int i = 1; i <= segments; i++)
+        for (int i = 1; i <= resolution; i++)
         {
-            float angle = i * MathF.Tau / segments;
+            float angle = i * MathF.Tau / resolution;
             var (sin, cos) = MathF.SinCos(angle);
             Vector2 next = center + new Vector2(sin, -cos) * radius;
             WriteSolidQuad(center, previous, next, next, color, material);
@@ -29,21 +33,32 @@ public readonly partial struct Canvas2D
         CanvasMaterial? material = null)
         => Ring(center, new Vector2(radius), thickness, color, progress, material);
 
+    /// <summary>Draws a circular stroke using the requested number of segments around a full circumference.</summary>
+    public void Ring(Vector2 center, float radius, float thickness, int resolution, Vector4 color, float progress = 1,
+        CanvasMaterial? material = null)
+        => Ring(center, new Vector2(radius), thickness, resolution, color, progress, material);
+
     /// <summary>Draws an elliptical stroke centered at the given point. Progress sweeps clockwise from the top.</summary>
     public void Ring(Vector2 center, Vector2 radii, float thickness, Vector4 color, float progress = 1,
+        CanvasMaterial? material = null)
+        => Ring(center, radii, thickness, 48, color, progress, material);
+
+    /// <summary>Draws an elliptical stroke using the requested number of segments around a full circumference.</summary>
+    public void Ring(Vector2 center, Vector2 radii, float thickness, int resolution, Vector4 color, float progress = 1,
         CanvasMaterial? material = null)
     {
         RequireActive();
         ValidateRadius(radii.X);
         ValidateRadius(radii.Y);
         ValidateThickness(thickness);
+        ValidateResolution(resolution);
         if (!float.IsFinite(progress) || progress < 0 || progress > 1)
         {
             throw new ArgumentOutOfRangeException(nameof(progress), SR.ProgressInvalid);
         }
         if (IsClipEmpty || radii.X == 0 || radii.Y == 0 || thickness == 0 || progress == 0) return;
 
-        int segments = Math.Max(1, (int)MathF.Ceiling(48 * progress));
+        int segments = Math.Max(1, (int)Math.Ceiling((double)resolution * progress));
         bool filled = thickness >= MathF.Min(radii.X, radii.Y);
         Vector2 previousOuter = center + new Vector2(0, -radii.Y);
         Vector2 previousInner = filled ? center : previousOuter + new Vector2(0, thickness);
@@ -155,6 +170,14 @@ public readonly partial struct Canvas2D
         if (!float.IsFinite(radius) || radius < 0)
         {
             throw new ArgumentOutOfRangeException(nameof(radius), SR.RadiusInvalid);
+        }
+    }
+
+    private static void ValidateResolution(int resolution)
+    {
+        if (resolution < 3)
+        {
+            throw new ArgumentOutOfRangeException(nameof(resolution), SR.ResolutionInvalid);
         }
     }
 

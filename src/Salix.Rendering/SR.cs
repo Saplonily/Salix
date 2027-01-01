@@ -35,6 +35,7 @@ internal static class SR
     internal static string ThicknessInvalid => Get(nameof(ThicknessInvalid));
     internal static string ProgressInvalid => Get(nameof(ProgressInvalid));
     internal static string RadiusInvalid => Get(nameof(RadiusInvalid));
+    internal static string ResolutionInvalid => Get(nameof(ResolutionInvalid));
     internal static string QuadNotConvex => Get(nameof(QuadNotConvex));
     internal static string ClipMustRemainAxisAligned => Get(nameof(ClipMustRemainAxisAligned));
     internal static string FrameAlreadyActive => Get(nameof(FrameAlreadyActive));
