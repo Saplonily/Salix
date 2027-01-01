@@ -4,6 +4,7 @@ using Android.Content;
 using Android.Graphics;
 using Android.Views;
 using Salix.Platform.Android;
+using Rectangle = System.Drawing.Rectangle;
 
 namespace Salix.Android;
 
@@ -12,6 +13,10 @@ internal sealed class GameSurfaceView : SurfaceView, ISurfaceHolderCallback
     private AndroidGameHost? _host;
     private readonly List<int> _contacts = [];
     private bool _hasPressure;
+    private readonly int[] _location = new int[2];
+    private int _surfaceWidth;
+    private int _surfaceHeight;
+    private Rectangle _safeArea;
     private readonly double _uptimeOffset = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency - Java.Lang.JavaSystem.NanoTime() * 1e-9;
 
     internal GameSurfaceView(Context context, AndroidGameHost host) : base(context)
@@ -33,13 +38,82 @@ internal sealed class GameSurfaceView : SurfaceView, ISurfaceHolderCallback
 
     public void SurfaceChanged(ISurfaceHolder holder, Format format, int width, int height)
     {
-        if (width > 0 && height > 0)
-            _host?.SurfaceChanged(holder.Surface!, width, height, Resources!.DisplayMetrics!.Density);
-        else
-            _host?.SurfaceDestroyed();
+        if (width <= 0 || height <= 0)
+        {
+            SurfaceDestroyed(holder);
+            return;
+        }
+        _surfaceWidth = width;
+        _surfaceHeight = height;
+        _safeArea = ReadSafeArea();
+        _host?.SurfaceChanged(holder.Surface!, width, height, Resources!.DisplayMetrics!.Density, _safeArea);
     }
 
-    public void SurfaceDestroyed(ISurfaceHolder holder) => _host?.SurfaceDestroyed();
+    public void SurfaceDestroyed(ISurfaceHolder holder)
+    {
+        _surfaceWidth = _surfaceHeight = 0;
+        _host?.SurfaceDestroyed();
+    }
+
+    protected override void OnAttachedToWindow()
+    {
+        base.OnAttachedToWindow();
+        ViewTreeObserver!.GlobalLayout += OnGlobalLayout;
+    }
+
+    protected override void OnDetachedFromWindow()
+    {
+        ViewTreeObserver!.GlobalLayout -= OnGlobalLayout;
+        base.OnDetachedFromWindow();
+    }
+
+    private void OnGlobalLayout(object? sender, EventArgs args) => UpdateSafeArea();
+
+    public override WindowInsets OnApplyWindowInsets(WindowInsets? insets)
+    {
+        UpdateSafeArea();
+        return base.OnApplyWindowInsets(insets)!;
+    }
+
+    private void UpdateSafeArea()
+    {
+        if (_surfaceWidth == 0 || _host is null) return;
+        Rectangle area = ReadSafeArea();
+        if (area == _safeArea) return;
+        _safeArea = area;
+        _host.SetSafeArea(area);
+    }
+
+    private Rectangle ReadSafeArea()
+    {
+        WindowInsets? insets = RootWindowInsets;
+        if (insets is null) return new(0, 0, _surfaceWidth, _surfaceHeight);
+        int left, top, right, bottom;
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            var bars = insets.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout());
+            (left, top, right, bottom) = (bars.Left, bars.Top, bars.Right, bars.Bottom);
+        }
+        else
+        {
+            // Legacy system window insets can include the keyboard; stable insets bound the bar sizes.
+            left = Math.Min(insets.SystemWindowInsetLeft, insets.StableInsetLeft);
+            top = Math.Min(insets.SystemWindowInsetTop, insets.StableInsetTop);
+            right = Math.Min(insets.SystemWindowInsetRight, insets.StableInsetRight);
+            bottom = Math.Min(insets.SystemWindowInsetBottom, insets.StableInsetBottom);
+            if (OperatingSystem.IsAndroidVersionAtLeast(28) && insets.DisplayCutout is DisplayCutout cutout)
+            {
+                left = Math.Max(left, cutout.SafeInsetLeft);
+                top = Math.Max(top, cutout.SafeInsetTop);
+                right = Math.Max(right, cutout.SafeInsetRight);
+                bottom = Math.Max(bottom, cutout.SafeInsetBottom);
+            }
+        }
+        View root = RootView!;
+        GetLocationInWindow(_location);
+        return AndroidSafeArea.ToSurface(Rectangle.FromLTRB(left, top, root.Width - right, root.Height - bottom),
+            new Rectangle(_location[0], _location[1], Width, Height), _surfaceWidth, _surfaceHeight);
+    }
 
     public override void OnWindowFocusChanged(bool hasWindowFocus)
     {

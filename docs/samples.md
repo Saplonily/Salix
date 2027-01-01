@@ -148,7 +148,8 @@ dotnet run --project samples\Salix.Sample.2048.Desktop
 
 - `Board` 为纯规则模块，不依赖窗口、输入或图形接口。
 - `PuzzleGame` 直接继承 `Game`，不依赖 `Salix.EC`。[PuzzleControls](../samples/Salix.Sample.2048/PuzzleControls.cs) 用 `PointerTracker<PointerType>` 让鼠标与触摸独立操作按钮，只有触摸可滑动棋盘。同一时刻只接纳一次触摸，已按下的其他手指不会自动接管。
-- [PuzzleLayout](../samples/Salix.Sample.2048/PuzzleLayout.cs) 按窗口比例排列计分区、正方形棋盘和按钮，长屏竖向展开，宽屏分为两栏。背景铺满窗口，绘制和命中共用 `ViewportLayout.Fit` 的坐标映射。按钮在区域内按下并在区域内松开时触发。
+- [PuzzleLayout](../samples/Salix.Sample.2048/PuzzleLayout.cs) 按安全区域比例排列计分区、正方形棋盘和按钮，长屏竖向展开，宽屏分为两栏。背景铺满窗口，绘制和命中共用 `ViewportLayout.Fit` 的坐标映射。按钮在区域内按下并在区域内松开时触发。
+- Android 对局中使用[系统返回](guide/android.md#系统返回)打开离开确认框。再次返回可继续对局，点按 `Return to title` 放弃本局并回到标题页。
 - [GameView](../samples/Salix.Sample.2048/GameView.cs) 通过 [Salix.Gameplay](modules/gameplay.md) 驱动按钮回弹、方块滑动、合并和弹窗动画。动画期间仍可继续移动。字体通过 `variants` 烘焙六个字号，超过 2048 的方块使用位图字体绘制数值。
 - [桌面入口](../samples/Salix.Sample.2048.Desktop/Program.cs) 通过 `EmbeddedResourceBlobSource` 读取宿主程序集资源，[Android 入口](../samples/Salix.Sample.2048.Android/MainActivity.cs) 通过 `CreateAssetSource()` 读取 APK Assets。两个宿主都将源传给同一个 `PuzzleGame`，见 [Android 运行说明](guide/android.md#运行-2048)。
 

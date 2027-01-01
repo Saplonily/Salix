@@ -21,20 +21,20 @@ public sealed class PointerLab : Game
     private ViewportLayout _layout;
     private Vector2 _size;
     private int _columns;
-    private float _inset;
+    private Rectangle _safeArea;
     private float _top;
     private bool _waitingForRelease;
     private long _events;
     private ulong _frameLimit;
     private ulong _renderedFrames;
 
-    private RectangleF ResetButton => new(_size.X - 94, _inset + 10, 74, 40);
+    private RectangleF ResetButton => new(_size.X - 94, 14, 74, 40);
     private RectangleF Tab(int i)
     {
         int row = i / _columns;
         int count = Math.Min(_columns, Tabs.Length - row * _columns);
         float width = (_size.X - 32) / count;
-        return new RectangleF(16 + i % _columns * width, _inset + 64 + row * 44, width, 44);
+        return new RectangleF(16 + i % _columns * width, 68 + row * 44, width, 44);
     }
 
     public PointerLab(IBlobSource<string> assets)
@@ -48,22 +48,19 @@ public sealed class PointerLab : Game
         _art = new LabArt(_content.Load<BitmapFont>("ui"));
         _renderer = _content.Own(new Renderer2D(RenderingDevice));
         ulong.TryParse(Environment.GetEnvironmentVariable("SALIX_SAMPLE_FRAMES"), out _frameLimit);
-        Layout(Window.ClientWidth, Window.ClientHeight);
     }
 
-    protected override void OnResize(int width, int height) => Layout(width, height);
-
-    private void Layout(int width, int height)
+    private void Layout(Rectangle area)
     {
-        if (width <= 0 || height <= 0) return;
-        float scale = MathF.Min(width / 460f, height / 640f);
-        Vector2 size = Vector2.Round(new Vector2(width, height) / scale);
-        _layout = ViewportLayout.Stretch((int)size.X, (int)size.Y, width, height);
+        _safeArea = area;
+        if (area.Width <= 0 || area.Height <= 0) return;
+        float scale = MathF.Min(area.Width / 460f, area.Height / 640f);
+        Vector2 size = Vector2.Round(new Vector2(area.Width, area.Height) / scale);
+        _layout = ViewportLayout.Stretch((int)size.X, (int)size.Y, area);
         _columns = size.X < 800 ? 4 : Tabs.Length;
-        _inset = size.Y > size.X ? 36 : 4;
-        _top = _inset + 68 + 44 * ((Tabs.Length + _columns - 1) / _columns);
+        _top = 72 + 44 * ((Tabs.Length + _columns - 1) / _columns);
         Vector2 previous = _size;
-        _size = new(size.X, size.Y - _top - _inset);
+        _size = new(size.X, size.Y - _top - 4);
         if (previous != Vector2.Zero && previous != _size) SelectPage(_selected);
     }
 
@@ -110,7 +107,8 @@ public sealed class PointerLab : Game
     protected override void OnUpdate(in FrameTime frameTime)
     {
         if (FrameInput.IsKeyPressed(KeyCode.Escape)) Exit();
-        if (Window.ClientWidth <= 0 || Window.ClientHeight <= 0) return;
+        if (_safeArea != Window.SafeArea) Layout(Window.SafeArea);
+        if (_safeArea.Width <= 0 || _safeArea.Height <= 0) return;
         var input = FrameInput.Transformed(_layout.InverseTransform);
         if (!_waitingForRelease && Navigation(input) is int index) SelectPage(index);
         if (_waitingForRelease)
@@ -128,6 +126,7 @@ public sealed class PointerLab : Game
     {
         using RenderFrame frame = _renderer.BeginFrame(Window.ClientWidth, Window.ClientHeight);
         using RenderPass pass = frame.BeginPass(frame.Output, new ClearColor(0.005f, 0.009f, 0.022f, 1));
+        if (_safeArea.Width <= 0 || _safeArea.Height <= 0) return;
         Canvas2D canvas = pass.CreateCanvas(_layout).WithMaterial(Smooth);
         DrawHeader(canvas);
         _page.Draw(canvas.Translated(0, _top).Clipped(new RectangleF(0, 0, _size.X, _size.Y)), _size, _art);
@@ -138,14 +137,14 @@ public sealed class PointerLab : Game
     {
         float width = _size.X;
         for (int i = 0; i < 3; i++)
-            canvas.Line(new(22 + 9 * i, _inset + 42), new(32 + 9 * i, _inset + 18), Palette[i], 5);
-        _art.Label(canvas, "Pointer lab", 62, _inset + 12, 34, Color.White, width - 334);
-        _art.Label(canvas, FrameInput.PointerContacts.Active.Count.ToString(), width - 254, _inset + 5, 25, Palette[0]);
-        _art.Label(canvas, "ACTIVE", width - 254, _inset + 32, 15, Muted);
-        _art.Label(canvas, _events.ToString(), width - 188, _inset + 5, 25, Color.White, 84);
-        _art.Label(canvas, "EVENTS", width - 188, _inset + 32, 15, Muted);
+            canvas.Line(new(22 + 9 * i, 46), new(32 + 9 * i, 22), Palette[i], 5);
+        _art.Label(canvas, "Pointer lab", 62, 16, 34, Color.White, width - 334);
+        _art.Label(canvas, FrameInput.PointerContacts.Active.Count.ToString(), width - 254, 9, 25, Palette[0]);
+        _art.Label(canvas, "ACTIVE", width - 254, 36, 15, Muted);
+        _art.Label(canvas, _events.ToString(), width - 188, 9, 25, Color.White, 84);
+        _art.Label(canvas, "EVENTS", width - 188, 36, 15, Muted);
         canvas.RectangleOutline(ResetButton, Rule, 2);
-        _art.Label(canvas, "Reset", width - 57, _inset + 20, 20, Color.White, centered: true);
+        _art.Label(canvas, "Reset", width - 57, 24, 20, Color.White, centered: true);
         for (int i = 0; i < Tabs.Length; i++)
         {
             var bounds = Tab(i);

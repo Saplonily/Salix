@@ -3,9 +3,9 @@
   <color name="puzzle_sky">#63D6E3</color>
   <style name="PuzzleTheme" parent="android:style/Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/puzzle_sky</item>
-    <item name="android:statusBarColor">@color/puzzle_sky</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:windowLightStatusBar">true</item>
-    <item name="android:navigationBarColor">#082E39</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightNavigationBar">false</item>
   </style>
 </resources>

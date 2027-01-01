@@ -150,6 +150,8 @@ if (Window.CanChangeMode && FrameInput.IsKeyPressed(KeyCode.F11))
 
 `OnResize` 以及 `Window.ClientWidth` / `ClientHeight` 报告客户区物理像素，`Window.DpiScale` 报告显示器缩放比例（96 DPI 为 `1.0`）。框架不做自动逻辑坐标换算，由应用按设计分辨率处理。
 
+`Window.SafeArea` 是客户区内适合放置 UI 的物理像素矩形，默认覆盖整个客户区。[Android 安全区域](android.md#安全区域) 避开系统栏和屏幕缺口。它可以在窗口尺寸不变时单独变化，缓存布局时应同时检查该矩形。宽高非正时没有可用的 UI 区域。
+
 使用 `Salix.Rendering` 的 [设计分辨率布局](../modules/rendering-2d.md#固定设计分辨率) 时，命中测试与渲染应共用相同的 `ViewportLayout` 参数。鼠标坐标本身已是客户区物理像素，无需再乘除 `DpiScale`：
 
 ```csharp

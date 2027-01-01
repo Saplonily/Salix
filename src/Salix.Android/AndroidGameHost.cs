@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Drawing;
 using System.Runtime.ExceptionServices;
 using Android.Content;
 using Android.OS;
@@ -17,6 +18,7 @@ public sealed class AndroidGameHost : IDisposable
     private readonly Handler _ui;
     private readonly AndroidGameLoop _loop;
     private readonly GameSurfaceView _view;
+    private IBackNavigation? _backTarget;
     private bool _disposed;
 
     public AndroidGameHost(Context context, Func<Game> createGame, Action<SalixApplicationBuilder>? configure = null)
@@ -25,7 +27,7 @@ public sealed class AndroidGameHost : IDisposable
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(createGame);
         _ui = new Handler(Looper.MainLooper!);
-        _loop = new AndroidGameLoop(createGame, configure, OnStopped);
+        _loop = new AndroidGameLoop(createGame, configure, OnStopped, OnBackTargetChanged);
         _view = new GameSurfaceView(context, this);
         _thread = new HandlerThread("Salix.Game");
         _thread.Start();
@@ -38,12 +40,42 @@ public sealed class AndroidGameHost : IDisposable
     /// <summary>Raised on the UI thread after the game requests exit and its session has been released.</summary>
     public event EventHandler? Exited;
 
+    /// <summary>Whether the game currently wants the host to intercept system back navigation.</summary>
+    public bool CanHandleBack => _backTarget is not null;
+
+    /// <summary>Raised on the UI thread when the host should register or unregister its back callback.</summary>
+    public event EventHandler? CanHandleBackChanged;
+
+    /// <summary>Queues a committed back action. Returns false if the host should leave it to the system.</summary>
+    public bool TryHandleBack()
+    {
+        RequireUiThread();
+        IBackNavigation? target = _backTarget;
+        if (target is null) return false;
+        Post(() => _loop.HandleBack(target));
+        return true;
+    }
+
+    private void OnBackTargetChanged(IBackNavigation? target) => _ui.Post(() =>
+    {
+        if (!_disposed) SetBackTarget(target);
+    });
+
+    private void SetBackTarget(IBackNavigation? target)
+    {
+        bool wasEnabled = CanHandleBack;
+        _backTarget = target;
+        if (CanHandleBack != wasEnabled) CanHandleBackChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void Resume() => Post(_loop.Resume);
     public void Pause() => Post(_loop.Pause);
     public void RequestExit() => Post(_loop.RequestExit);
 
-    internal void SurfaceChanged(Surface surface, int width, int height, float density)
-        => Post(() => _loop.SurfaceChanged(surface, width, height, density));
+    internal void SurfaceChanged(Surface surface, int width, int height, float density, Rectangle safeArea)
+        => Post(() => _loop.SurfaceChanged(surface, width, height, density, safeArea));
+
+    internal void SetSafeArea(Rectangle safeArea) => Post(() => _loop.SetSafeArea(safeArea));
 
     internal void SurfaceDestroyed() => InvokeAndWait(_loop.SurfaceDestroyed);
 
@@ -114,6 +146,7 @@ public sealed class AndroidGameHost : IDisposable
             _handler.Dispose();
             _thread.Dispose();
             _ui.Dispose();
+            SetBackTarget(null);
         }
     }
 

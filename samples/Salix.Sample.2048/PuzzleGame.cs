@@ -14,6 +14,8 @@ public sealed class PuzzleGame : Game
     private ContentManager<string> _content = null!;
     private GameView _view = null!;
     private Scene _scene = Scene.Title;
+    private Scene _beforeConfirmation;
+    private System.Drawing.Rectangle _safeArea;
     private long _bestScore;
     private ulong _frameLimit;
     private ulong _renderedFrames;
@@ -44,8 +46,13 @@ public sealed class PuzzleGame : Game
 
     protected override void OnUpdate(in FrameTime frameTime)
     {
-        if (Window.ClientWidth <= 0 || Window.ClientHeight <= 0) return;
-        _layout = new PuzzleLayout(Window.ClientWidth, Window.ClientHeight);
+        if (_safeArea != Window.SafeArea)
+        {
+            _controls.CancelPointer();
+            _safeArea = Window.SafeArea;
+        }
+        if (_safeArea.Width <= 0 || _safeArea.Height <= 0) return;
+        _layout = new PuzzleLayout(Window.ClientWidth, Window.ClientHeight, _safeArea);
         InputContext input = FrameInput.Transformed(_layout.Viewport.InverseTransform);
         Box button = _layout.ActionBounds(_scene);
         _controls.Update(input, button, _scene == Scene.Playing ? _layout.Board : null);
@@ -59,7 +66,11 @@ public sealed class PuzzleGame : Game
         if (_controls.Activated)
         {
             _view.Activate(button);
-            if (_scene == Scene.Won)
+            if (_scene == Scene.ConfirmTitle)
+            {
+                Show(Scene.Title);
+            }
+            else if (_scene == Scene.Won)
             {
                 Show(_board.CanMove ? Scene.Playing : Scene.GameOver);
             }
@@ -91,7 +102,7 @@ public sealed class PuzzleGame : Game
     {
         int width = Window.ClientWidth;
         int height = Window.ClientHeight;
-        if (width <= 0 || height <= 0)
+        if (_safeArea.Width <= 0 || _safeArea.Height <= 0)
         {
             return;
         }
@@ -108,8 +119,21 @@ public sealed class PuzzleGame : Game
 
     protected override void OnUnload() => _content?.Dispose();
 
+    private void OnBack()
+    {
+        if (_scene == Scene.ConfirmTitle)
+        {
+            Show(_beforeConfirmation);
+            return;
+        }
+        _beforeConfirmation = _scene;
+        Show(Scene.ConfirmTitle);
+    }
+
     private void Show(Scene scene)
     {
+        IBackNavigation? back = Window.GetFeature<IBackNavigation>();
+        if (back is not null) back.Handler = scene == Scene.Title ? null : OnBack;
         _controls.CancelPointer();
         _view.Enter(_scene, scene);
         _scene = scene;

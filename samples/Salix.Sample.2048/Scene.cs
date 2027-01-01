@@ -9,6 +9,7 @@ internal enum Scene
     Title,
     Playing,
     Won,
-    GameOver
+    GameOver,
+    ConfirmTitle
 }
 

@@ -230,10 +230,15 @@ internal sealed class GameView
             .Transformed(Matrix3x2.CreateScale(float.Lerp(0.8f, 1, _arrival.Eased), box.Center));
         Art(canvas, "dialog", box);
         Art(canvas, won ? "crown" : "score", Box.Centered(box.Center.X, box.Y, 72, 72));
-        Center(canvas, won ? "You reached 2048!" : "No moves left", new(box.X + 18, box.Y + 44, 356, 56), 60, 47, Ink, 1);
-        Center(canvas, won ? "Keep merging to set a higher score." : $"Final score: {Number(score)}",
-            new(box.X + 24, box.Y + 104, 344, 34), 45, 30, Muted);
-        Button(canvas, layout.ActionBounds(scene), won ? "Keep playing" : "Play again", won ? "play" : "restart");
+        var (title, message, action) = scene switch
+        {
+            Scene.ConfirmTitle => ("Leave this game?", "Progress will be lost. Back to cancel.", "Return to title"),
+            Scene.Won => ("You reached 2048!", "Keep merging to set a higher score.", "Keep playing"),
+            _ => ("No moves left", $"Final score: {Number(score)}", "Play again")
+        };
+        Center(canvas, title, new(box.X + 18, box.Y + 44, 356, 56), 60, 47, Ink, 1);
+        Center(canvas, message, new(box.X + 24, box.Y + 104, 344, 34), 45, 30, Muted);
+        Button(canvas, layout.ActionBounds(scene), action, won ? "play" : "restart");
     }
 
     private void Button(Canvas2D canvas, Box bounds, string label, string icon)

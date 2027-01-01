@@ -2,6 +2,11 @@ namespace Salix.Android;
 
 internal sealed class AndroidGameSession : IDisposable
 {
+    private sealed class SessionNavigation : IBackNavigation
+    {
+        public Action? Handler { get; set; }
+    }
+
     private readonly Func<SalixApplication> _start;
     private SalixApplication? _application;
     private bool _resumed;
@@ -10,6 +15,16 @@ internal sealed class AndroidGameSession : IDisposable
     private double _nextFrameNanos;
 
     internal AndroidGameSession(Func<SalixApplication> start) => _start = start;
+
+    internal bool IsFocused { get; set; }
+    internal IBackNavigation Navigation { get; private set; } = new SessionNavigation();
+    internal IBackNavigation? BackTarget => CanRun && IsFocused && Navigation.Handler is not null ? Navigation : null;
+
+    internal void HandleBack(IBackNavigation target)
+    {
+        // A queued UI callback must not cross a session replacement.
+        if (target == BackTarget) target.Handler!();
+    }
 
     internal bool CanRun => _resumed && _hasSurface;
     internal bool ExitRequested => _application?.ExitRequested == true;
@@ -78,6 +93,7 @@ internal sealed class AndroidGameSession : IDisposable
     {
         SalixApplication? application = _application;
         _application = null;
+        Navigation = new SessionNavigation();
         ResetClock();
         application?.Dispose();
     }

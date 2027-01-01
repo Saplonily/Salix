@@ -17,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\src\Salix.Android\AndroidGameSession.cs" Link="AndroidGameSession.cs" />
+    <Compile Include="..\..\src\Salix.Android\AndroidSafeArea.cs" Link="AndroidSafeArea.cs" />
   </ItemGroup>
   <PropertyGroup>
     <SalixAssetProject>..\Shared\Shaders\assets.salix.json</SalixAssetProject>

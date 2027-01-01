@@ -82,7 +82,8 @@ using SalixApplication application = SalixApplicationBuilder.Create()
 - **单窗口、单线程**：每个会话管理一个窗口和一个图形设备，所有 `RenderingDevice` 调用在游戏循环线程执行。Android 的 UI 线程不直接调用图形 API。
 - **Linux**：依赖 `libx11-6` 与 `libgl1`；当前不支持原生 Wayland、EGL、IME、剪贴板、光标形状和拖放，`DpiScale` 固定为 `1.0`。
 - **Windows**：暂未处理 `WM_DPICHANGED`，不含 IME 和剪贴板。
-- 平台特定能力通过 `IPlatformWindow.GetFeature<TFeature>()` 扩展，图形后端不直接引用平台程序集。
+- `IPlatformWindow.SafeArea` 默认覆盖整个客户区。Android 按可见系统栏与屏幕缺口提供[安全区域](../guide/android.md#安全区域)，不改变后备缓冲大小。
+- 平台特定能力通过 `IPlatformWindow.GetFeature<TFeature>()` 扩展，图形后端不直接引用平台程序集。Android 宿主提供可选的 [`IBackNavigation`](../guide/android.md#系统返回)，未提供系统返回能力的平台返回 `null`。
 
 ## 扩展新后端
 

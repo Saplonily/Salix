@@ -10,6 +10,12 @@
 
 `GameSurfaceView` 不跨线程保留 `KeyEvent` 或 `MotionEvent`。每个触摸事件的历史采样和当前采样按时间先后写入同一租用数组，一次投递到游戏线程，入队后归还。按下和抬起用 `ActionIndex` 定位触点，跨事件跟踪使用 `GetPointerId`。`ACTION_CANCEL` 取消整组接触；API 33 起带 `FLAG_CANCELED` 的单指抬起只取消该触点。设备未声明压力轴时压力为 `null`。
 
+## 安全区域与返回
+
+`GameSurfaceView` 在 Surface、窗口 Insets 或布局变化时读取根窗口的系统栏和屏幕缺口。API 30 起使用 `GetInsets(SystemBars | DisplayCutout)`，更早版本用稳定边距限制系统窗口边距，并在 API 28 起合并缺口。`AndroidSafeArea` 将根窗口的可用矩形与视图的窗口位置求交，按 Surface 分辨率向内取整。游戏线程在创建或替换 Surface 时同步应用尺寸与安全区域；仅安全区域变化时调用 `AndroidPlatformBackend.SetSafeArea`，不报告缩放事件。
+
+`AndroidGameSession` 为每次游戏会话提供独立的 `IBackNavigation`。只有会话可运行、视图聚焦且游戏设置了 `Handler` 时，`AndroidGameLoop` 才向 UI 线程发布返回目标。`SalixActivity` 在 API 33 起按需注册 `OnBackInvokedDispatcher` 回调，低版本通过 `OnBackPressed` 转发。嵌入式宿主由外层 Activity 根据 `CanHandleBack` 决定是否转发。`TryHandleBack()` 只投递已提交的请求，游戏线程在帧间核对目标仍属于当前活动会话才调用处理程序。此操作不进入逐帧或固定步输入窗口。
+
 ## 帧与会话
 
 `AndroidGameSession` 只有在 Activity 已恢复且 Surface 有效时才能推进。首个可用的显示节拍启动会话；其余节拍使用 `Choreographer` 纳秒时间戳之差。软件限帧跳过早于目标时刻的节拍，时间步按实际执行的帧计算。暂停取消帧回调但保持 Looper 可处理控制消息；失焦仅改变窗口焦点并交给核心的失焦策略处理。

@@ -1,5 +1,7 @@
+using System.Runtime.Versioning;
 using Android.App;
 using Android.OS;
+using Android.Window;
 using Salix.IO;
 
 namespace Salix.Android;
@@ -8,6 +10,17 @@ namespace Salix.Android;
 public abstract class SalixActivity : Activity
 {
     private AndroidGameHost? _host;
+    private BackCallback? _backCallback;
+
+    [SupportedOSPlatform("android33.0")]
+    private sealed class BackCallback : Java.Lang.Object, IOnBackInvokedCallback
+    {
+        private readonly AndroidGameHost _host;
+
+        public BackCallback(AndroidGameHost host) => _host = host;
+
+        public void OnBackInvoked() => _host.TryHandleBack();
+    }
 
     /// <summary>Reads packaged assets under the application's content root.</summary>
     protected IBlobSource<string> CreateAssetSource(string contentRoot = "Content")
@@ -24,8 +37,28 @@ public abstract class SalixActivity : Activity
         base.OnCreate(savedInstanceState);
         _host = new AndroidGameHost(this, CreateGame, Configure);
         _host.Exited += (_, _) => Finish();
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            _backCallback = new BackCallback(_host);
+            _host.CanHandleBackChanged += UpdateBackCallback;
+        }
         SetContentView(_host.View);
         _host.View.RequestFocus();
+    }
+
+    [SupportedOSPlatform("android33.0")]
+    private void UpdateBackCallback(object? sender, EventArgs args)
+    {
+        if (_host!.CanHandleBack)
+            OnBackInvokedDispatcher.RegisterOnBackInvokedCallback(IOnBackInvokedDispatcher.PriorityDefault, _backCallback!);
+        else
+            OnBackInvokedDispatcher.UnregisterOnBackInvokedCallback(_backCallback!);
+    }
+
+    [ObsoletedOSPlatform("android33.0", "Use OnBackInvokedDispatcher instead.")]
+    public override void OnBackPressed()
+    {
+        if (_host?.TryHandleBack() != true) base.OnBackPressed();
     }
 
     protected override void OnResume()
@@ -46,6 +79,7 @@ public abstract class SalixActivity : Activity
         {
             _host?.Dispose();
             _host = null;
+            if (OperatingSystem.IsAndroidVersionAtLeast(33)) _backCallback?.Dispose();
         }
         finally
         {

@@ -67,6 +67,41 @@ _host.View.RequestFocus();
 - 在 UI 线程调用 `_host.RequestExit()` 可主动结束游戏，包括暂停期间。`Exited` 在游戏资源释放后回到 UI 线程触发；直接释放宿主不触发该事件。
 - 游戏回调在独立游戏线程串行执行。更新 UI 请异步投递，不要同步等待 UI 线程；销毁 Surface 时 UI 线程必须等游戏线程停止使用它。
 
+## 安全区域
+
+`Window.SafeArea` 是相对于 Surface 左上角的物理像素矩形，避开可见的系统栏和屏幕缺口。父布局已留出的空间不重复扣除。它不包含软键盘或系统边缘手势的避让策略。游戏仍使用完整的 `ClientWidth` 和 `ClientHeight` 开始渲染帧，背景可以铺满画面，交互控件则按安全区域布局。
+
+系统栏显隐或视图移动可能只改变安全区域，不触发 `OnResize`。在更新时读取它，为绘制与命中测试保存同一份布局。安全区域为空时跳过相关 UI 的布局、输入和绘制。
+
+```csharp
+var area = Window.SafeArea;
+if (area.Width > 0 && area.Height > 0)
+{
+    var layout = ViewportLayout.Fit(480, 720, area);
+    var input = FrameInput.Transformed(layout.InverseTransform);
+    // Use the same layout with pass.CreateCanvas(layout).
+}
+```
+
+[2048](../../samples/Salix.Sample.2048/PuzzleLayout.cs) 将整个窗口的两个对角映射回设计坐标来铺满背景，棋盘、按钮和弹窗使用安全区域。是否在系统栏下绘制由 Activity 决定，宿主不会给嵌入的视图添加内边距。
+
+## 系统返回
+
+通过 `Window.GetFeature<IBackNavigation>()` 查询返回能力。进入可返回的页面时设置 `Handler`，回到根页面时设为 `null`，让系统处理返回和相应的预测性动画。不要等到手势提交后再判断是否接管。处理程序在游戏线程的帧间执行，取消手势不会触发它，系统返回也不会生成键盘事件。
+
+```csharp
+private void ShowMenu(bool visible)
+{
+    _menuVisible = visible;
+    var back = Window.GetFeature<IBackNavigation>();
+    if (back is not null) back.Handler = visible ? () => ShowMenu(false) : null;
+}
+```
+
+`SalixActivity` 自动衔接系统返回。使用 [2048 的清单](../../samples/Salix.Sample.2048.Android/AndroidManifest.xml) 中的 `android:enableOnBackInvokedCallback="true"` 启用 Android 13 及以上的原生返回回调。游戏失焦、暂停、失去 Surface 或结束时不接管返回。2048 对局中返回会询问是否离开，再次返回取消，点按 `Return to title` 回到标题页。标题页的返回由系统处理。
+
+嵌入现有 Activity 时，外层应用负责返回优先级。在 UI 线程读取 `AndroidGameHost.CanHandleBack`，订阅 `CanHandleBackChanged` 以按需注册或注销系统回调。仅在返回提交时调用 `TryHandleBack()`；返回值表示是否已投递给游戏，不等待游戏处理。不要在 `CanHandleBack` 为假时保留拦截回调。
+
 ## 帧、资源与输入
 
 - Activity 已恢复且 Surface 尺寸为正时才调度帧。首帧和恢复首帧的 `DeltaSeconds` 为 `0`，不补算后台时间。调度跟随系统显示节拍；即使关闭垂直同步，软件限帧也只能跳过部分显示节拍。
@@ -74,4 +109,4 @@ _host.View.RequestFocus();
 - 默认需要原生 sRGB 表面，不满足时明确报错；允许线性输出的应用可在 `ConfigureGraphics` 中设置 `UseSrgbBackbuffer = false`。自定义着色器须包含 [`GlslEs300` 变体](../modules/resources.md#着色器输出目标)。
 - 窗口由 Android 布局管理，`ClientWidth`、`ClientHeight` 为 Surface 物理像素；`DpiScale` 为显示密度。标题仅保存在窗口对象中，窗口大小、显示、模式切换与鼠标捕获不由游戏控制。
 - 通过[多点触摸](input.md#多点触摸)读取手指、笔尖和橡皮擦接触。移动事件包含系统提供的历史采样，压力取决于设备支持。系统接管手势时应放弃被取消的交互。触摸不模拟鼠标，笔悬停与侧键不在接触事件中。
-- 视图获得焦点后接收物理键盘按键、重复和可打印字符。系统返回键交给 Android 处理，暂不提供软键盘或 IME。
+- 视图获得焦点后接收物理键盘按键、重复和可打印字符，暂不提供软键盘或 IME。

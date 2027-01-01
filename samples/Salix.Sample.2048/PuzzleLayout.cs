@@ -23,15 +23,16 @@ internal readonly struct PuzzleLayout
     public Box Dialog { get; }
     public Box TitleButton { get; }
 
-    public PuzzleLayout(int width, int height)
+    public PuzzleLayout(int width, int height, System.Drawing.Rectangle safeArea)
     {
-        Wide = width >= height * 1.28f;
+        Wide = safeArea.Width >= safeArea.Height * 1.28f;
         int designWidth = Wide ? 840 : Width;
-        int designHeight = Wide ? 500 : Math.Clamp((int)MathF.Round(height * (float)Width / width), MinimumHeight, 1100);
+        int designHeight = Wide ? 500 : Math.Clamp((int)MathF.Round(safeArea.Height * (float)Width / safeArea.Width), MinimumHeight, 1100);
         Height = designHeight;
-        Viewport = ViewportLayout.Fit(designWidth, designHeight, width, height);
+        Viewport = ViewportLayout.Fit(designWidth, designHeight, safeArea);
         Vector2 origin = Viewport.ToLogical(Vector2.Zero);
-        Screen = new(origin.X, origin.Y, designWidth - 2 * origin.X, Height - 2 * origin.Y);
+        Vector2 size = Viewport.ToLogical(new(width, height)) - origin;
+        Screen = new(origin.X, origin.Y, size.X, size.Y);
         Dialog = Box.Centered(designWidth / 2f, Height / 2, 392, 264);
         TitleButton = Wide ? Box.Centered(620, 304, 296, 76) : Box.Centered(240, Height * 0.842f, 316, 81);
 

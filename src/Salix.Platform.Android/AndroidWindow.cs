@@ -9,11 +9,14 @@ internal sealed class AndroidWindow : IPlatformWindow
         Context = new AndroidOpenGLESContext(surface);
         ClientWidth = width;
         ClientHeight = height;
+        SafeArea = new(0, 0, width, height);
         DpiScale = dpiScale;
         IsFocused = focused;
     }
 
     internal AndroidOpenGLESContext Context { get; }
+    internal IBackNavigation? BackNavigation { get; init; }
+    public System.Drawing.Rectangle SafeArea { get; internal set; }
     public NativeWindowHandle NativeHandle => default;
     public int ClientWidth { get; internal set; }
     public int ClientHeight { get; internal set; }
@@ -31,7 +34,8 @@ internal sealed class AndroidWindow : IPlatformWindow
     public void Show() { }
 
     public TFeature? GetFeature<TFeature>() where TFeature : class
-        => typeof(TFeature) == typeof(IOpenGLESPlatformContext) ? Context as TFeature : null;
+        => typeof(TFeature) == typeof(IOpenGLESPlatformContext) ? Context as TFeature
+            : typeof(TFeature) == typeof(IBackNavigation) ? BackNavigation as TFeature : null;
 
     public void Dispose() => IsClosing = true;
 }

@@ -11,6 +11,9 @@ public interface IPlatformWindow : IDisposable
     /// <summary>Client area height in physical pixels.</summary>
     int ClientHeight { get; }
 
+    /// <summary>Unobscured UI bounds in client pixels. May change independently of the client size or be empty.</summary>
+    System.Drawing.Rectangle SafeArea => new(0, 0, ClientWidth, ClientHeight);
+
     /// <summary>DPI scale of the monitor that hosts the window; 1.0 at 96 DPI.</summary>
     float DpiScale { get; }
 

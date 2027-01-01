@@ -107,6 +107,8 @@ public sealed class DummyBackendTests
         Assert.AreEqual(NativePlatformKind.Unknown, window.NativeHandle.Kind);
         Assert.AreEqual(0, window.NativeHandle.WindowHandle);
         Assert.IsNull(window.GetFeature<IOpenGLPlatformContext>());
+        Assert.IsNull(window.GetFeature<IBackNavigation>());
+        Assert.AreEqual(new System.Drawing.Rectangle(0, 0, 320, 240), window.SafeArea);
 
         window.Title = "Headless";
         Assert.AreEqual("Headless", window.Title);
@@ -116,6 +118,7 @@ public sealed class DummyBackendTests
 
         Assert.AreEqual(640, window.ClientWidth);
         Assert.AreEqual(480, window.ClientHeight);
+        Assert.AreEqual(new System.Drawing.Rectangle(0, 0, 640, 480), window.SafeArea);
         Assert.IsTrue(window.IsCursorCaptured);
 
         // The window type is internal to the Dummy assembly; close it through its public control surface.

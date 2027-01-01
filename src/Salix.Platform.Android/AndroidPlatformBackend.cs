@@ -57,11 +57,14 @@ public sealed class AndroidPlatformBackend : IPlatformBackend
     private bool _disposed;
 
     public AndroidPlatformBackend(Surface surface, int width, int height, float dpiScale, bool focused)
+        : this(surface, width, height, dpiScale, focused, null) { }
+
+    public AndroidPlatformBackend(Surface surface, int width, int height, float dpiScale, bool focused, IBackNavigation? backNavigation)
     {
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-        _window = new AndroidWindow(surface, width, height, dpiScale, focused);
+        _window = new AndroidWindow(surface, width, height, dpiScale, focused) { BackNavigation = backNavigation };
     }
 
     public string Name => "Android";
@@ -97,7 +100,18 @@ public sealed class AndroidPlatformBackend : IPlatformBackend
         _window.ClientWidth = width;
         _window.ClientHeight = height;
         _window.DpiScale = dpiScale;
+        _window.SafeArea = new(0, 0, width, height);
         _pendingResize = true;
+    }
+
+    /// <summary>Updates the UI bounds in surface pixels without resizing the backbuffer.</summary>
+    public void SetSafeArea(System.Drawing.Rectangle safeArea)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (safeArea.X < 0 || safeArea.Y < 0 || safeArea.Width < 0 || safeArea.Height < 0 ||
+            safeArea.X > _window.ClientWidth - safeArea.Width || safeArea.Y > _window.ClientHeight - safeArea.Height)
+            throw new ArgumentOutOfRangeException(nameof(safeArea));
+        _window.SafeArea = safeArea;
     }
 
     /// <summary>Releases the borrowed window surface synchronously without destroying game resources.</summary>
@@ -108,6 +122,7 @@ public sealed class AndroidPlatformBackend : IPlatformBackend
         if (_window.IsMinimized) return;
         _window.Context.Detach();
         _window.ClientWidth = _window.ClientHeight = 0;
+        _window.SafeArea = default;
         _pendingResize = false;
         _events.Clear();
     }

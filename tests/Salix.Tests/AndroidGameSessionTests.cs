@@ -79,6 +79,61 @@ public sealed class AndroidGameSessionTests
         Assert.AreEqual(0, host.Game.Updates[^1].DeltaSeconds);
     }
 
+    [TestMethod]
+    public void Back_RequiresAnActiveFocusedGameAndStopsWhenTheHandlerIsRemoved()
+    {
+        HostHarness host = new();
+        using AndroidGameSession session = new(() => Start(host));
+        session.SetSurfaceAvailable(true);
+        session.SetResumed(true);
+        session.IsFocused = true;
+        session.Tick(0);
+        Assert.IsNull(session.BackTarget);
+
+        int handled = 0;
+        session.Navigation.Handler = () =>
+        {
+            handled++;
+            session.Navigation.Handler = null;
+        };
+        IBackNavigation target = session.BackTarget!;
+        session.IsFocused = false;
+        session.HandleBack(target);
+        session.IsFocused = true;
+        session.SetResumed(false);
+        session.HandleBack(target);
+        session.SetSurfaceAvailable(false);
+        session.SetResumed(true);
+        session.HandleBack(target);
+        Assert.AreEqual(0, handled);
+
+        session.SetSurfaceAvailable(true);
+        session.HandleBack(session.BackTarget!);
+        Assert.IsNull(session.BackTarget);
+        session.HandleBack(target);
+        Assert.AreEqual(1, handled);
+    }
+
+    [TestMethod]
+    public void Back_QueuedForALostContextDoesNotNavigateTheNewGame()
+    {
+        using AndroidGameSession session = new(() => Start(new HostHarness()));
+        session.SetSurfaceAvailable(true);
+        session.SetResumed(true);
+        session.IsFocused = true;
+        session.Tick(0);
+        session.Navigation.Handler = () => Assert.Fail("The previous game was unloaded.");
+        IBackNavigation previous = session.BackTarget!;
+        session.ReleaseContext();
+        session.Tick(1);
+        Assert.IsNull(session.BackTarget);
+        session.Navigation.Handler = session.RequestExit;
+        session.HandleBack(previous);
+        Assert.IsFalse(session.ExitRequested);
+        session.HandleBack(session.BackTarget!);
+        Assert.IsTrue(session.ExitRequested);
+    }
+
     private static SalixApplication Start(HostHarness host)
     {
         SalixApplication app = host.Build();
