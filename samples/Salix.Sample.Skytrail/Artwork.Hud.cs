@@ -43,7 +43,7 @@ internal sealed partial class Artwork
         canvas.Sprite(_mapRunner, origin + runner * scale - new Vector2(5, 6));
     }
 
-    public void Hud(Canvas2D canvas, int stars, int total, string status, bool paused, bool finished)
+    public void Hud(Canvas2D canvas, int stars, int total, string status, bool paused, bool finished, bool touchControls)
     {
         canvas.Sprite(_scorePanel, new Vector2(12, 12));
         Label(canvas, "SKYTRAIL", 26, 29, Paper, lineHeight: 28);
@@ -53,15 +53,19 @@ internal sealed partial class Artwork
             canvas.Sprite(_scoreStar, new Vector2(30 + i * 20, 47), _scoreStar.Size, i < stars ? Gold : Lilac);
         }
 
-        int footerTop = Trail.ViewHeight - _footer.Height;
-        canvas.Sprite(_footer, new Vector2(0, footerTop));
-        float hintY = footerTop + _footer.Height * 0.5f;
-        Hint(canvas, 16, hintY, "A D", "MOVE");
-        Hint(canvas, 112, hintY, "SPACE", "JUMP");
-        Hint(canvas, 232, hintY, "C", "RETURN");
-        Hint(canvas, 340, hintY, "P", "PAUSE");
-        Hint(canvas, 436, hintY, "R", "RESTART");
-        Hint(canvas, 544, hintY, "ESC", "QUIT");
+        int footerTop = Trail.ViewHeight;
+        if (!touchControls)
+        {
+            footerTop -= _footer.Height;
+            canvas.Sprite(_footer, new Vector2(0, footerTop));
+            float hintY = footerTop + _footer.Height * 0.5f;
+            Hint(canvas, 16, hintY, "A D", "MOVE");
+            Hint(canvas, 112, hintY, "SPACE", "JUMP");
+            Hint(canvas, 232, hintY, "C", "RETURN");
+            Hint(canvas, 340, hintY, "P", "PAUSE");
+            Hint(canvas, 436, hintY, "R", "RESTART");
+            Hint(canvas, 544, hintY, "ESC", "QUIT");
+        }
 
         if (paused || finished)
         {
@@ -70,6 +74,31 @@ internal sealed partial class Artwork
             Label(canvas, finished ? "TRAIL CLEAR" : "PAUSED", 320, 152, Paper, lineHeight: 40, centered: true);
             Label(canvas, finished ? "R RESTART" : "P RESUME", 320, 191, Mint, centered: true);
         }
+    }
+
+    public void FrameRates(Canvas2D canvas, string text)
+    {
+        float top = 16 + _scorePanel.Height;
+        canvas.Rectangle(new(12, top), new(_scorePanel.Width, 22), Ink with { A = 0.92f });
+        Label(canvas, text, 26, top + 11, Paper, lineHeight: 14);
+    }
+
+    public void TouchControls(Canvas2D canvas, TouchControlLayout layout, Vector2 stickOffset, bool jumpHeld)
+    {
+        Canvas2D stick = canvas.Translated(layout.StickCenter).Scaled(layout.Scale);
+        stick.Circle(Vector2.Zero, TouchControlLayout.StickRadius, Ink with { A = 0.85f });
+        stick.Ring(Vector2.Zero, TouchControlLayout.StickRadius, 2, Lilac);
+        stick.Triangle(new(-33, 0), new(-25, -5), new(-25, 5), Paper);
+        stick.Triangle(new(33, 0), new(25, 5), new(25, -5), Paper);
+        stick.Circle(stickOffset, 12, Mint);
+
+        Canvas2D jump = canvas.Translated(layout.JumpCenter).Scaled(layout.Scale);
+        Color accent = jumpHeld ? Gold : Paper;
+        jump.Circle(Vector2.Zero, TouchControlLayout.JumpRadius, Ink with { A = 0.9f });
+        jump.Ring(Vector2.Zero, TouchControlLayout.JumpRadius, 2, accent);
+        jump.Triangle(new(0, -19), new(10, -8), new(-10, -8), accent);
+        jump.Rectangle(new(-3, -9), new(6, 11), accent);
+        Label(jump, "JUMP", 0, 12, accent, centered: true);
     }
 
     private const float BodyLineHeight = 16;

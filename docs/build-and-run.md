@@ -29,9 +29,9 @@ Linux 下使用相同的 `dotnet` 命令，路径分隔符改为正斜杠。
 
 ```powershell
 dotnet run --project samples/Salix.Sample.HelloQuad
-dotnet run --project samples/Salix.Sample.Gameplay
+dotnet run --project samples/Salix.Sample.Gameplay.Desktop
 dotnet run --project samples/Salix.Sample.FlappyBird
-dotnet run --project samples/Salix.Sample.Skytrail
+dotnet run --project samples/Salix.Sample.Skytrail.Desktop
 dotnet run --project samples/Salix.Sample.Text
 dotnet run --project samples/Salix.Sample.Audio
 dotnet run --project samples/Salix.Sample.Pointers.Desktop
@@ -134,7 +134,7 @@ Salix 运行时程序集均声明了 `IsTrimmable` 和 `IsAotCompatible`，裁�
 
 ```powershell
 dotnet publish samples\Salix.Sample.HelloQuad -c Release -r win-x64 --self-contained true -p:PublishTrimmed=true
-dotnet publish samples\Salix.Sample.Skytrail -c Release -r win-x64 -p:PublishAot=true
+dotnet publish samples\Salix.Sample.Skytrail.Desktop -c Release -r win-x64 -p:PublishAot=true
 ```
 
 在 Windows x64 上批量发布示例为 Native AOT 时，需为各项目指定独立输出目录，避免同名资源互相覆盖：

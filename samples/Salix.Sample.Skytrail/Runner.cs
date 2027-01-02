@@ -49,13 +49,14 @@ internal sealed class Runner : Entity2D
         float dt = context.DeltaTimeF;
         TrailControls controls = ((Trail)Scene!).Controls;
         int direction = controls.Move.Direction;
+        if (direction == 0) direction = controls.TouchMoveDirection;
         if (direction != 0)
         {
             _facing = direction;
         }
         _stride = direction == 0 ? 0 : _stride + dt * 18;
 
-        _jumpBuffer.Update(controls.Jump.Pressed, dt);
+        _jumpBuffer.Update(controls.Jump.Pressed || controls.TouchJumpPressed, dt);
         SolidCollider? previousFloor = _floor;
         _grace = Grounded ? 0.08f : _grace - dt;
         if (_jumpBuffer.Buffered && _grace > 0)

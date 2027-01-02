@@ -1,3 +1,4 @@
+using System.Drawing;
 using System.Numerics;
 using Salix.EC;
 using Salix.Rendering;
@@ -7,6 +8,8 @@ namespace Salix.Sample.Skytrail;
 internal sealed partial class Artwork
 {
     private static readonly Color SummitSky = Color.FromSrgb(0xACAAFFFF);
+    private static readonly Color SideRidge = Color.FromSrgb(0x30264DFF);
+    private static readonly Color SideFoothill = Color.FromSrgb(0x242040FF);
     private static readonly Color StarGlowTint = new(3.0f, 2.2f, 0.55f, 1);
     private static readonly Color BeaconGlowTint = new(1.8f, 2.4f, 3.0f, 1);
     private readonly Sprite _sky;
@@ -78,6 +81,36 @@ internal sealed partial class Artwork
 
     private static Sprite[] ReadFrames(SpriteSet sprites, string name, int count)
         => Enumerable.Range(0, count).Select(i => sprites[$"{name}/{i}"]).ToArray();
+
+    public void SideScenery(Canvas2D canvas, Rectangle safeArea, Rectangle viewport)
+    {
+        DrawSideScenery(canvas, Rectangle.FromLTRB(safeArea.Left, viewport.Top, viewport.Left, viewport.Bottom), mirror: false);
+        DrawSideScenery(canvas, Rectangle.FromLTRB(viewport.Right, viewport.Top, safeArea.Right, viewport.Bottom), mirror: true);
+    }
+
+    private void DrawSideScenery(Canvas2D canvas, Rectangle bounds, bool mirror)
+    {
+        if (bounds.Width < bounds.Height / 12f) return;
+
+        canvas = canvas.Clipped(bounds);
+        Vector2 Point(float x, float y) => new(bounds.Left + (mirror ? 1 - x : x) * bounds.Width, bounds.Top + y * bounds.Height);
+
+        canvas.Quad(Point(0, 0.81f), Point(0.32f, 0.58f), Point(0.94f, 1), Point(0, 1), SideRidge);
+        canvas.Quad(Point(0.08f, 1), Point(0.64f, 0.72f), Point(1, 0.87f), Point(1, 1), SideFoothill);
+
+        float scale = bounds.Height / (float)Trail.ViewHeight;
+        Twinkle(0.32f, 0.21f, 4);
+        Twinkle(0.68f, 0.30f, 8);
+        Twinkle(0.45f, 0.46f, 5);
+        Twinkle(0.78f, 0.56f, 3);
+        Twinkle(0.19f, 0.51f, 3);
+
+        void Twinkle(float x, float y, float size)
+        {
+            Vector2 extent = new(size * scale);
+            canvas.Sprite(_twinkle, Point(x, y) - extent * 0.5f, extent, Lilac);
+        }
+    }
 
     public void Sky(Canvas2D canvas, float time, Vector2 camera, float ascent)
     {

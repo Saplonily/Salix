@@ -215,6 +215,7 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
 
     private void RunFrame(Game game, double deltaSeconds)
     {
+        long start = Stopwatch.GetTimestamp();
         _framePacing = game.Context.RequestedPacing;
         _input.ResetTransientState();
         _platformBackend.PumpEvents(this);
@@ -248,7 +249,9 @@ public sealed class SalixApplication : IPlatformEventSink, IDisposable
             if (_window!.ClientWidth <= 0 || _window.ClientHeight <= 0) return;
             game.InvokeRender(time);
         }
+        long rendered = Stopwatch.GetTimestamp();
         _graphicsBackend.Present(_framePacing.VerticalSync);
+        game.Context.LastFrameWorkSeconds = Stopwatch.GetElapsedTime(start, rendered).TotalSeconds;
         _frameCount++;
     }
 

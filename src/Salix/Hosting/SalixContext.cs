@@ -50,6 +50,9 @@ public sealed class SalixContext
     /// <summary>Simulation rate in Hz for this session, or zero if fixed updates are disabled.</summary>
     public double FixedUpdateRate { get; }
 
+    /// <summary>Elapsed time in seconds from the start of the last presented frame through rendering, excluding Present and driver pacing. Zero before the first present.</summary>
+    public double LastFrameWorkSeconds { get; internal set; }
+
     public IPlatformWindow Window { get; }
 
     public RenderingDevice RenderingDevice { get; }

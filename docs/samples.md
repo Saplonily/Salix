@@ -1,6 +1,6 @@
 # 示例导览
 
-仓库提供十一个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad、Pointers 和 2048 另有独立 Android 入口。
+仓库提供十一个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad、Gameplay、Skytrail、Pointers 和 2048 另有独立 Android 入口。
 
 | 示例 | 主要演示 | 资源方式 |
 | --- | --- | --- |
@@ -31,10 +31,12 @@ dotnet run --project samples\Salix.Sample.HelloQuad
 ## Gameplay · Motion Lab
 
 ```powershell
-dotnet run --project samples\Salix.Sample.Gameplay
+dotnet run --project samples\Salix.Sample.Gameplay.Desktop
 ```
 
-`P` 暂停或恢复上方三条曲线共用的往返时间轴。下方左侧用 `Interval` 推进节拍，`Tween` 控制亮条高度。`Space` 或鼠标左键切换右侧滑动面板，滑动中再次操作可让 `Tween<Vector2>` 从当前位置沿原曲线折返。展开后由 `Countdown` 计时 3 秒自动收回。`Esc` 退出。详见[计时与缓动](modules/gameplay.md)。
+按 `P` 或左键点击顶部按钮可暂停或恢复三条曲线共用的往返时间轴。下方左侧用 `Interval` 推进节拍，`Tween` 控制亮条高度。按 `Space` 或在暂停按钮外按下鼠标左键可切换右侧滑动面板，滑动中再次操作可让 `Tween<Vector2>` 从当前位置沿原曲线折返。展开后由 `Countdown` 计时 3 秒自动收回。`Esc` 退出。详见[计时与缓动](modules/gameplay.md)。
+
+[Android 入口](guide/android.md#运行-gameplay-和-skytrail) 使用竖屏布局，点按顶部按钮暂停曲线，点按底部面板切换托盘。
 
 ## Hosting Lab
 
@@ -82,21 +84,25 @@ dotnet run --project samples\Salix.Sample.FlappyBird
 ## Skytrail
 
 ```powershell
-dotnet run --project samples\Salix.Sample.Skytrail
+dotnet run --project samples\Salix.Sample.Skytrail.Desktop
 ```
 
 从左下角出发，在 1920×1080 地图上收集九颗星星后触碰山顶旗帜。
+
+左上角约每秒刷新一次帧率：`FPS` 是采样期间的实际出帧率，`REAL FPS` 是采样帧平均工作耗时的倒数，包含输入、更新和渲染提交，不计呈现与限帧等待，也不是 GPU 帧率。
 
 - `A` / `D` 或左右方向键移动，`Space` / `W` / 上方向键跳跃。
 - `C` 返回最近点亮的路标（掉落底部同样返回，保留已收集的星星与已打开的门）。
 - `P` 暂停或继续，`R` 重开，`Esc` 退出。
 - 薄桥可自下穿过，金色平台携带角色移动，绿色箭头踏板弹射，菱形踏板开门，红色裂纹平台踩踏后抖动并暂时塌落。
 
+[Android 入口](guide/android.md#运行-gameplay-和-skytrail) 使用横屏布局，左下摇杆控制移动，右下 `JUMP` 键独立控制跳跃。
+
 结构要点：
 
 - `TrailControls` 使用 `Salix.Actions` 分离固定步操作与普通帧菜单操作；左右同时按下抵消，跳跃支持双键重触发与预输入缓冲。
 - `Runner` 用局部 `Box2` 分轴扫掠 `SolidCollider`，脚底阴影通过向下 `Raycast<SolidCollider>` 查找支撑面；踏板、路标与终点通过 `Overlap<T>` 检测。
-- `Trail` 先将世界写入 640×360 离屏目标，再将发光物体单独写入浮点 Glow 目标并执行水平/垂直高斯模糊，最后在输出 Pass 用自定义 `GlowMaterial` 合成，保持天空与 HUD 不受影响。
+- `Trail` 先将世界写入 640×360 离屏目标，再将发光物体单独写入 Glow 目标并执行水平/垂直高斯模糊，最后用 `GlowMaterial` 合成。设备支持浮点渲染、混合与线性过滤时使用浮点目标，否则使用线性 RGBA8，亮度超出目标范围时会被截断。
 
 ## Text
 

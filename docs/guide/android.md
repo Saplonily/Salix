@@ -31,6 +31,15 @@ dotnet run --project samples\Salix.Sample.2048.Android -c Debug -f net11.0-andro
 
 [入口](../../samples/Salix.Sample.2048.Android/MainActivity.cs) 在 `CreateGame` 中调用 `new PuzzleGame(CreateAssetSource())`。`CreateAssetSource()` 默认读取 APK 的 `assets/Content/`；自定义 `SalixContentRoot` 时传入相同的目录名。使用普通 Activity 时可直接创建 `new AndroidAssetBlobSource(Assets!)`，它借用系统的 `AssetManager`。资源键以 `/` 分隔，不包含 `assets/` 或内容根目录前缀。详见[跨项目资源](../modules/resources.md#跨项目资源)。
 
+## 运行 Gameplay 和 Skytrail
+
+```powershell
+dotnet run --project samples\Salix.Sample.Gameplay.Android -c Debug -f net11.0-android --device <serial>
+dotnet run --project samples\Salix.Sample.Skytrail.Android -c Debug -f net11.0-android --device <serial>
+```
+
+Gameplay 请求竖屏，在安全区域内纵向排列三条曲线、节拍和滑动托盘。点按顶部按钮暂停或恢复曲线，点按底部托盘区域开关托盘。Skytrail 请求横屏，支持两个横向方向；16:9 画面及 HUD 在安全区域内等比居中，较宽的两侧留边以山影和星点装饰。拖动左下摇杆左右移动，松手后摇杆回中；可用另一根手指点按右下 `JUMP` 键同时跳跃。游戏仅在触摸从控件内开始时接管该触摸。两款示例均保留桌面键盘操作，并从 APK Assets 读取资源；Gameplay 使用位图字体，Skytrail 还使用精灵图集和 GLES Canvas 着色器。
+
 ## 独占 Activity
 
 应用项目使用 `net11.0-android`，`SupportedOSPlatformVersion` 至少为 `24`。引用 `Salix.Android` 和游戏使用的可选模块；不引用 `Salix.Desktop`。在 [AndroidManifest.xml](../../samples/Salix.Sample.HelloQuad.Android/AndroidManifest.xml) 中声明 GLES 3.0 要求。以 `SalixActivity` 为入口，提供每次都能创建新实例的游戏工厂：

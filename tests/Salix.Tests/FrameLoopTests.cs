@@ -53,6 +53,40 @@ public sealed class FrameLoopTests
     }
 
     [TestMethod]
+    public void Tick_PublishesWorkTimeForPresentedFramesWithoutTimingPresent()
+    {
+        HostHarness host = new();
+        using SalixApplication app = host.Build();
+        app.Start(host.Game);
+        SalixContext context = host.Game.Context;
+        long pump = 0;
+        long render = 0;
+        long present = 0;
+        host.Platform.Pump = _ => pump = Stopwatch.GetTimestamp();
+        host.Game.RenderAction = (_, _) =>
+        {
+            render = Stopwatch.GetTimestamp();
+            Assert.AreEqual(0.0, context.LastFrameWorkSeconds);
+        };
+        host.Graphics.PresentAction = () =>
+        {
+            present = Stopwatch.GetTimestamp();
+            Assert.AreEqual(0.0, context.LastFrameWorkSeconds);
+            Thread.Sleep(20);
+        };
+
+        long start = Stopwatch.GetTimestamp();
+        app.Tick(0);
+        double work = context.LastFrameWorkSeconds;
+        Assert.IsTrue(work > 0 && work >= Stopwatch.GetElapsedTime(pump, render).TotalSeconds);
+        Assert.IsLessThanOrEqualTo(Stopwatch.GetElapsedTime(start, present).TotalSeconds, work);
+
+        host.Platform.Window.ClientWidth = 0;
+        app.Tick(1.0 / 60);
+        Assert.AreEqual(work, context.LastFrameWorkSeconds);
+    }
+
+    [TestMethod]
     public void Tick_ClampsDeltaTimeToMaximumDeltaTime()
     {
         HostHarness harness = new() { MaximumDeltaTime = 0.02 };

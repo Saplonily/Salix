@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>io.github.saplonily.salix.gameplay</ApplicationId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Salix.Android\Salix.Android.csproj" />
+    <ProjectReference Include="..\Salix.Sample.Gameplay\Salix.Sample.Gameplay.csproj" SalixAssets="true" />
+  </ItemGroup>
+  <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+</Project>

@@ -88,6 +88,8 @@ private async Task UpdateTitleAsync(Task<string> playerName)
 | `InterpolationAlpha` | 普通更新与绘制时尚未满一步的累积时间占固定步长的比例，可用于渲染插值；固定更新中或关闭固定步长时为 `0` |
 | `FrameCount` | 已渲染的帧数（跳过渲染时不递增） |
 
+`Context.LastFrameWorkSeconds` 是最近一次已呈现帧从帧开始到完成绘制的耗时，包含事件处理、更新和渲染提交，不含 `Present` 和驱动方限帧等待。它不是 GPU 耗时；首帧呈现前为 `0`，跳过渲染的帧不会覆盖该值。
+
 固定步长常见结构：
 
 ```csharp

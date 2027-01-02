@@ -1,4 +1,6 @@
-namespace Salix.Sample.Gameplay;
+using Salix.Sample.Gameplay;
+
+namespace Salix.Sample.Gameplay.Desktop;
 
 internal static class Program
 {
@@ -13,6 +15,6 @@ internal static class Program
             })
             .ConfigureGraphics(graphics => graphics.VerticalSync = VerticalSyncMode.On)
             .Build();
-        application.Run(new MotionLab());
+        application.Run(new MotionLab(SalixDesktop.CreateAssetSource()));
     }
 }

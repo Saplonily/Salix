@@ -1,14 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-  </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Salix.Desktop\Salix.Desktop.csproj" />
     <ProjectReference Include="..\..\src\Salix.Actions\Salix.Actions.csproj" />
     <ProjectReference Include="..\..\src\Salix.Collision2D\Salix.Collision2D.csproj" />
     <ProjectReference Include="..\..\src\Salix.EC\Salix.EC.csproj" />
     <ProjectReference Include="..\..\src\Salix.EC.2D\Salix.EC.2D.csproj" />
     <ProjectReference Include="..\..\src\Salix.Rendering\Salix.Rendering.csproj" />
   </ItemGroup>
-  <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
 </Project>

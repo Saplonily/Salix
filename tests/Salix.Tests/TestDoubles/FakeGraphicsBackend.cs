@@ -19,6 +19,8 @@ internal sealed class FakeGraphicsBackend : IGraphicsBackend
 
     public List<VerticalSyncMode> Presents { get; } = [];
 
+    public Action? PresentAction { get; set; }
+
     public bool IsDisposed { get; private set; }
 
     public Exception? InitializeFailure { get; set; }
@@ -47,6 +49,7 @@ internal sealed class FakeGraphicsBackend : IGraphicsBackend
     {
         Presents.Add(verticalSync);
         _journal.Record("graphics.Present");
+        PresentAction?.Invoke();
     }
 
     public void Dispose()
