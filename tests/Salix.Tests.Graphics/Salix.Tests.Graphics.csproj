@@ -4,14 +4,14 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\samples\Salix.Sample.FlappyBird\Salix.Sample.FlappyBird.csproj" />
-    <ProjectReference Include="..\..\samples\Salix.Sample.Text\Salix.Sample.Text.csproj" />
+    <ProjectReference Include="..\..\samples\Games\FlappyBird\Salix.Sample.FlappyBird.csproj" />
+    <ProjectReference Include="..\..\samples\Demos\Text\Salix.Sample.Text.csproj" />
     <ProjectReference Include="..\..\src\Salix\Salix.csproj" />
-    <ProjectReference Include="..\..\src\Salix.Platform.Win32\Salix.Platform.Win32.csproj" />
-    <ProjectReference Include="..\..\src\Salix.Platform.Linux\Salix.Platform.Linux.csproj" />
-    <ProjectReference Include="..\..\src\Salix.Graphics.OpenGL33\Salix.Graphics.OpenGL33.csproj" />
-    <ProjectReference Include="..\..\src\Salix.Graphics.OpenGLES30\Salix.Graphics.OpenGLES30.csproj" />
-    <ProjectReference Include="..\..\src\Salix.Graphics.DirectX11\Salix.Graphics.DirectX11.csproj" />
+    <ProjectReference Include="..\..\src\Platforms\Salix.Platform.Win32\Salix.Platform.Win32.csproj" />
+    <ProjectReference Include="..\..\src\Platforms\Salix.Platform.Linux\Salix.Platform.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Graphics\Salix.Graphics.OpenGL33\Salix.Graphics.OpenGL33.csproj" />
+    <ProjectReference Include="..\..\src\Graphics\Salix.Graphics.OpenGLES30\Salix.Graphics.OpenGLES30.csproj" />
+    <ProjectReference Include="..\..\src\Graphics\Salix.Graphics.DirectX11\Salix.Graphics.DirectX11.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="StbImageSharp" Version="2.30.16" />
@@ -21,7 +21,7 @@
     <SalixAssetProject>assets.salix.json</SalixAssetProject>
     <SalixEmbedAssets>true</SalixEmbedAssets>
   </PropertyGroup>
-  <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+  <Import Project="..\..\src\Tools\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
   <Target Name="WriteTestAssetToolPath" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(DesignTimeBuild)' != 'true'">
     <WriteLinesToFile File="$(TargetDir)SalixAssetTool.txt" Lines="@(_SalixAssetTool->'%(FullPath)')"
                       Overwrite="true" WriteOnlyWhenDifferent="true" />

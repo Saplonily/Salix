@@ -37,7 +37,7 @@ Initialization and creation failures must preserve the native diagnostic and sur
 5. Update `docs\arch\platform-win32.md` or `docs\arch\platform-linux.md` (and `docs\modules\backends.md`) when a user-visible platform limitation or capability changes.
 
 ```powershell
-dotnet build src\Salix.Platform.Win32\Salix.Platform.Win32.csproj
-dotnet build src\Salix.Platform.Linux\Salix.Platform.Linux.csproj
+dotnet build src\Platforms\Salix.Platform.Win32\Salix.Platform.Win32.csproj
+dotnet build src\Platforms\Salix.Platform.Linux\Salix.Platform.Linux.csproj
 dotnet test --project tests\Salix.Tests
 ```

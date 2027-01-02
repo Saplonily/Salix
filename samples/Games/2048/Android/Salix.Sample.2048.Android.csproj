@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <RootNamespace>Salix.Sample2048.Android</RootNamespace>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>io.github.saplonily.salix.puzzle2048</ApplicationId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Hosts\Salix.Android\Salix.Android.csproj" />
+    <ProjectReference Include="..\Shared\Salix.Sample.2048.csproj" SalixAssets="true" />
+  </ItemGroup>
+  <Import Project="..\..\..\..\src\Tools\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+</Project>

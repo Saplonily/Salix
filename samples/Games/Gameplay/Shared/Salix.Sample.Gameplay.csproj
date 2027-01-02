@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Modules\Salix.Actions\Salix.Actions.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Salix.Gameplay\Salix.Gameplay.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Rendering\Salix.Rendering\Salix.Rendering.csproj" />
+  </ItemGroup>
+</Project>

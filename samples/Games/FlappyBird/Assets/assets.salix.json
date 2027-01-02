@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "imports": ["../../../Shared/Fonts/assets.salix.json"],
+  "profiles": { "dev": { "sprites": { "packing": "none" } } },
+  "resources": [
+    { "type": "spriteSet", "key": "sprites", "source": "sprites/**/*.png" },
+    {
+      "type": "bitmapFont",
+      "key": "hud",
+      "source": "../../../Shared/Fonts/SalixSampleSans.ttf",
+      "pixelSize": 80,
+      "ranges": ["U+0020-U+007E"]
+    }
+  ]
+}

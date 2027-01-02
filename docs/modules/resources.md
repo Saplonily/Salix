@@ -23,7 +23,7 @@ Asset<string, BitmapFont> title = new("ui-30");
 BitmapFont font = _content.Load(title);
 ```
 
-`Asset<TKey, T>` 是携带结果类型的键，便于集中声明（参考 `samples/Salix.Sample.FlappyBird/GameAssets.cs`）。
+`Asset<TKey, T>` 是携带结果类型的键，便于集中声明（参考 `samples/Games/FlappyBird/GameAssets.cs`）。
 
 缓存与所有权规则：
 
@@ -163,7 +163,7 @@ await foreach (StorageEntry entry in saves.EnumerateAsync("worlds", cancellation
 在项目中放置源素材与 `Assets/assets.salix.json`，并于 `.csproj` 末尾导入 targets：
 
 ```xml
-<Import Project="../../src/Salix.AssetPipeline/Salix.AssetPipeline.targets" />
+<Import Project="../../src/Tools/Salix.AssetPipeline/Salix.AssetPipeline.targets" />
 ```
 
 `dotnet build`、`dotnet run` 和 `dotnet publish` 会自动执行增量加工。可在导入前通过 MSBuild 属性配置交付方式：
@@ -186,7 +186,7 @@ await foreach (StorageEntry entry in saves.EnumerateAsync("worlds", cancellation
 也可直接通过命令行调用工具（独立构建不执行程序集嵌入）：
 
 ```powershell
-dotnet build src\Salix.AssetPipeline\Salix.AssetPipeline.csproj
+dotnet build src\Tools\Salix.AssetPipeline\Salix.AssetPipeline.csproj
 $tool = (Resolve-Path artifacts\bin\Salix.AssetPipeline\debug\Salix.AssetPipeline.dll).Path
 dotnet $tool build MyGame\Assets\assets.salix.json --profile development --output MyGame\Content
 ```
@@ -201,14 +201,14 @@ dotnet $tool build MyGame\Assets\assets.salix.json --profile development --outpu
 <ItemGroup>
   <ProjectReference Include="..\MyGame\MyGame.csproj" SalixAssets="true" />
 </ItemGroup>
-<Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+<Import Project="..\..\src\Tools\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
 ```
 
 标记按引用生效，不递归收集其他项目。每个引用默认读取对应项目目录下的 `Assets/assets.salix.json`，可在该 `ProjectReference` 上用 `SalixAssetProject="Data/game.json"` 指定其他相对路径。有标记引用时，宿主可以没有自己的清单；若存在默认清单或显式指定了 `SalixAssetProject` 属性，也会一起加工。清单中的素材和 `imports` 路径相对各自的清单解析。
 
 宿主统一选择 Profile、着色器目标和交付方式，使用自己的增量缓存。所有清单共享逻辑键、Profile 名和产物路径，冲突会使构建失败。Android 项目自身的 `Assets/` 还受 Android SDK 的打包规则约束，建议将源素材放在共享库中。
 
-以 [2048](../../samples/Salix.Sample.2048/Assets/assets.salix.json) 为例，[桌面宿主](../../samples/Salix.Sample.2048.Desktop/Salix.Sample.2048.Desktop.csproj) 启用嵌入，使用 `new EmbeddedResourceBlobSource(typeof(Program).Assembly, "Content/")` 读取宿主程序集；[Android 宿主](../../samples/Salix.Sample.2048.Android/Salix.Sample.2048.Android.csproj) 使用 `SalixActivity.CreateAssetSource()` 读取 APK。两者都向共享游戏传入 `IBlobSource<string>`。
+以 [2048](../../samples/Games/2048/Shared/Assets/assets.salix.json) 为例，[桌面宿主](../../samples/Games/2048/Desktop/Salix.Sample.2048.Desktop.csproj) 启用嵌入，使用 `new EmbeddedResourceBlobSource(typeof(Program).Assembly, "Content/")` 读取宿主程序集；[Android 宿主](../../samples/Games/2048/Android/Salix.Sample.2048.Android.csproj) 使用 `SalixActivity.CreateAssetSource()` 读取 APK。两者都向共享游戏传入 `IBlobSource<string>`。
 
 ### 着色器输出目标
 

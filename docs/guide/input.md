@@ -108,7 +108,7 @@ foreach (var contact in input.PointerContacts.Ended)
 - `StartPosition` 和 `Position` 是起点与当前位置或终点。`Delta` 是本窗口内的净位移，包含抬起时的移动；`Displacement` 从按下位置算起，`Distance` 是它的长度。`Transformed` 用当前变换映射起点和终点，不保存按下时的摄像机变换。
 - `DurationSeconds` 从 `StartTimestampSeconds` 算起，活动时按输入窗口的时钟推进，静止时也会增长。结束后 `TimestampSeconds` 固定为结束采样时间。时长不会为负。
 
-固定步结束或 `DiscardPendingFixedInput()` 清除固定窗口的结束记录、`Started` 和 `Delta`，保留活动接触、起点与开始时间。失焦或挂起清空接触与事件，不合成松开或取消；若正在跟踪的 ID 消失，应放弃操作。点击与单指滑动见 [2048](../../samples/Salix.Sample.2048/PuzzleControls.cs)。
+固定步结束或 `DiscardPendingFixedInput()` 清除固定窗口的结束记录、`Started` 和 `Delta`，保留活动接触、起点与开始时间。失焦或挂起清空接触与事件，不合成松开或取消；若正在跟踪的 ID 消失，应放弃操作。点击与单指滑动见 [2048](../../samples/Games/2048/Shared/PuzzleControls.cs)。
 
 ### 指针事件：逐次采样
 
@@ -170,7 +170,7 @@ private void UpdateControls(InputContext input, float width)
 
 `Release(slot)` 可在遍历中立即解除单个归属，返回是否解除成功；`Reset()` 在遍历外放弃全部归属。两者都不生成事件。提前 `break` 会跳过余下按压，保留仍活动的归属，并在下次处理时对错过结束的归属报告丢失。同一追踪器不能嵌套遍历或重复处理同一窗口；使用过期或已经成功捕获的按压再次捕获会抛出 `InvalidOperationException`。
 
-只有一个操作时使用非泛型 `PointerTracker`，调用 `press.TryCapture()`、`TryGetActive(out var contact)` 和 `Release()`，见 [Gestures](../../samples/Salix.Sample.Pointers/GesturesPage.cs)。[Ink](../../samples/Salix.Sample.Pointers/InkPage.cs) 用 `PointerId` 让每个指针独立绘画；[2048](../../samples/Salix.Sample.2048/PuzzleControls.cs) 用 `PointerType` 让触摸与鼠标各有一个槽位。不同追踪器互不排斥，竞争同一次按压的对象应共用追踪器。槽位默认按值比较；以实体实例为目标时可传入 `ReferenceEqualityComparer.Instance`，见 [EC Playground](../../samples/Salix.Sample.Pointers/PlaygroundPage.cs)。
+只有一个操作时使用非泛型 `PointerTracker`，调用 `press.TryCapture()`、`TryGetActive(out var contact)` 和 `Release()`，见 [Gestures](../../samples/Labs/Pointers/Shared/GesturesPage.cs)。[Ink](../../samples/Labs/Pointers/Shared/InkPage.cs) 用 `PointerId` 让每个指针独立绘画；[2048](../../samples/Games/2048/Shared/PuzzleControls.cs) 用 `PointerType` 让触摸与鼠标各有一个槽位。不同追踪器互不排斥，竞争同一次按压的对象应共用追踪器。槽位默认按值比较；以实体实例为目标时可传入 `ReferenceEqualityComparer.Instance`，见 [EC Playground](../../samples/Labs/Pointers/Shared/PlaygroundPage.cs)。
 
 ## 语义输入：`Salix.Actions`
 
@@ -208,7 +208,7 @@ public sealed class PlayerControls : InputActions
 
 每条更新序列维护一个 `InputActions` 实例：普通帧调用 `controls.Update(FrameInput)`，固定步调用 `controls.Update(FixedInput)`。同一窗口内调用一次 `Update` 即可多次读取。`Update` 不消费原始事件，也不自动调度游戏逻辑。
 
-使用 `Salix.EC` 时，`UpdateContext.Input` 已对应当前阶段的输入窗口，在调度成员前先调用 `controls.Update(context.Input)` 即可（示例见 `samples/Salix.Sample.Skytrail`）。
+使用 `Salix.EC` 时，`UpdateContext.Input` 已对应当前阶段的输入窗口，在调度成员前先调用 `controls.Update(context.Input)` 即可（示例见 `samples/Games/Skytrail/Shared`）。
 
 ### 按钮与组合键
 

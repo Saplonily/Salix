@@ -18,7 +18,7 @@ Read `docs\arch\collision.md` and `docs\modules\collision-2d.md` before changing
 ## Sweeps and rays
 
 - Casts translate at fixed orientation and size. Zero displacement and tangency do not hit. Starting contact blocks inward motion; initial overlap blocks further penetration but permits escape or tangential motion. Use `ComputePenetration` for a single pair when deliberate separation is needed.
-- `src\Salix.Collision2D\ContactRegion.Core.cs` combines symmetric core segments and adds disk radii. Four distinct directions bound the core at eight vertices. Preserve axis-aligned fast paths, open half-plane clipping, and arc limits at adjacent edges.
+- `src\Modules\Salix.Collision2D\ContactRegion.Core.cs` combines symmetric core segments and adds disk radii. Four distinct directions bound the core at eight vertices. Preserve axis-aligned fast paths, open half-plane clipping, and arc limits at adjacent edges.
 - Compare hit times in `double`. Keep geometric `Fraction` distinct from `SafePosition`: reapplying a float fraction can introduce penetration when entity position and local geometry are rounded separately. Check the actual translated shapes against eligible targets, including a full step that only overlaps after rounding. Return a position in the caller's input coordinate space, without a global epsilon, and do not attempt to resolve pre-existing overlaps.
 - `Raycast` ignores shapes that strictly contain the origin by default. `hitFromInside: true` returns fraction zero and a zero normal. Boundary origins are classified by entry direction, not by half-open containment.
 
@@ -30,7 +30,7 @@ Read `docs\arch\collision.md` and `docs\modules\collision-2d.md` before changing
 
 ## Changes and validation
 
-Test positive-area boundaries, initial contact and overlap, mixed shape pairs, compound results, and representable world positions. For EC integration, test the public results with live shape and position changes, filter-before-nearest behavior, and independent nested enumeration. `samples\Salix.Sample.Skytrail` demonstrates player-owned query geometry and game-owned movement response.
+Test positive-area boundaries, initial contact and overlap, mixed shape pairs, compound results, and representable world positions. For EC integration, test the public results with live shape and position changes, filter-before-nearest behavior, and independent nested enumeration. `samples\Games\Skytrail\Shared` demonstrates player-owned query geometry and game-owned movement response.
 
 ```powershell
 dotnet test --project tests\Salix.Tests\Salix.Tests.csproj --filter 'FullyQualifiedName~Collision2DTests|FullyQualifiedName~SceneCollisionTests'

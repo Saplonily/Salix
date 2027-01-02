@@ -122,4 +122,4 @@ device.DrawListEnd();
 
 像素读回：`framebuffer.ReadColor()` 读取离屏单采样 RGBA8/BGRA8 附件（返回顶行在前的 RGBA8）；屏幕后备缓冲使用 `device.CaptureBackbuffer(width, height)`，在 `DrawListEnd()` 之后、`Present` 之前调用。读回会等待 GPU，不适合每帧执行。
 
-跨后端差异见 [平台与后端](backends.md#后端约定差异)。3D 与 2D HUD 混合示例见 `samples/Salix.Sample.CraftGame`。
+跨后端差异见 [平台与后端](backends.md#后端约定差异)。3D 与 2D HUD 混合示例见 `samples/Games/CraftGame`。

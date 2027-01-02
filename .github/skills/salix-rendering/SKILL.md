@@ -1,6 +1,6 @@
 ---
 name: salix-rendering
-description: Use for high-level 2D drawing in src/Salix.Rendering and its interaction with Salix.Resource.Graphics, including Renderer2D, RenderFrame, RenderPass, Canvas2D, ViewportLayout, materials, sprite batching, and bitmap text. For the scene's entity drawing index, use salix-ec.
+description: Use for high-level 2D drawing in src/Rendering/Salix.Rendering and its interaction with Salix.Resource.Graphics, including Renderer2D, RenderFrame, RenderPass, Canvas2D, ViewportLayout, materials, sprite batching, and bitmap text. For the scene's entity drawing index, use salix-ec.
 ---
 
 # Salix.Rendering
@@ -29,15 +29,15 @@ Rendering references `Salix` and `Salix.Resource.Graphics`. It consumes `Renderi
 
 `BitmapFontLoader.Load<TKey>` consumes `IBlobSource<(TKey Key, BitmapFontPart Part)>` for the image and combined glyph metadata (accepts `# salix-font v2` and v3 with optional `kern` lines). `BitmapFontParts()` and `SpriteSetParts()` map logical keys to the default layout. `UseRendering2D` combines `UseSpriteSets`, `UseBitmapFonts`, `UseCanvasShaders` and `UseGraphics`. Measurement, `Text`, `TextPen`, and `TextLayout` share Unicode scalar, kerning, line-break, and missing-glyph behavior.
 
-Keep file access in the provider and default layouts outside the loaders. `ContentManager<TKey>` in `src/Salix.Resource` owns cached resources and instances handed to `Own`; the renderer only borrows external textures and fonts.
+Keep file access in the provider and default layouts outside the loaders. `ContentManager<TKey>` in `src/Resources/Salix.Resource` owns cached resources and instances handed to `Own`; the renderer only borrows external textures and fonts.
 
 ## Shader and asset workflow
 
 `CanvasShader.CreateParameters()` creates independent `CanvasParameters` collections reusable across materials borrowing the same shader instance. Keep `CanvasParameter<T>` handles scoped to their collection. `Canvas2D.WithMaterial(material, parameters)` captures values and borrowed texture references at derivation. Preserve snapshots across transforms, clips and opacity changes. Only the program, target format and blend state affect pipeline reuse. Validate device ownership and attachment feedback for additional textures too.
 
-The built-in sprite program is declared in `src\Salix.Rendering\Assets\assets.salix.json`. A `canvasShader` bundles one reflected parameter layout and a complete multi-target program in `.canvasshader`. `Salix.Rendering` embeds all three targets regardless of application trimming. `CanvasShaderLoader` delegates device-specific program selection to `ShaderProgramLoader`.
+The built-in sprite program is declared in `src\Rendering\Salix.Rendering\Assets\assets.salix.json`. A `canvasShader` bundles one reflected parameter layout and a complete multi-target program in `.canvasshader`. `Salix.Rendering` embeds all three targets regardless of application trimming. `CanvasShaderLoader` delegates device-specific program selection to `ShaderProgramLoader`.
 
-Use `src\Salix.AssetPipeline\Includes\Salix\Sprite.hlsli` for the HLSL interface. Material parameters occupy `b0`, the sprite uses `t0/s0`, and named texture pairs use consecutive slots from `t1/s1` (up to `t15/s15`, `space0`, no arrays). A shader change must be checked against the manifest, source entry point, vertex ABI, bindings, generated program, and embedding/copy behavior. Do not hand-edit generated output under `artifacts`.
+Use `src\Tools\Salix.AssetPipeline\Includes\Salix\Sprite.hlsli` for the HLSL interface. Material parameters occupy `b0`, the sprite uses `t0/s0`, and named texture pairs use consecutive slots from `t1/s1` (up to `t15/s15`, `space0`, no arrays). A shader change must be checked against the manifest, source entry point, vertex ABI, bindings, generated program, and embedding/copy behavior. Do not hand-edit generated output under `artifacts`.
 
 ## Change checklist
 
@@ -46,7 +46,7 @@ Use `src\Salix.AssetPipeline\Includes\Salix\Sprite.hlsli` for the HLSL interface
 3. Run focused CPU tests; include native graphics tests when shader or rendered output changes.
 
 ```powershell
-dotnet build src\Salix.Rendering\Salix.Rendering.csproj
+dotnet build src\Rendering\Salix.Rendering\Salix.Rendering.csproj
 dotnet test --project tests\Salix.Tests
 dotnet test --project tests\Salix.Tests.Resources
 dotnet test --project tests\Salix.Tests.Graphics

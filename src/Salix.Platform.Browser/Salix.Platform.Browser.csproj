@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk.StaticWebAssets">
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <NeutralLanguage>en</NeutralLanguage>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Salix\Salix.csproj" />
-  </ItemGroup>
-</Project>

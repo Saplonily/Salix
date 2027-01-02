@@ -35,7 +35,7 @@ protected override void OnRender(in FrameTime frameTime)
 protected override void OnUnload() => _renderer?.Dispose();
 ```
 
-屏幕 Pass 接受清除色或 `RenderPassOptions.Load`。例如先通过低层 `RenderingDevice` 绘制 3D 场景，再开启 `Load` Pass 叠加 2D HUD（参考 `samples/Salix.Sample.CraftGame`）。`Load` 仅保留当前帧颜色，不保留深度或模板，也不保证跨 `Present` 保留后备缓冲内容。
+屏幕 Pass 接受清除色或 `RenderPassOptions.Load`。例如先通过低层 `RenderingDevice` 绘制 3D 场景，再开启 `Load` Pass 叠加 2D HUD（参考 `samples/Games/CraftGame`）。`Load` 仅保留当前帧颜色，不保留深度或模板，也不保证跨 `Present` 保留后备缓冲内容。
 
 ## 纯色图形
 
@@ -253,7 +253,7 @@ screen.WithMaterial(haze, parameters).Sprite(target.Color, Vector2.Zero);
 - 高频参数可缓存 `Get<T>(name)` 返回的强类型句柄，通过 `Value` 读写以避免重复查找。
 - 参数名区分大小写，支持 `float`、`int`、`float2`、`float3`、`float4`，按原值传递，不做颜色空间转换。
 - 主纹理与采样器占用 `t0/s0`；额外纹理从 `t1/s1` 连续配对声明，通过 `parameters.Set("Noise", noiseTexture)` 绑定，采样器通过 `material.WithSampler("Noise", SamplerState.LinearRepeat)` 覆盖。
-- 多 Pass 后处理通过串联多个 `RenderTarget2D` 实现，参考 `samples/Salix.Sample.Skytrail`。
+- 多 Pass 后处理通过串联多个 `RenderTarget2D` 实现，参考 `samples/Games/Skytrail/Shared`。
 
 ## 颜色与透明度
 

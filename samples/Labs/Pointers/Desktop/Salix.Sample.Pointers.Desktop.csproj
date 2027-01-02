@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <SalixEmbedAssets>true</SalixEmbedAssets>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Hosts\Salix.Desktop\Salix.Desktop.csproj" />
+    <ProjectReference Include="..\Shared\Salix.Sample.Pointers.csproj" SalixAssets="true" />
+  </ItemGroup>
+  <Import Project="..\..\..\..\src\Tools\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+</Project>

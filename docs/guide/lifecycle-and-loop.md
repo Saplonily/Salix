@@ -194,7 +194,7 @@ if (width > 0 && height > 0 && input.IsMouseButtonPressed(MouseButton.Left))
 
 ## 状态机与场景
 
-仅区分标题、对局、胜利、结束等规则状态时，直接继承 `Game` 配合状态枚举即可（参考 `samples/Salix.Sample.2048`）。需要整组替换实体及其专属资源时，再考虑 [ECGame 的场景切换](../modules/ec.md)。
+仅区分标题、对局、胜利、结束等规则状态时，直接继承 `Game` 配合状态枚举即可（参考 `samples/Games/2048/Shared`）。需要整组替换实体及其专属资源时，再考虑 [ECGame 的场景切换](../modules/ec.md)。
 
 ## 资源释放顺序
 

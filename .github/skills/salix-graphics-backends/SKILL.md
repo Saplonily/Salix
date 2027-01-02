@@ -1,6 +1,6 @@
 ---
 name: salix-graphics-backends
-description: Use for implementation changes in src/OpenGLShared, src/OpenGLNative, src/Salix.Graphics.OpenGL33, src/Salix.Graphics.OpenGLES30, src/Salix.Graphics.DirectX11, or src/Salix.Graphics.Dummy, including their implementations of the core graphics contract.
+description: Use for implementation changes in src/Graphics/OpenGLShared, src/Graphics/OpenGLNative, src/Graphics/Salix.Graphics.OpenGL33, src/Graphics/Salix.Graphics.OpenGLES30, src/Graphics/Salix.Graphics.DirectX11, or src/Graphics/Salix.Graphics.Dummy, including their implementations of the core graphics contract.
 ---
 
 # Salix concrete graphics backends
@@ -21,7 +21,7 @@ DrawList calls execute in order. Begin binds the target and resets per-list stat
 
 ## OpenGL-specific details
 
-Both backends compile `src/OpenGLShared/` (device logic and GL enums) and `src/OpenGLNative/` (common native bindings) directly. Each context owns a single `GL` instance with `delegate* unmanaged` entry points resolved through the platform context. Keep context and presentation, profile-specific bindings, capability queries, state and native multisample operations in `src/Salix.Graphics.OpenGL33/` or `src/Salix.Graphics.OpenGLES30/`.
+Both backends compile `src/Graphics/OpenGLShared/` (device logic and GL enums) and `src/Graphics/OpenGLNative/` (common native bindings) directly. Each context owns a single `GL` instance with `delegate* unmanaged` entry points resolved through the platform context. Keep context and presentation, profile-specific bindings, capability queries, state and native multisample operations in `src/Graphics/Salix.Graphics.OpenGL33/` or `src/Graphics/Salix.Graphics.OpenGLES30/`.
 
 ES requires a single-sampled surface with the requested native encoding. Check the default draw framebuffer on initialization and resize, including same-size surface replacement. Preserve the context and restore offscreen bindings. ES 3.0 multisample attachments use renderbuffers, with exact per-format sample counts and slot-preserving draw buffers during blits. Set `SALIX_TEST_GLES=1` with a compatible `libEGL` to run the optional pbuffer tests.
 
@@ -42,7 +42,7 @@ Translate failed native calls into `SalixBackendException` with the backend’s 
 Use core tests for fake-device behavior, graphics contract tests for invalid sequences and resource lifetime, and visual scenes for cross-backend image behavior. Run DirectX11 and OpenGL33 on Windows and OpenGL33 on Linux with manual X11 and GLX bindings. Linux skips native graphics tests when `DISPLAY` is unset or blank. Backends share reference images; only DirectX11 regenerates them (`SALIX_UPDATE_REFERENCE=1`).
 
 ```powershell
-dotnet build src\Salix.Graphics.OpenGL33\Salix.Graphics.OpenGL33.csproj
-dotnet build src\Salix.Graphics.DirectX11\Salix.Graphics.DirectX11.csproj
+dotnet build src\Graphics\Salix.Graphics.OpenGL33\Salix.Graphics.OpenGL33.csproj
+dotnet build src\Graphics\Salix.Graphics.DirectX11\Salix.Graphics.DirectX11.csproj
 dotnet test --project tests\Salix.Tests.Graphics
 ```

@@ -8,15 +8,15 @@
 
 ```powershell
 adb devices -l
-dotnet run --project samples\Salix.Sample.HelloQuad.Android -c Debug -f net11.0-android --device <serial>
+dotnet run --project samples\Demos\HelloQuad\Android -c Debug -f net11.0-android --device <serial>
 ```
 
-[Android 入口](../../samples/Salix.Sample.HelloQuad.Android/MainActivity.cs) 和桌面版使用同一个 [RotatingQuadApplication](../../samples/Salix.Sample.HelloQuad/RotatingQuadApplication.cs)。屏幕旋转或视图尺寸变化时按实际像素重新计算布局。
+[Android 入口](../../samples/Demos/HelloQuad/Android/MainActivity.cs) 和桌面版使用同一个 [RotatingQuadApplication](../../samples/Demos/HelloQuad/Desktop/RotatingQuadApplication.cs)。屏幕旋转或视图尺寸变化时按实际像素重新计算布局。
 
 ## 运行 Pointers
 
 ```powershell
-dotnet run --project samples\Salix.Sample.Pointers.Android -c Debug -f net11.0-android --device <serial>
+dotnet run --project samples\Labs\Pointers\Android -c Debug -f net11.0-android --device <serial>
 ```
 
 [Pointer Lab](../samples.md#pointers--pointer-lab) 可从顶部标签切换七页实验。在 `Transform` 页用两指缩放和旋转，抬起一指后继续拖动；在 `Controller` 页同时操作摇杆和按钮；在 `Ink` 页用 `Both` 对照触摸历史采样与逐帧连线。设备不提供压力时显示 `--`。在 `Playground` 页用一指拖动卡牌，另两指在空白处缩放和旋转画布，或用另一指锁定、删除正在拖动的卡牌。
@@ -24,25 +24,25 @@ dotnet run --project samples\Salix.Sample.Pointers.Android -c Debug -f net11.0-a
 ## 运行 2048
 
 ```powershell
-dotnet run --project samples\Salix.Sample.2048.Android -c Debug -f net11.0-android --device <serial>
+dotnet run --project samples\Games\2048\Android -c Debug -f net11.0-android --device <serial>
 ```
 
-[Android 宿主](../../samples/Salix.Sample.2048.Android/Salix.Sample.2048.Android.csproj) 通过 `SalixAssets="true"` 引用[共享游戏](../../samples/Salix.Sample.2048/PuzzleGame.cs)，将精灵集合、字体和许可证打包到 APK。长屏下计分区、棋盘与操作区纵向排列，宽屏下棋盘移至右侧。点按 `Play` 开始，在棋盘上滑动合并方块，点按 `New game` 重开。按住按钮后移到按钮外松开可取消操作。也可用物理键盘的 `Enter`、方向键或 `WASD` 和 `R`。
+[Android 宿主](../../samples/Games/2048/Android/Salix.Sample.2048.Android.csproj) 通过 `SalixAssets="true"` 引用[共享游戏](../../samples/Games/2048/Shared/PuzzleGame.cs)，将精灵集合、字体和许可证打包到 APK。长屏下计分区、棋盘与操作区纵向排列，宽屏下棋盘移至右侧。点按 `Play` 开始，在棋盘上滑动合并方块，点按 `New game` 重开。按住按钮后移到按钮外松开可取消操作。也可用物理键盘的 `Enter`、方向键或 `WASD` 和 `R`。
 
-[入口](../../samples/Salix.Sample.2048.Android/MainActivity.cs) 在 `CreateGame` 中调用 `new PuzzleGame(CreateAssetSource())`。`CreateAssetSource()` 默认读取 APK 的 `assets/Content/`；自定义 `SalixContentRoot` 时传入相同的目录名。使用普通 Activity 时可直接创建 `new AndroidAssetBlobSource(Assets!)`，它借用系统的 `AssetManager`。资源键以 `/` 分隔，不包含 `assets/` 或内容根目录前缀。详见[跨项目资源](../modules/resources.md#跨项目资源)。
+[入口](../../samples/Games/2048/Android/MainActivity.cs) 在 `CreateGame` 中调用 `new PuzzleGame(CreateAssetSource())`。`CreateAssetSource()` 默认读取 APK 的 `assets/Content/`；自定义 `SalixContentRoot` 时传入相同的目录名。使用普通 Activity 时可直接创建 `new AndroidAssetBlobSource(Assets!)`，它借用系统的 `AssetManager`。资源键以 `/` 分隔，不包含 `assets/` 或内容根目录前缀。详见[跨项目资源](../modules/resources.md#跨项目资源)。
 
 ## 运行 Gameplay 和 Skytrail
 
 ```powershell
-dotnet run --project samples\Salix.Sample.Gameplay.Android -c Debug -f net11.0-android --device <serial>
-dotnet run --project samples\Salix.Sample.Skytrail.Android -c Debug -f net11.0-android --device <serial>
+dotnet run --project samples\Games\Gameplay\Android -c Debug -f net11.0-android --device <serial>
+dotnet run --project samples\Games\Skytrail\Android -c Debug -f net11.0-android --device <serial>
 ```
 
 Gameplay 请求竖屏，在安全区域内纵向排列三条曲线、节拍和滑动托盘。点按顶部按钮暂停或恢复曲线，点按底部托盘区域开关托盘。Skytrail 请求横屏，支持两个横向方向；16:9 画面及 HUD 在安全区域内等比居中，较宽的两侧留边以山影和星点装饰。拖动左下摇杆左右移动，松手后摇杆回中；可用另一根手指点按右下 `JUMP` 键同时跳跃。游戏仅在触摸从控件内开始时接管该触摸。两款示例均保留桌面键盘操作，并从 APK Assets 读取资源；Gameplay 使用位图字体，Skytrail 还使用精灵图集和 GLES Canvas 着色器。
 
 ## 独占 Activity
 
-应用项目使用 `net11.0-android`，`SupportedOSPlatformVersion` 至少为 `24`。引用 `Salix.Android` 和游戏使用的可选模块；不引用 `Salix.Desktop`。在 [AndroidManifest.xml](../../samples/Salix.Sample.HelloQuad.Android/AndroidManifest.xml) 中声明 GLES 3.0 要求。以 `SalixActivity` 为入口，提供每次都能创建新实例的游戏工厂：
+应用项目使用 `net11.0-android`，`SupportedOSPlatformVersion` 至少为 `24`。引用 `Salix.Android` 和游戏使用的可选模块；不引用 `Salix.Desktop`。在 [AndroidManifest.xml](../../samples/Demos/HelloQuad/Android/AndroidManifest.xml) 中声明 GLES 3.0 要求。以 `SalixActivity` 为入口，提供每次都能创建新实例的游戏工厂：
 
 ```csharp
 using Android.App;
@@ -92,7 +92,7 @@ if (area.Width > 0 && area.Height > 0)
 }
 ```
 
-[2048](../../samples/Salix.Sample.2048/PuzzleLayout.cs) 将整个窗口的两个对角映射回设计坐标来铺满背景，棋盘、按钮和弹窗使用安全区域。是否在系统栏下绘制由 Activity 决定，宿主不会给嵌入的视图添加内边距。
+[2048](../../samples/Games/2048/Shared/PuzzleLayout.cs) 将整个窗口的两个对角映射回设计坐标来铺满背景，棋盘、按钮和弹窗使用安全区域。是否在系统栏下绘制由 Activity 决定，宿主不会给嵌入的视图添加内边距。
 
 ## 系统返回
 
@@ -107,7 +107,7 @@ private void ShowMenu(bool visible)
 }
 ```
 
-`SalixActivity` 自动衔接系统返回。使用 [2048 的清单](../../samples/Salix.Sample.2048.Android/AndroidManifest.xml) 中的 `android:enableOnBackInvokedCallback="true"` 启用 Android 13 及以上的原生返回回调。游戏失焦、暂停、失去 Surface 或结束时不接管返回。2048 对局中返回会询问是否离开，再次返回取消，点按 `Return to title` 回到标题页。标题页的返回由系统处理。
+`SalixActivity` 自动衔接系统返回。使用 [2048 的清单](../../samples/Games/2048/Android/AndroidManifest.xml) 中的 `android:enableOnBackInvokedCallback="true"` 启用 Android 13 及以上的原生返回回调。游戏失焦、暂停、失去 Surface 或结束时不接管返回。2048 对局中返回会询问是否离开，再次返回取消，点按 `Return to title` 回到标题页。标题页的返回由系统处理。
 
 嵌入现有 Activity 时，外层应用负责返回优先级。在 UI 线程读取 `AndroidGameHost.CanHandleBack`，订阅 `CanHandleBackChanged` 以按需注册或注销系统回调。仅在返回提交时调用 `TryHandleBack()`；返回值表示是否已投递给游戏，不等待游戏处理。不要在 `CanHandleBack` 为假时保留拦截回调。
 

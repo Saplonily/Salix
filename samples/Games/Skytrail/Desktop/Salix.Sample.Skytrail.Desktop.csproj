@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Hosts\Salix.Desktop\Salix.Desktop.csproj" />
+    <ProjectReference Include="..\Shared\Salix.Sample.Skytrail.csproj" SalixAssets="true" />
+  </ItemGroup>
+  <Import Project="..\..\..\..\src\Tools\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+</Project>

@@ -1,6 +1,6 @@
 # Android 平台与宿主
 
-[Salix.Platform.Android](../../src/Salix.Platform.Android/) 仅引用 `Salix`，提供 `AndroidPlatformBackend`、`AndroidWindow` 和 `IOpenGLESPlatformContext` 的 EGL 实现。[Salix.Android](../../src/Salix.Android/) 负责装配平台和 [OpenGL ES 3.0](graphics-opengles30.md)、控制线程与调度游戏会话。两个项目均为 `net11.0-android`，不进入桌面解决方案。接入方式见 [Android 宿主](../guide/android.md)。
+[Salix.Platform.Android](../../src/Platforms/Salix.Platform.Android/) 仅引用 `Salix`，提供 `AndroidPlatformBackend`、`AndroidWindow` 和 `IOpenGLESPlatformContext` 的 EGL 实现。[Salix.Android](../../src/Hosts/Salix.Android/) 负责装配平台和 [OpenGL ES 3.0](graphics-opengles30.md)、控制线程与调度游戏会话。两个项目均为 `net11.0-android`，不进入桌面解决方案。接入方式见 [Android 宿主](../guide/android.md)。
 
 ## 线程和事件
 

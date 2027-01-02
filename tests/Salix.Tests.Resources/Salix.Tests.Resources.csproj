@@ -4,11 +4,11 @@
     <IsPackable>false</IsPackable>
     <SalixEmbedAssets>true</SalixEmbedAssets>
   </PropertyGroup>
-  <Import Project="..\..\src\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+  <Import Project="..\..\src\Tools\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
   <ItemGroup>
     <ProjectReference Include="..\..\src\Salix\Salix.csproj" />
-    <ProjectReference Include="..\..\src\Salix.Resource\Salix.Resource.csproj" />
-    <ProjectReference Include="..\..\src\Salix.Resource.Graphics\Salix.Resource.Graphics.csproj" />
+    <ProjectReference Include="..\..\src\Resources\Salix.Resource\Salix.Resource.csproj" />
+    <ProjectReference Include="..\..\src\Resources\Salix.Resource.Graphics\Salix.Resource.Graphics.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Salix.Tests\TestDoubles\FakeRenderingDeviceBackend.cs" Link="TestDoubles\FakeRenderingDeviceBackend.cs" />

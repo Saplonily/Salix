@@ -26,7 +26,7 @@ description: Use for Salix.EC, Salix.EC.2D scene and drawing infrastructure, or 
 
 ## Changes and validation
 
-Read `docs\arch\ec.md` and `docs\modules\ec.md`. See `samples\Salix.Sample.Skytrail` and `samples\Salix.Sample.FlappyBird` for entity-first modeling and scene-owned scheduling. For lifecycle or scheduling changes, test observable callback order, mutation boundaries, and input delivery without depending on Tracker internals.
+Read `docs\arch\ec.md` and `docs\modules\ec.md`. See `samples\Games\Skytrail\Shared` and `samples\Games\FlappyBird` for entity-first modeling and scene-owned scheduling. For lifecycle or scheduling changes, test observable callback order, mutation boundaries, and input delivery without depending on Tracker internals.
 
 ```powershell
 dotnet test --project tests\Salix.Tests --filter 'FullyQualifiedName~ECTests'

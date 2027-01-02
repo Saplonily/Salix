@@ -1,6 +1,6 @@
 # 浏览器平台与宿主
 
-[Salix.Browser](../../src/Salix.Browser/) 引用核心和 [Salix.Platform.Browser](../../src/Salix.Platform.Browser/)。两个项目面向 `net11.0`，标注 `SupportedOSPlatform("browser")`，不加入桌面解决方案。应用使用 `Microsoft.NET.Sdk.WebAssembly` 并选择图形后端，见[浏览器宿主](../guide/browser.md)。
+[Salix.Browser](../../src/Hosts/Salix.Browser/) 引用核心和 [Salix.Platform.Browser](../../src/Platforms/Salix.Platform.Browser/)。两个项目面向 `net11.0`，标注 `SupportedOSPlatform("browser")`，不加入桌面解决方案。应用使用 `Microsoft.NET.Sdk.WebAssembly` 并选择图形后端，见[浏览器宿主](../guide/browser.md)。
 
 ## 窗口和事件
 

@@ -1,8 +1,8 @@
 # 图形后端：OpenGL ES 3.0
 
-[Salix.Graphics.OpenGLES30](../../src/Salix.Graphics.OpenGLES30/) 只引用 `Salix`。它与[桌面 GL](graphics-opengl33.md) 共享 [OpenGLShared](../../src/OpenGLShared/) 中的设备逻辑和枚举、[OpenGLNative](../../src/OpenGLNative/) 中的原生绑定，`GL.ES.cs` 负责 ES 专用入口和扩展判断。程序包选择 `GlslEs300`，绑定槽、目标 Y 方向、深度约定和读回行序与桌面 GL 一致。
+[Salix.Graphics.OpenGLES30](../../src/Graphics/Salix.Graphics.OpenGLES30/) 只引用 `Salix`。它与[桌面 GL](graphics-opengl33.md) 共享 [OpenGLShared](../../src/Graphics/OpenGLShared/) 中的设备逻辑和枚举、[OpenGLNative](../../src/Graphics/OpenGLNative/) 中的原生绑定，`GL.ES.cs` 负责 ES 专用入口和扩展判断。程序包选择 `GlslEs300`，绑定槽、目标 Y 方向、深度约定和读回行序与桌面 GL 一致。
 
-[OpenGLESShared](../../src/OpenGLESShared/) 由 GLES 和 [WebGL 2](graphics-webgl2.md) 直接编译，提供下述纹理能力、上传转换、多采样 renderbuffer 和解析逻辑。窗口表面、呈现和扩展探测分别由后端实现。
+[OpenGLESShared](../../src/Graphics/OpenGLESShared/) 由 GLES 和 [WebGL 2](graphics-webgl2.md) 直接编译，提供下述纹理能力、上传转换、多采样 renderbuffer 和解析逻辑。窗口表面、呈现和扩展探测分别由后端实现。
 
 ## 上下文、窗口表面与呈现
 

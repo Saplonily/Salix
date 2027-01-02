@@ -106,4 +106,4 @@ void CloseMenu() => menuMix.Deactivate(TimeSpan.FromMilliseconds(250));
 - `new DummyAudioBackend(clipLength)`：不访问音频设备也不解码，通过 `backend.Advance(elapsed)` 推进模拟时钟并配合 `audio.Update()` 回收，适用于测试与无头运行。
 - `MiniAudioBackend.CreateOffline(sampleRate: 48000, channels: 2)`：不打开设备，通过 `backend.Mix(span)` 输出交错浮点采样并推进时钟。发布时需保留 `miniaudio` 原生库。
 
-完整示例见 `samples/Salix.Sample.Audio`。
+完整示例见 `samples/Demos/Audio`。

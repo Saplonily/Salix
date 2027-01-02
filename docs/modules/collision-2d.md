@@ -114,4 +114,4 @@ if (scene.Cast<SolidCollider, Entity2D>(
 }
 ```
 
-查询不会自动排除发起者自身。完整示例（单向平台、移动平台携带、脚底阴影射线）见 `samples/Salix.Sample.Skytrail`。
+查询不会自动排除发起者自身。完整示例（单向平台、移动平台携带、脚底阴影射线）见 `samples/Games/Skytrail/Shared`。

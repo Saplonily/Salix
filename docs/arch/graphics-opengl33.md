@@ -1,6 +1,6 @@
 # 图形后端：OpenGL 3.3
 
-[桌面后端](../../src/Salix.Graphics.OpenGL33/) 和 [OpenGL ES 后端](graphics-opengles30.md) 分别编译 [OpenGLShared](../../src/OpenGLShared/) 中的设备逻辑与 GL 枚举，以及 [OpenGLNative](../../src/OpenGLNative/) 中的原生函数绑定。两个共享目录都不生成程序集。桌面着色器由驱动编译和链接 GLSL 330。
+[桌面后端](../../src/Graphics/Salix.Graphics.OpenGL33/) 和 [OpenGL ES 后端](graphics-opengles30.md) 分别编译 [OpenGLShared](../../src/Graphics/OpenGLShared/) 中的设备逻辑与 GL 枚举，以及 [OpenGLNative](../../src/Graphics/OpenGLNative/) 中的原生函数绑定。两个共享目录都不生成程序集。桌面着色器由驱动编译和链接 GLSL 330。
 
 每个上下文激活后独立创建 `GL`，通过平台的 `GetProcedureAddress` 取得 `delegate* unmanaged` 函数指针。初始化时按版本和扩展加载可选入口，必需入口缺失时抛出带函数名的 `SalixBackendException`。指针只在对应上下文的生命周期内使用，不跨设备缓存。
 

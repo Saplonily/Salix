@@ -5,7 +5,7 @@
 ## 环境要求
 
 - 桌面解决方案使用 .NET 10 SDK（`net10.0`）。[Android 宿主与示例](guide/android.md) 单独使用 .NET 11 SDK 和 `android` 工作负载，不加入 `Salix.slnx`。
-- [浏览器宿主](guide/browser.md) 单独使用 .NET 11 SDK，运行 `dotnet build src\Salix.Browser` 构建宿主和平台库。浏览器应用使用 `wasmbrowser` 模板，原生重链接需要 `wasm-tools` 工作负载。
+- [浏览器宿主](guide/browser.md) 单独使用 .NET 11 SDK，运行 `dotnet build src\Hosts\Salix.Browser` 构建宿主和平台库。浏览器应用使用 `wasmbrowser` 模板，原生重链接需要 `wasm-tools` 工作负载。
 - Windows：内置 Win32 + DirectX 11 / OpenGL 3.3。
 - Linux：需要 X11 与 GLX 运行库（Ubuntu/Debian：`sudo apt install libx11-6 libgl1`）。
 - 着色器构建需要 `PATH` 中的 `dxc`，生成任一 [GLSL 目标](modules/resources.md#着色器输出目标)还需要 `glslangValidator`。默认桌面构建、`Salix.Rendering` 内置着色器和图形测试都需要这两个工具。
@@ -16,7 +16,7 @@
 dotnet build Salix.slnx
 ```
 
-也可以只构建单个宿主，例如 `dotnet build samples\Salix.Sample.2048.Desktop`。导入资源管线的项目会在 `dotnet build` 和 `dotnet run` 期间增量加工自身和[显式引用的资源清单](modules/resources.md#跨项目资源)。
+也可以只构建单个宿主，例如 `dotnet build samples\Games\2048\Desktop`。导入资源管线的项目会在 `dotnet build` 和 `dotnet run` 期间增量加工自身和[显式引用的资源清单](modules/resources.md#跨项目资源)。
 
 仓库开启了 `UseArtifactsOutput=true`，输出统一位于 `artifacts/` 下：
 
@@ -29,21 +29,21 @@ Linux 下使用相同的 `dotnet` 命令，路径分隔符改为正斜杠。
 ## 运行示例
 
 ```powershell
-dotnet run --project samples/Salix.Sample.HelloQuad
-dotnet run --project samples/Salix.Sample.Gameplay.Desktop
-dotnet run --project samples/Salix.Sample.FlappyBird
-dotnet run --project samples/Salix.Sample.Skytrail.Desktop
-dotnet run --project samples/Salix.Sample.Text
-dotnet run --project samples/Salix.Sample.Audio
-dotnet run --project samples/Salix.Sample.Pointers.Desktop
-dotnet run --project samples/Salix.Sample.2048.Desktop
-dotnet run --project samples/Salix.Sample.CraftGame
+dotnet run --project samples/Demos/HelloQuad/Desktop
+dotnet run --project samples/Games/Gameplay/Desktop
+dotnet run --project samples/Games/FlappyBird
+dotnet run --project samples/Games/Skytrail/Desktop
+dotnet run --project samples/Demos/Text
+dotnet run --project samples/Demos/Audio
+dotnet run --project samples/Labs/Pointers/Desktop
+dotnet run --project samples/Games/2048/Desktop
+dotnet run --project samples/Games/CraftGame
 ```
 
 浏览器版 [Skytrail](guide/browser.md#运行-skytrail) 使用 .NET 11 SDK 单独运行，不加入桌面解决方案：
 
 ```powershell
-dotnet run --project samples\Salix.Sample.Skytrail.Browser -c Release --no-launch-profile
+dotnet run --project samples\Games\Skytrail\Browser -c Release --no-launch-profile
 ```
 
 各示例的玩法、按键和代码结构见 [示例导览](samples.md)。
@@ -63,14 +63,14 @@ PowerShell：
 ```powershell
 $env:SALIX_GRAPHICS = "OpenGL33"
 $env:SALIX_SAMPLE_FRAMES = "3"
-dotnet run --project samples\Salix.Sample.2048.Desktop
+dotnet run --project samples\Games\2048\Desktop
 Remove-Item Env:\SALIX_GRAPHICS, Env:\SALIX_SAMPLE_FRAMES
 ```
 
 bash：
 
 ```bash
-SALIX_GRAPHICS=OpenGL33 SALIX_SAMPLE_FRAMES=3 dotnet run --project samples/Salix.Sample.HelloQuad
+SALIX_GRAPHICS=OpenGL33 SALIX_SAMPLE_FRAMES=3 dotnet run --project samples/Demos/HelloQuad/Desktop
 ```
 
 ## 截图
@@ -134,20 +134,25 @@ Remove-Item Env:\SALIX_UPDATE_REFERENCE
 普通发布：
 
 ```powershell
-dotnet publish samples\Salix.Sample.2048.Desktop -c Release
+dotnet publish samples\Games\2048\Desktop -c Release
 ```
 
 Salix 运行时程序集均声明了 `IsTrimmable` 和 `IsAotCompatible`，裁剪发布和 Native AOT 可沿用同一 `SalixDesktop.CreateBuilder()` 入口。Native AOT 需安装目标平台的原生工具链（Windows 上为 Visual Studio C++ 桌面开发工具与 Windows SDK）。
 
 ```powershell
-dotnet publish samples\Salix.Sample.HelloQuad -c Release -r win-x64 --self-contained true -p:PublishTrimmed=true
-dotnet publish samples\Salix.Sample.Skytrail.Desktop -c Release -r win-x64 -p:PublishAot=true
+dotnet publish samples\Demos\HelloQuad\Desktop -c Release -r win-x64 --self-contained true -p:PublishTrimmed=true
+dotnet publish samples\Games\Skytrail\Desktop -c Release -r win-x64 -p:PublishAot=true
 ```
 
 在 Windows x64 上批量发布示例为 Native AOT 时，需为各项目指定独立输出目录，避免同名资源互相覆盖：
 
 ```powershell
-foreach ($project in Get-ChildItem .\samples\Salix.Sample.*\*.csproj) {
+$solution = [xml](Get-Content .\Salix.slnx -Raw)
+$projects = $solution.SelectNodes('/Solution/Folder[starts-with(@Name, "/samples/")]/Project')
+foreach ($entry in $projects) {
+    $project = Get-Item -LiteralPath $entry.Path
+    $definition = [xml](Get-Content -LiteralPath $project.FullName -Raw)
+    if ($definition.Project.PropertyGroup.OutputType -notcontains 'Exe' -and $definition.Project.PropertyGroup.OutputType -notcontains 'WinExe') { continue }
     $output = Join-Path '.\artifacts\samples-aot\win-x64' $project.BaseName
     dotnet publish $project.FullName -c Release -r win-x64 -p:PublishAot=true -p:CopyOutputSymbolsToPublishDirectory=false -o $output
     if ($LASTEXITCODE -ne 0) { throw "Publish failed: $project" }

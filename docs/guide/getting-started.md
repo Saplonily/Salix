@@ -19,8 +19,8 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Salix.Desktop\Salix.Desktop.csproj" />
-    <ProjectReference Include="..\..\src\Salix.Rendering\Salix.Rendering.csproj" />
+    <ProjectReference Include="..\..\src\Hosts\Salix.Desktop\Salix.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\Rendering\Salix.Rendering\Salix.Rendering.csproj" />
   </ItemGroup>
 </Project>
 ```

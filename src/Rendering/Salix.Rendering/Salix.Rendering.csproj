@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="SalixAssetProject;SalixAssetProfile;SalixEmbedAssets;SalixContentRoot;SalixShaderTargets">
+  <PropertyGroup>
+    <NeutralLanguage>en</NeutralLanguage>
+    <!-- The renderer's built-in shaders are independent of the application's asset settings. -->
+    <SalixAssetProject>Assets/assets.salix.json</SalixAssetProject>
+    <SalixAssetProfile />
+    <SalixShaderTargets>Hlsl50;Glsl330;GlslEs300</SalixShaderTargets>
+    <SalixEmbedAssets>true</SalixEmbedAssets>
+    <SalixContentRoot>Content</SalixContentRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Salix\Salix.csproj" />
+    <ProjectReference Include="..\..\Resources\Salix.Resource.Graphics\Salix.Resource.Graphics.csproj" />
+  </ItemGroup>
+  <Import Project="../../Tools/Salix.AssetPipeline/Salix.AssetPipeline.targets" />
+</Project>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Salix\Salix.csproj" />
+    <ProjectReference Include="..\..\Resources\Salix.IO\Salix.IO.csproj" />
+    <ProjectReference Include="..\..\Platforms\Salix.Platform.Android\Salix.Platform.Android.csproj" />
+    <ProjectReference Include="..\..\Graphics\Salix.Graphics.OpenGLES30\Salix.Graphics.OpenGLES30.csproj" />
+  </ItemGroup>
+</Project>

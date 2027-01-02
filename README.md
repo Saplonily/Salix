@@ -16,7 +16,7 @@
 | 浏览器（实验性） | `Salix.Platform.Browser` | `WebGL2` | [浏览器宿主](docs/guide/browser.md) 使用 .NET 11 WebAssembly、HTML Canvas 和页面显示节拍，见 [Skytrail 示例](docs/guide/browser.md#运行-skytrail) |
 | 无头模式 | `Salix.Platform.Dummy` | `Dummy` | 通过 `SALIX_HEADLESS=1` 启用，用于无窗口运行与测试 |
 
-Android 示例单独使用 .NET 11 SDK 和 Android 工作负载，不参与桌面解决方案构建。见 [HelloQuad 最小入口](samples/Salix.Sample.HelloQuad.Android/MainActivity.cs)、[Pointer Lab 多点触摸示例](docs/guide/android.md#运行-pointers) 和 [2048 跨平台资源示例](docs/guide/android.md#运行-2048)。
+Android 示例单独使用 .NET 11 SDK 和 Android 工作负载，不参与桌面解决方案构建。见 [HelloQuad 最小入口](samples/Demos/HelloQuad/Android/MainActivity.cs)、[Pointer Lab 多点触摸示例](docs/guide/android.md#运行-pointers) 和 [2048 跨平台资源示例](docs/guide/android.md#运行-2048)。
 
 音频由可选的 `Salix.Audio.MiniAudio`（miniaudio）和 `Salix.Audio.Dummy` 提供。
 
@@ -32,7 +32,7 @@ OpenGL 和 OpenGL ES 使用框架自带的原生绑定，DirectX 11 使用 `Silk
 
 ```powershell
 dotnet build Salix.slnx
-dotnet run --project samples/Salix.Sample.HelloQuad
+dotnet run --project samples/Demos/HelloQuad/Desktop
 ```
 
 环境变量、测试、截图及发布说明见 [构建与运行](docs/build-and-run.md)。

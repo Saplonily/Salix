@@ -17,7 +17,7 @@
   │                                └──> Salix + Salix.Resource ──> Salix.IO
   └──> Salix.Audio.MiniAudio / Salix.Audio.Dummy ──> Salix.Audio ──> Salix.Resource
 
-src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不被应用引用）
+src/Tools/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不被应用引用）
 ```
 
 | 层 | 程序集 | 边界约束 |

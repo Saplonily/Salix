@@ -15,13 +15,13 @@ Important entry points are:
 - `SalixApplication` owns one run session, the platform backend, window, graphics backend, `RenderingDevice`, input and single-frame execution.
 - `Game` provides optional protected callbacks: `OnLoad`, `OnFixedUpdate`, `OnUpdate`, `OnRender`, `OnResize`, `OnSuspend`, `OnResume` and `OnUnload`. Its `Context` is bound from load through unload.
 - `SalixContext` exposes the host-owned window, device, input, suspension state, fixed rate and requested frame pacing. `Build()` snapshots the builder options. A running tick samples the four mutable pacing settings before pumping events; presentation and desktop pacing must use the same snapshot.
-- `SalixDesktop.CreateBuilder()` in `src/Salix.Desktop/SalixDesktop.cs` configures desktop backends outside the core.
+- `SalixDesktop.CreateBuilder()` in `src/Hosts/Salix.Desktop/SalixDesktop.cs` configures desktop backends outside the core.
 
 ## Lifecycle and teardown
 
 The successful order is platform initialization, window creation, graphics initialization, context creation, `OnLoad`, optional `window.Show`, frame processing, `OnUnload`, graphics disposal, window disposal, and platform disposal. `OnUnload` runs when initialization reached a usable context, including after a game callback failure. Teardown must be idempotent, and an exception from the main loop must remain the propagated exception if unload also fails.
 
-`SalixApplication.Start(Game)` loads once. Drive `Tick(double deltaSeconds)`, `Suspend`, `Resume` and `Dispose` serially on the starting thread, outside callbacks. Suspension clears both input windows and preserves the fixed-step remainder. Reset the driver's time baseline on resume. Exit during a frame finishes that frame and returns false from `Tick`; the driver still disposes the session. `Dispose` is idempotent. The synchronous `Run` extension in `src/Salix.Desktop/SalixDesktop.Run.cs` supplies the desktop clock and pacing.
+`SalixApplication.Start(Game)` loads once. Drive `Tick(double deltaSeconds)`, `Suspend`, `Resume` and `Dispose` serially on the starting thread, outside callbacks. Suspension clears both input windows and preserves the fixed-step remainder. Reset the driver's time baseline on resume. Exit during a frame finishes that frame and returns false from `Tick`; the driver still disposes the session. `Dispose` is idempotent. The synchronous `Run` extension in `src/Hosts/Salix.Desktop/SalixDesktop.Run.cs` supplies the desktop clock and pacing.
 
 ## Frame loop semantics
 

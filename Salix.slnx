@@ -1,43 +1,5 @@
 <Solution>
-  <Folder Name="/samples/">
-    <Project Path="samples/Salix.Sample.2048/Salix.Sample.2048.csproj" />
-    <Project Path="samples/Salix.Sample.2048.Desktop/Salix.Sample.2048.Desktop.csproj" />
-    <Project Path="samples/Salix.Sample.Audio/Salix.Sample.Audio.csproj" />
-    <Project Path="samples/Salix.Sample.CraftGame/Salix.Sample.CraftGame.csproj" />
-    <Project Path="samples/Salix.Sample.FlappyBird/Salix.Sample.FlappyBird.csproj" />
-    <Project Path="samples/Salix.Sample.Gameplay/Salix.Sample.Gameplay.csproj" />
-    <Project Path="samples/Salix.Sample.Gameplay.Desktop/Salix.Sample.Gameplay.Desktop.csproj" />
-    <Project Path="samples/Salix.Sample.HelloQuad/Salix.Sample.HelloQuad.csproj" />
-    <Project Path="samples/Salix.Sample.Hosting/Salix.Sample.Hosting.csproj" />
-    <Project Path="samples/Salix.Sample.PhysicsBench/Salix.Sample.PhysicsBench.csproj" />
-    <Project Path="samples/Salix.Sample.Pointers/Salix.Sample.Pointers.csproj" />
-    <Project Path="samples/Salix.Sample.Pointers.Desktop/Salix.Sample.Pointers.Desktop.csproj" />
-    <Project Path="samples/Salix.Sample.Skytrail/Salix.Sample.Skytrail.csproj" />
-    <Project Path="samples/Salix.Sample.Skytrail.Desktop/Salix.Sample.Skytrail.Desktop.csproj" />
-    <Project Path="samples/Salix.Sample.Text/Salix.Sample.Text.csproj" />
-  </Folder>
   <Folder Name="/src/">
-    <Project Path="src/Salix.AssetPipeline/Salix.AssetPipeline.csproj" />
-    <Project Path="src/Salix.Audio.Dummy/Salix.Audio.Dummy.csproj" />
-    <Project Path="src/Salix.Audio.MiniAudio/Salix.Audio.MiniAudio.csproj" />
-    <Project Path="src/Salix.Audio/Salix.Audio.csproj" />
-    <Project Path="src/Salix.Collision2D/Salix.Collision2D.csproj" />
-    <Project Path="src/Salix.Desktop/Salix.Desktop.csproj" />
-    <Project Path="src/Salix.EC.2D/Salix.EC.2D.csproj" />
-    <Project Path="src/Salix.EC/Salix.EC.csproj" />
-    <Project Path="src/Salix.Gameplay/Salix.Gameplay.csproj" />
-    <Project Path="src/Salix.Graphics.DirectX11/Salix.Graphics.DirectX11.csproj" />
-    <Project Path="src/Salix.Graphics.Dummy/Salix.Graphics.Dummy.csproj" />
-    <Project Path="src/Salix.Graphics.OpenGL33/Salix.Graphics.OpenGL33.csproj" />
-    <Project Path="src/Salix.Graphics.OpenGLES30/Salix.Graphics.OpenGLES30.csproj" />
-    <Project Path="src/Salix.Actions/Salix.Actions.csproj" />
-    <Project Path="src/Salix.Platform.Dummy/Salix.Platform.Dummy.csproj" />
-    <Project Path="src/Salix.Platform.Linux/Salix.Platform.Linux.csproj" />
-    <Project Path="src/Salix.Platform.Win32/Salix.Platform.Win32.csproj" />
-    <Project Path="src/Salix.IO/Salix.IO.csproj" />
-    <Project Path="src/Salix.Resource.Graphics/Salix.Resource.Graphics.csproj" />
-    <Project Path="src/Salix.Resource/Salix.Resource.csproj" />
-    <Project Path="src/Salix.Rendering/Salix.Rendering.csproj" />
     <Project Path="src/Salix/Salix.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -46,5 +8,73 @@
     <Project Path="tests/Salix.Tests.Graphics/Salix.Tests.Graphics.csproj" />
     <Project Path="tests/Salix.Tests.Resources/Salix.Tests.Resources.csproj" />
     <Project Path="tests/Salix.Tests/Salix.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/Demos/">
+    <Project Path="samples/Demos/Audio/Salix.Sample.Audio.csproj" />
+    <Project Path="samples/Demos/Hosting/Salix.Sample.Hosting.csproj" />
+    <Project Path="samples/Demos/Text/Salix.Sample.Text.csproj" />
+  </Folder>
+  <Folder Name="/samples/Demos/HelloQuad/">
+    <Project Path="samples/Demos/HelloQuad/Desktop/Salix.Sample.HelloQuad.csproj" />
+  </Folder>
+  <Folder Name="/samples/Games/2048/">
+    <Project Path="samples/Games/2048/Desktop/Salix.Sample.2048.Desktop.csproj" />
+    <Project Path="samples/Games/2048/Shared/Salix.Sample.2048.csproj" />
+  </Folder>
+  <Folder Name="/samples/Games/">
+    <Project Path="samples/Games/CraftGame/Salix.Sample.CraftGame.csproj" />
+    <Project Path="samples/Games/FlappyBird/Salix.Sample.FlappyBird.csproj" />
+  </Folder>
+  <Folder Name="/samples/Games/Gameplay/">
+    <Project Path="samples/Games/Gameplay/Desktop/Salix.Sample.Gameplay.Desktop.csproj" />
+    <Project Path="samples/Games/Gameplay/Shared/Salix.Sample.Gameplay.csproj" />
+  </Folder>
+  <Folder Name="/samples/Games/Skytrail/">
+    <Project Path="samples/Games/Skytrail/Desktop/Salix.Sample.Skytrail.Desktop.csproj" />
+    <Project Path="samples/Games/Skytrail/Shared/Salix.Sample.Skytrail.csproj" />
+  </Folder>
+  <Folder Name="/samples/Labs/">
+    <Project Path="samples/Labs/PhysicsBench/Salix.Sample.PhysicsBench.csproj" />
+  </Folder>
+  <Folder Name="/samples/Labs/Pointers/">
+    <Project Path="samples/Labs/Pointers/Desktop/Salix.Sample.Pointers.Desktop.csproj" />
+    <Project Path="samples/Labs/Pointers/Shared/Salix.Sample.Pointers.csproj" />
+  </Folder>
+  <Folder Name="/src/Audio/">
+    <Project Path="src/Audio/Salix.Audio.Dummy/Salix.Audio.Dummy.csproj" />
+    <Project Path="src/Audio/Salix.Audio.MiniAudio/Salix.Audio.MiniAudio.csproj" />
+    <Project Path="src/Audio/Salix.Audio/Salix.Audio.csproj" />
+  </Folder>
+  <Folder Name="/src/Graphics/">
+    <Project Path="src/Graphics/Salix.Graphics.DirectX11/Salix.Graphics.DirectX11.csproj" />
+    <Project Path="src/Graphics/Salix.Graphics.Dummy/Salix.Graphics.Dummy.csproj" />
+    <Project Path="src/Graphics/Salix.Graphics.OpenGL33/Salix.Graphics.OpenGL33.csproj" />
+    <Project Path="src/Graphics/Salix.Graphics.OpenGLES30/Salix.Graphics.OpenGLES30.csproj" />
+  </Folder>
+  <Folder Name="/src/Hosts/">
+    <Project Path="src/Hosts/Salix.Desktop/Salix.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/Salix.Actions/Salix.Actions.csproj" />
+    <Project Path="src/Modules/Salix.Collision2D/Salix.Collision2D.csproj" />
+    <Project Path="src/Modules/Salix.EC.2D/Salix.EC.2D.csproj" />
+    <Project Path="src/Modules/Salix.EC/Salix.EC.csproj" />
+    <Project Path="src/Modules/Salix.Gameplay/Salix.Gameplay.csproj" />
+  </Folder>
+  <Folder Name="/src/Platforms/">
+    <Project Path="src/Platforms/Salix.Platform.Dummy/Salix.Platform.Dummy.csproj" />
+    <Project Path="src/Platforms/Salix.Platform.Linux/Salix.Platform.Linux.csproj" />
+    <Project Path="src/Platforms/Salix.Platform.Win32/Salix.Platform.Win32.csproj" />
+  </Folder>
+  <Folder Name="/src/Rendering/">
+    <Project Path="src/Rendering/Salix.Rendering/Salix.Rendering.csproj" />
+  </Folder>
+  <Folder Name="/src/Resources/">
+    <Project Path="src/Resources/Salix.IO/Salix.IO.csproj" />
+    <Project Path="src/Resources/Salix.Resource.Graphics/Salix.Resource.Graphics.csproj" />
+    <Project Path="src/Resources/Salix.Resource/Salix.Resource.csproj" />
+  </Folder>
+  <Folder Name="/src/Tools/">
+    <Project Path="src/Tools/Salix.AssetPipeline/Salix.AssetPipeline.csproj" />
   </Folder>
 </Solution>

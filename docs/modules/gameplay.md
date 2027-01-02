@@ -1,6 +1,6 @@
 # 计时与缓动
 
-`Salix.Gameplay` 仅依赖 .NET。所有时间以 `float` 秒表示，由调用者显式推进。普通帧可以传入 `(float)frameTime.DeltaSeconds`，在 [EC](ec.md) 中可用 `context.DeltaTimeF`。只在选定的更新阶段推进一次，绘制时读取结果。参见 [Motion Lab 示例](../../samples/Salix.Sample.Gameplay/MotionLab.cs)。
+`Salix.Gameplay` 仅依赖 .NET。所有时间以 `float` 秒表示，由调用者显式推进。普通帧可以传入 `(float)frameTime.DeltaSeconds`，在 [EC](ec.md) 中可用 `context.DeltaTimeF`。只在选定的更新阶段推进一次，绘制时读取结果。参见 [Motion Lab 示例](../../samples/Games/Gameplay/Shared/MotionLab.cs)。
 
 `Countdown`、`Interval`、`Timeline`、`Tween` 和 `Tween<T>` 都是可变结构体。请存入可写字段；赋值会复制播放状态，在 `readonly` 字段或按值返回的属性上调用更新方法只会修改副本。
 

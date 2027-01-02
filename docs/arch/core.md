@@ -11,7 +11,7 @@
 | `Hosting/WindowOptions.cs`、`GraphicsOptions.cs`、`LoopOptions.cs` | 配置类型 |
 | `Hosting/FrameTime.cs` | 时间信息 |
 | `Hosting/Game.cs` | 宿主绑定的运行上下文与可选生命周期回调 |
-| `src/Salix.Desktop/SalixDesktop.Run.cs`、`DesktopFramePacer.cs`、`TimerResolution.cs` | 桌面阻塞驱动、软件限帧和 Windows 计时器租约 |
+| `src/Hosts/Salix.Desktop/SalixDesktop.Run.cs`、`DesktopFramePacer.cs`、`TimerResolution.cs` | 桌面阻塞驱动、软件限帧和 Windows 计时器租约 |
 | `Backends/` | `IPlatformBackend`、`IPlatformEventSink`、`IPlatformWindow`、`IOpenGLPlatformContext`、`IOpenGLESPlatformContext`、`IGraphicsBackend` |
 | `Graphics/IRenderingDeviceBackend.cs`、`RenderingDevice.cs` | 设备 SPI 与无状态门面 |
 | `Graphics/ResourceId.cs`、`GraphicsResource.cs` 及各资源/描述文件 | 句柄、枚举、强类型包装类 |

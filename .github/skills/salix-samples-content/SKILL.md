@@ -26,7 +26,7 @@ Use `salix-ec` and `salix-collision2d` for framework contracts. Keep gameplay st
 
 Desktop samples reference `Salix.Desktop` and use `SalixDesktop.CreateBuilder()` for regular, trimmed, and Native AOT builds. Windows defaults to Win32 with DirectX11 and supports `SALIX_GRAPHICS=OpenGL33`; Linux uses OpenGL33. `SALIX_HEADLESS=1` takes priority over `SALIX_GRAPHICS` and selects both Dummy backends. Keep each sample's publish output in its own directory to avoid content collisions.
 
-`samples/Salix.Sample.HelloQuad.Android/` links the desktop sample's game class, not its entry point or desktop dependencies. It uses `SalixActivity` and builds independently of `Salix.slnx`. See `docs/guide/android.md` and use `dotnet-android`.
+`samples/Demos/HelloQuad/Android/` links the desktop sample's game class, not its entry point or desktop dependencies. It uses `SalixActivity` and builds independently of `Salix.slnx`. See `docs/guide/android.md` and use `dotnet-android`.
 
 `SALIX_SAMPLE_FRAMES` is a sample convention, not a framework setting. `SALIX_SCREENSHOT_FRAME` and `SALIX_SCREENSHOT_PATH` are used by Flappy Bird's screenshot path. Check the owning entry point, game, or scene before assuming a sample supports an environment variable.
 
@@ -38,7 +38,7 @@ When changing source art, font ranges, shader source, or a resource declaration,
 
 ## Runtime content
 
-`ContentManager<TKey>` in `src/Salix.Resource` accepts a constructor configuration delegate. Register `UseGraphics` (textures, atlases, linked programs), `UseSpriteSets`, `UseBitmapFonts`, `UseCanvasShaders`, `UseRendering2D` (all four), or `UseAudio`. Keep the manager alive through drawing/playback and dispose it before the device or `AudioServer`. Do not dispose borrowed results or pass them to `Own` again.
+`ContentManager<TKey>` in `src/Resources/Salix.Resource` accepts a constructor configuration delegate. Register `UseGraphics` (textures, atlases, linked programs), `UseSpriteSets`, `UseBitmapFonts`, `UseCanvasShaders`, `UseRendering2D` (all four), or `UseAudio`. Keep the manager alive through drawing/playback and dispose it before the device or `AudioServer`. Do not dispose borrowed results or pass them to `Own` again.
 
 `BlobSource.Overlay` checks borrowed sources in order per blob, falling back only on a miss. Use `MapKeys` for custom layouts; do not derive file names in generic loaders. Default atlas keys are image paths. Sprite sets, fonts, and audio clips use their declared logical keys (without extensions). Program keys map to `.shader`; `canvasShader` keys map to `.canvasshader`.
 
@@ -59,7 +59,7 @@ dotnet test --project tests\Salix.Tests.Resources
 dotnet test --project tests\Salix.Tests.AssetPipeline
 dotnet test --project tests\Salix.Tests.Audio
 dotnet test --project tests\Salix.Tests.Graphics
-dotnet run --project samples\Salix.Sample.2048.Desktop
+dotnet run --project samples\Games\2048\Desktop
 ```
 
 For a bounded sample run, set `SALIX_SAMPLE_FRAMES` before `dotnet run`. Native graphics validation requires the target platform and driver; core and resource tests should remain runnable without a window or GPU.

@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <RootNamespace>Salix.Actions</RootNamespace>
-    <NeutralLanguage>en</NeutralLanguage>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\Salix\Salix.csproj" />
-  </ItemGroup>
-</Project>

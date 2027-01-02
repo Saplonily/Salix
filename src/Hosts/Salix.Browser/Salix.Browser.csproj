@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Salix\Salix.csproj" />
+    <ProjectReference Include="..\..\Platforms\Salix.Platform.Browser\Salix.Platform.Browser.csproj" />
+  </ItemGroup>
+</Project>

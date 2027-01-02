@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <SalixEmbedAssets>true</SalixEmbedAssets>
+  </PropertyGroup>
+  <ItemGroup>
+    <StaticWebAssetFingerprintPattern Include="JS" Pattern="*.js" Expression="#[.{fingerprint}]!" />
+    <ProjectReference Include="..\..\..\..\src\Hosts\Salix.Browser\Salix.Browser.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Graphics\Salix.Graphics.WebGL2\Salix.Graphics.WebGL2.csproj" />
+    <ProjectReference Include="..\Shared\Salix.Sample.Skytrail.csproj" SalixAssets="true" />
+  </ItemGroup>
+  <Import Project="..\..\..\..\src\Tools\Salix.AssetPipeline\Salix.AssetPipeline.targets" />
+</Project>
