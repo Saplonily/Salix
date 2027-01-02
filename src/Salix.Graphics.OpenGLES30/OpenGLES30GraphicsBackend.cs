@@ -6,7 +6,6 @@ namespace Salix.Graphics.OpenGLES30;
 public sealed class OpenGLES30GraphicsBackend : IGraphicsBackend
 {
     private IOpenGLESPlatformContext? _context;
-    private GL? _gl;
     private OpenGLRenderingDeviceBackend? _device;
     private int _swapInterval = int.MinValue;
 
@@ -20,14 +19,8 @@ public sealed class OpenGLES30GraphicsBackend : IGraphicsBackend
         try
         {
             context.Initialize(options.EnableDebugLayer, options.DepthBits, options.StencilBits, options.UseSrgbBackbuffer);
-            _gl = GL.GetApi(name =>
-            {
-                // EGL may return non-null pointers for unsupported core entry points.
-                if (name is "glEnablei" or "glDisablei" or "glBlendFuncSeparatei" or "glBlendEquationSeparatei")
-                    name += _device?.IndexedBlendSuffix;
-                return context.GetProcedureAddress(name);
-            });
-            _device = new OpenGLRenderingDeviceBackend(_gl, options, window.ClientWidth, window.ClientHeight);
+            GL gl = new(context.GetProcedureAddress);
+            _device = new OpenGLRenderingDeviceBackend(gl, options, window.ClientWidth, window.ClientHeight);
             ApplySwapInterval(options.VerticalSync);
             return new RenderingDevice(_device);
         }
@@ -61,8 +54,6 @@ public sealed class OpenGLES30GraphicsBackend : IGraphicsBackend
         finally
         {
             _device = null;
-            _gl?.Dispose();
-            _gl = null;
             IOpenGLESPlatformContext? context = _context;
             _context = null;
             _swapInterval = int.MinValue;

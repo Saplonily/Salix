@@ -3,19 +3,18 @@ namespace Salix.Graphics.OpenGL;
 internal sealed class OpenGLBufferResource : OpenGLResource
 {
     public uint Handle;
-    public BufferTargetARB Target;
+    public BufferTarget Target;
     public uint SizeInBytes;
     public IndexBufferFormat IndexFormat;
 
-    public override unsafe void Destroy(GL gl)
+    public override void Destroy(GL gl)
     {
         if (Handle == 0)
         {
             return;
         }
 
-        uint handle = Handle;
-        gl.DeleteBuffers(1, &handle);
+        gl.DeleteBuffer(Handle);
         Handle = 0;
     }
 }

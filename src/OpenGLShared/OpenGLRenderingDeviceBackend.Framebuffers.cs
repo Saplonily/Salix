@@ -95,8 +95,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 
         FramebufferFormat format = GetFramebufferFormat(attachedTextures, formatOverride);
 
-        var handle = 0u;
-        _gl.GenFramebuffers(1, &handle);
+        uint handle = _gl.GenFramebuffer();
 
         uint previousFramebuffer = _boundFramebuffer;
         _gl.BindFramebuffer(FramebufferTarget.Framebuffer, handle);
@@ -120,7 +119,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             }
             else
             {
-                attachment = FramebufferAttachment.ColorAttachment0 + colorIndex;
+                attachment = FramebufferAttachment.ColorAttachment0 + (uint)colorIndex;
                 colorAttachmentIds[colorIndex] = textures[index];
                 drawBuffers[colorIndex] = ToDrawBufferMode(colorIndex);
                 srgb |= OpenGLConversions.IsSrgbFormat(texture.Format.Format);
@@ -142,13 +141,12 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         }
 
         GLEnum status = _gl.CheckFramebufferStatus(FramebufferTarget.Framebuffer);
-        if (status != (GLEnum)FramebufferStatus.Complete)
+        if (status != GLEnum.FramebufferComplete)
         {
             _gl.BindFramebuffer(FramebufferTarget.Framebuffer, previousFramebuffer);
             _boundFramebuffer = previousFramebuffer;
 
-            var incompleteHandle = handle;
-            _gl.DeleteFramebuffers(1, &incompleteHandle);
+            _gl.DeleteFramebuffer(handle);
 
             throw new SalixBackendException(SR.FramebufferIncomplete(((uint)status).ToString("X4")));
         }
@@ -210,7 +208,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         _gl.PixelStore(PixelStoreParameter.PackAlignment, 1);
         fixed (byte* pointer = pixels)
         {
-            _gl.ReadPixels(0, 0, (uint)width, (uint)height, PixelFormat.Rgba, PixelType.UnsignedByte, pointer);
+            _gl.ReadPixels(0, 0, width, height, PixelFormat.Rgba, PixelType.UnsignedByte, pointer);
         }
 
         if (readBuffer.HasValue) _gl.ReadBuffer(previousReadBuffer);

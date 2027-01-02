@@ -118,14 +118,14 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
     {
         OpenGLFramebufferResource target = GetDrawList(drawListId).Target;
         int openGlY = target.TopRowFirst ? (int)y : (int)(target.Height - (y + height));
-        _gl.Viewport((int)x, openGlY, (uint)width, (uint)height);
+        _gl.Viewport((int)x, openGlY, (int)width, (int)height);
     }
 
     public void DrawListSetScissor(long drawListId, int x, int y, int width, int height)
     {
         OpenGLFramebufferResource target = GetDrawList(drawListId).Target;
         int openGlY = target.TopRowFirst ? y : target.Height - (y + height);
-        _gl.Scissor(x, openGlY, (uint)width, (uint)height);
+        _gl.Scissor(x, openGlY, width, height);
 
         if (!_scissorEnabled)
         {
@@ -157,14 +157,14 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             ? proceduralVertexCount
             : Get<OpenGLVertexArrayResource>(drawList.VertexArray).VertexCount;
 
-        GLEnum primitive = PrepareDraw(drawList);
+        PrimitiveType primitive = PrepareDraw(drawList);
         if (instances > 1)
         {
-            _gl.DrawArraysInstanced(primitive, 0, vertexCount, instances);
+            _gl.DrawArraysInstanced(primitive, 0, (int)vertexCount, (int)instances);
         }
         else
         {
-            _gl.DrawArrays(primitive, 0, vertexCount);
+            _gl.DrawArrays(primitive, 0, (int)vertexCount);
         }
     }
 
@@ -180,21 +180,21 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         ArgumentOutOfRangeException.ThrowIfGreaterThan(firstIndex, indexArray.Count);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(indexCount, indexArray.Count - firstIndex);
 
-        GLEnum primitive = PrepareDraw(drawList);
-        _gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, indexArray.Handle);
+        PrimitiveType primitive = PrepareDraw(drawList);
+        _gl.BindBuffer(BufferTarget.ElementArrayBuffer, indexArray.Handle);
         int indexSize = indexArray.Type == DrawElementsType.UnsignedShort ? sizeof(ushort) : sizeof(uint);
         void* offset = (void*)(indexArray.OffsetInBytes + (long)firstIndex * indexSize);
         if (instances > 1)
         {
-            _gl.DrawElementsInstanced(primitive, indexCount, (GLEnum)indexArray.Type, offset, instances);
+            _gl.DrawElementsInstanced(primitive, (int)indexCount, indexArray.Type, offset, (int)instances);
         }
         else
         {
-            _gl.DrawElements(primitive, indexCount, (GLEnum)indexArray.Type, offset);
+            _gl.DrawElements(primitive, (int)indexCount, indexArray.Type, offset);
         }
     }
 
-    private GLEnum PrepareDraw(DrawListState drawList)
+    private PrimitiveType PrepareDraw(DrawListState drawList)
     {
         OpenGLRenderPipelineResource pipeline = Get<OpenGLRenderPipelineResource>(drawList.Pipeline);
         OpenGLShaderProgramResource program = Get<OpenGLShaderProgramResource>(pipeline.Program);
@@ -202,7 +202,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             ? Get<OpenGLVertexArrayResource>(drawList.VertexArray).Handle
             : GetEmptyVertexArray());
         BindUniformSets(drawList, program);
-        return (GLEnum)pipeline.Primitive;
+        return pipeline.Primitive;
     }
 
     public void DrawListEnd() => _activeDrawList = null;
@@ -220,7 +220,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             _boundFramebuffer = target.Handle;
         }
 
-        _gl.Viewport(0, 0, (uint)target.Width, (uint)target.Height);
+        _gl.Viewport(0, 0, target.Width, target.Height);
         _gl.ActiveTexture(TextureUnit.Texture0);
 
         // A clear must not be restricted by state left over from an earlier draw list.
@@ -299,7 +299,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
                 {
                     OpenGLBufferResource buffer = Get<OpenGLBufferResource>(uniform.ResourceId);
 
-                    _gl.BindBufferBase((GLEnum)BufferTargetARB.UniformBuffer, blockBinding, buffer.Handle);
+                    _gl.BindBufferBase(BufferTarget.UniformBuffer, blockBinding, buffer.Handle);
                     blockBinding++;
                     break;
                 }

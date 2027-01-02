@@ -8,29 +8,16 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
     private ResourceId AllocateMultisampleTexture(in TextureFormat format, int sampleCount)
     {
         OpenGLFormatDescription description = OpenGLConversions.GetFormat(format.Format);
-        var handle = 0u;
-
-        _gl.GenTextures(1, &handle);
+        uint handle = _gl.GenTexture();
         _gl.BindTexture(TextureTarget.Texture2DMultisample, handle);
-        _gl.TexImage2DMultisample(
-            TextureTarget.Texture2DMultisample,
-            (uint)sampleCount,
-            description.InternalFormat,
-            (uint)format.Width,
-            (uint)format.Height,
-            true);
-
-        _gl.GetTexLevelParameter(
-            TextureTarget.Texture2DMultisample,
-            0,
-            GLEnum.TextureSamples,
-            out int actualSamples);
+        _gl.TexImage2DMultisample(TextureTarget.Texture2DMultisample, sampleCount, description.InternalFormat,
+            format.Width, format.Height);
+        int actualSamples = _gl.GetTexLevelParameter(TextureTarget.Texture2DMultisample, 0, GLEnum.TextureSamples);
 
         if (actualSamples != sampleCount)
         {
-            var failedHandle = handle;
             _gl.BindTexture(TextureTarget.Texture2DMultisample, 0);
-            _gl.DeleteTextures(1, &failedHandle);
+            _gl.DeleteTexture(handle);
 
             throw new SalixBackendException(SR.MultisampleSampleCountUnavailable(sampleCount, actualSamples));
         }
@@ -146,7 +133,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         _gl.BindTexture(source.Target, source.Handle);
         _gl.BindSampler(0, 0);
         BindVertexArray(GetEmptyVertexArray());
-        _gl.Viewport(0, 0, (uint)source.Format.Width, (uint)source.Format.Height);
+        _gl.Viewport(0, 0, source.Format.Width, source.Format.Height);
         _gl.Disable(EnableCap.CullFace);
         _gl.Disable(EnableCap.DepthTest);
         _gl.Disable(EnableCap.StencilTest);

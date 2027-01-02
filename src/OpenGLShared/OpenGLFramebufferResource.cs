@@ -18,15 +18,14 @@ internal sealed class OpenGLFramebufferResource : OpenGLResource
     /// <summary>The draw buffer selection installed when the framebuffer was created, restored after a resolve.</summary>
     public DrawBufferMode[] DrawBuffers = [];
 
-    public override unsafe void Destroy(GL gl)
+    public override void Destroy(GL gl)
     {
         if (Handle == 0)
         {
             return;
         }
 
-        uint handle = Handle;
-        gl.DeleteFramebuffers(1, &handle);
+        gl.DeleteFramebuffer(Handle);
         Handle = 0;
     }
 }

@@ -2,18 +2,6 @@ namespace Salix.Graphics.OpenGL;
 
 internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
-    private GraphicsCapabilities GetCapabilities(int version)
-    {
-        bool anisotropy = version >= 46 || _gl.IsExtensionPresent("GL_ARB_texture_filter_anisotropic")
-            || _gl.IsExtensionPresent("GL_EXT_texture_filter_anisotropic");
-        return GetLimits(ShaderFormat.Glsl330,
-            maximumAnisotropy: anisotropy ? _gl.GetFloat(GLEnum.MaxTextureMaxAnisotropy) : 1,
-            supportsWireframe: true,
-            supportsDepthClamp: true,
-            supportsIndependentBlend: version >= 40 || _gl.IsExtensionPresent("GL_ARB_draw_buffers_blend"),
-            supportsClampToBorder: true);
-    }
-
     public TextureSupport GetTextureSupport(in TextureFormat format)
     {
         if ((format.Usage & TextureUsageBits.Storage) != 0) return default;
@@ -25,7 +13,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         bool multisampled = format.Samples > TextureSamples.Samples1;
         TextureTarget target = multisampled ? TextureTarget.Texture2DMultisample : OpenGLConversions.ToTextureTarget(format.Type);
         InternalFormat native = OpenGLConversions.GetFormat(format.Format).InternalFormat;
-        if (_hasInternalFormatQuery2)
+        if (_gl.HasInternalFormatQuery2)
         {
             if (Query(GLEnum.InternalformatSupported) == 0) return default;
             if ((color || (format.Usage & TextureUsageBits.DepthStencilAttachment) != 0) && Query(GLEnum.FramebufferRenderable) == 0)
@@ -42,30 +30,19 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         if (multisampled && !SupportsSampleCount(format, native, depth)) return default;
         bool rgba8 = color && OpenGLConversions.IsColorReadbackFormat(format.Format);
         return new TextureSupport(
-            canFilterLinearly: sampling && (!_hasInternalFormatQuery2 || Query(GLEnum.Filter) != 0),
-            canBlend: color && (!_hasInternalFormatQuery2 || Query(GLEnum.FramebufferBlend) != 0),
+            canFilterLinearly: sampling && (!_gl.HasInternalFormatQuery2 || Query(GLEnum.Filter) != 0),
+            canBlend: color && (!_gl.HasInternalFormatQuery2 || Query(GLEnum.FramebufferBlend) != 0),
             canReadColor: rgba8 && !multisampled,
             canResolveColor: rgba8 && multisampled);
 
-        int Query(GLEnum property)
-        {
-            _gl.GetInternalformat(target, native, property, 1, out int value);
-            return value;
-        }
+        int Query(GLEnum property) => _gl.GetInternalFormat((GLEnum)target, native, property);
     }
 
     private bool SupportsSampleCount(in TextureFormat format, InternalFormat native, bool depth)
     {
         int samples = (int)format.Samples;
-        if (_hasInternalFormatQuery2)
-        {
-            const TextureTarget target = TextureTarget.Texture2DMultisample;
-            _gl.GetInternalformat(target, native, GLEnum.NumSampleCounts, 1, out int count);
-            if (count == 0) return false;
-            Span<int> counts = stackalloc int[count];
-            _gl.GetInternalformat(target, native, GLEnum.Samples, counts);
-            return counts.Contains(samples);
-        }
+        if (_gl.HasInternalFormatQuery2)
+            return _gl.SupportsSampleCount((GLEnum)TextureTarget.Texture2DMultisample, native, samples);
 
         // GL 3.3 may round up the requested count. A proxy tests this without replacing any texture binding.
         if (samples > GetMaximumSamples() || samples > _gl.GetInteger(depth ? GLEnum.MaxDepthTextureSamples : GLEnum.MaxColorTextureSamples))
@@ -73,8 +50,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             return false;
         }
         const TextureTarget proxy = TextureTarget.ProxyTexture2DMultisample;
-        _gl.TexImage2DMultisample(proxy, (uint)samples, native, (uint)format.Width, (uint)format.Height, true);
-        _gl.GetTexLevelParameter(proxy, 0, GLEnum.TextureSamples, out int actualSamples);
-        return actualSamples == samples;
+        _gl.TexImage2DMultisample(proxy, samples, native, format.Width, format.Height);
+        return _gl.GetTexLevelParameter(proxy, 0, GLEnum.TextureSamples) == samples;
     }
 }

@@ -137,13 +137,13 @@ internal static class OpenGLConversions
         _ => throw new SalixBackendException(SR.UnsupportedBlendFactor(factor))
     };
 
-    public static BlendEquationModeEXT ToBlendOperation(BlendOperation operation) => operation switch
+    public static BlendEquation ToBlendOperation(BlendOperation operation) => operation switch
     {
-        BlendOperation.Add => BlendEquationModeEXT.FuncAdd,
-        BlendOperation.Subtract => BlendEquationModeEXT.FuncSubtract,
-        BlendOperation.ReverseSubtract => BlendEquationModeEXT.FuncReverseSubtract,
-        BlendOperation.Minimum => BlendEquationModeEXT.Min,
-        BlendOperation.Maximum => BlendEquationModeEXT.Max,
+        BlendOperation.Add => BlendEquation.FuncAdd,
+        BlendOperation.Subtract => BlendEquation.FuncSubtract,
+        BlendOperation.ReverseSubtract => BlendEquation.FuncReverseSubtract,
+        BlendOperation.Minimum => BlendEquation.Min,
+        BlendOperation.Maximum => BlendEquation.Max,
         _ => throw new SalixBackendException(SR.UnsupportedBlendOperation(operation))
     };
 

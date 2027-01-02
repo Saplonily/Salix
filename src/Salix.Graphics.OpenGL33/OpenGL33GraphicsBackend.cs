@@ -9,7 +9,6 @@ namespace Salix.Graphics.OpenGL33;
 public sealed class OpenGL33GraphicsBackend : IGraphicsBackend
 {
     private IOpenGLPlatformContext? _context;
-    private GL? _gl;
     private OpenGLRenderingDeviceBackend? _device;
     private int _swapInterval = int.MinValue;
 
@@ -32,21 +31,26 @@ public sealed class OpenGL33GraphicsBackend : IGraphicsBackend
             throw new SalixBackendException(SR.ContextCreationFailed);
         }
 
-        context.MakeCurrent();
-
         _context = context;
-        _gl = GL.GetApi(name =>
+        try
         {
-            nint address = context.GetProcedureAddress(name);
-            // A 3.3 driver exposing ARB_draw_buffers_blend may only export the suffixed entry points.
-            return address == 0 && name is "glBlendFuncSeparatei" or "glBlendEquationSeparatei"
-                ? context.GetProcedureAddress(name + "ARB") : address;
-        });
-        _device = new OpenGLRenderingDeviceBackend(_gl, options, window.ClientWidth, window.ClientHeight);
-        _swapInterval = int.MinValue;
-        ApplySwapInterval(options.VerticalSync);
-
-        return new RenderingDevice(_device);
+            context.MakeCurrent();
+            GL gl = new(name =>
+            {
+                nint address = context.GetProcedureAddress(name);
+                // A 3.3 driver exposing ARB_draw_buffers_blend may only export the suffixed entry points.
+                return address == 0 && name is "glBlendFuncSeparatei" or "glBlendEquationSeparatei"
+                    ? context.GetProcedureAddress(name + "ARB") : address;
+            });
+            _device = new OpenGLRenderingDeviceBackend(gl, options, window.ClientWidth, window.ClientHeight);
+            ApplySwapInterval(options.VerticalSync);
+            return new RenderingDevice(_device);
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
     }
 
     public void ResizeBackbuffer(int width, int height)
@@ -67,17 +71,18 @@ public sealed class OpenGL33GraphicsBackend : IGraphicsBackend
 
     public void Dispose()
     {
-        _device?.Dispose();
-        _device = null;
-
-        _gl?.Dispose();
-        _gl = null;
-
-        if (_context is not null)
+        try
         {
-            _context.ClearCurrent();
-            _context.Dispose();
+            _device?.Dispose();
+        }
+        finally
+        {
+            _device = null;
+            IOpenGLPlatformContext? context = _context;
             _context = null;
+            _swapInterval = int.MinValue;
+            context?.ClearCurrent();
+            context?.Dispose();
         }
     }
 

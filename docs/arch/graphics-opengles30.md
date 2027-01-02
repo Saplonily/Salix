@@ -1,10 +1,10 @@
 # 图形后端：OpenGL ES 3.0
 
-[Salix.Graphics.OpenGLES30](../../src/Salix.Graphics.OpenGLES30/) 只引用 `Salix` 与 `Silk.NET.OpenGLES`。它与[桌面 GL](graphics-opengl33.md) 分别编译 [OpenGLShared](../../src/OpenGLShared/) 中的设备分部类、资源表、DrawList、着色器和帧缓冲逻辑。程序包选择 `GlslEs300`，绑定槽、目标 Y 方向、深度约定和读回行序与桌面 GL 一致。
+[Salix.Graphics.OpenGLES30](../../src/Salix.Graphics.OpenGLES30/) 只引用 `Salix`。它与[桌面 GL](graphics-opengl33.md) 共享 [OpenGLShared](../../src/OpenGLShared/) 中的设备逻辑和枚举、[OpenGLNative](../../src/OpenGLNative/) 中的原生绑定，`GL.ES.cs` 负责 ES 专用入口和扩展判断。程序包选择 `GlslEs300`，绑定槽、目标 Y 方向、深度约定和读回行序与桌面 GL 一致。
 
 ## 上下文、窗口表面与呈现
 
-`OpenGLES30GraphicsBackend` 通过 `IPlatformWindow.GetFeature<IOpenGLESPlatformContext>()` 获取上下文。平台负责创建并激活上下文、解析入口、设置交换间隔和交换缓冲；图形后端不直接调用 EGL。设备及 Silk.NET 绑定在上下文仍为当前上下文时释放，最后由平台特性解绑并销毁上下文。初始化失败也释放已取得的特性。
+`OpenGLES30GraphicsBackend` 通过 `IPlatformWindow.GetFeature<IOpenGLESPlatformContext>()` 获取上下文。平台负责创建并激活上下文、解析入口、设置交换间隔和交换缓冲；图形后端不直接调用 EGL。设备在上下文仍为当前上下文时释放，最后由平台特性解绑并销毁上下文。初始化失败也释放已取得的特性。
 
 `OpenGLRenderingDeviceBackend.ES.cs` 在设备初始化和 `ResizeBackbuffer` 时检查默认绘制帧缓冲的 `GL_BACK` 颜色编码和 `GL_SAMPLE_BUFFERS`，随后恢复原绘制绑定。ES 按目标编码自动执行 sRGB 写入，不依赖 `GL_FRAMEBUFFER_SRGB`。替换窗口表面必须保持上下文并向宿主报告尺寸事件；即使尺寸相同也要触发检查，并在下一次呈现时重新设置交换间隔。
 

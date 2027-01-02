@@ -135,8 +135,8 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             BlendingFactor destinationColor = OpenGLConversions.ToBlendFactor(blend.DestinationColorBlendFactor);
             BlendingFactor sourceAlpha = OpenGLConversions.ToBlendFactor(blend.SourceAlphaBlendFactor);
             BlendingFactor destinationAlpha = OpenGLConversions.ToBlendFactor(blend.DestinationAlphaBlendFactor);
-            BlendEquationModeEXT colorOperation = OpenGLConversions.ToBlendOperation(blend.ColorBlendOperation);
-            BlendEquationModeEXT alphaOperation = OpenGLConversions.ToBlendOperation(blend.AlphaBlendOperation);
+            BlendEquation colorOperation = OpenGLConversions.ToBlendOperation(blend.ColorBlendOperation);
+            BlendEquation alphaOperation = OpenGLConversions.ToBlendOperation(blend.AlphaBlendOperation);
             if (shared)
             {
                 _gl.Enable(EnableCap.Blend);

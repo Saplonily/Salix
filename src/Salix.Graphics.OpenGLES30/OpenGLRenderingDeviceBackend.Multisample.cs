@@ -11,7 +11,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         try
         {
             _gl.BindRenderbuffer(target, handle);
-            _gl.RenderbufferStorageMultisample(target, (uint)sampleCount, native, (uint)format.Width, (uint)format.Height);
+            _gl.RenderbufferStorageMultisample(target, sampleCount, native, format.Width, format.Height);
             CheckError("glRenderbufferStorageMultisample");
             int actual = _gl.GetRenderbufferParameter(target, GLEnum.RenderbufferSamples);
             if (actual != sampleCount) throw new SalixBackendException(SR.MultisampleSampleCountUnavailable(sampleCount, actual));

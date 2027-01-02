@@ -9,6 +9,8 @@ namespace Salix.Graphics.OpenGL;
 /// </summary>
 internal static partial class SR
 {
+    internal static string EntryPointMissing(string name) => Format(nameof(EntryPointMissing), DisplayName, name);
+
     internal static string WireframeUnsupported => Get(nameof(WireframeUnsupported));
     internal static string DepthClampUnsupported => Get(nameof(DepthClampUnsupported));
     internal static string ClampToBorderUnsupported => Get(nameof(ClampToBorderUnsupported));

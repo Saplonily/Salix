@@ -15,6 +15,17 @@ public sealed class OpenGLES30Tests
     }
 
     [TestMethod]
+    public void Initialize_MissingRequiredEntryPointReportsNameAndReleasesContext()
+    {
+        using EglTestWindow window = new() { MissingEntryPoint = "glDrawElements" };
+        using OpenGLES30GraphicsBackend graphics = new();
+        SalixBackendException error = Assert.ThrowsExactly<SalixBackendException>(() =>
+            graphics.Initialize(window, new GraphicsOptions { UseSrgbBackbuffer = false }));
+        StringAssert.Contains(error.Message, window.MissingEntryPoint);
+        Assert.IsFalse(window.HasContext);
+    }
+
+    [TestMethod]
     public void Initialize_RejectsLinearSurfaceWhenSrgbWasRequested()
     {
         using EglTestWindow window = new();

@@ -33,7 +33,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
                 program.RequiredBufferCount = Math.Max(program.RequiredBufferCount, block.BufferSlot + 1);
                 mappedBlocks++;
             }
-            if (mappedBlocks != _gl.GetProgram(handle, ProgramPropertyARB.ActiveUniformBlocks))
+            if (mappedBlocks != _gl.GetProgram(handle, ProgramParameter.ActiveUniformBlocks))
                 throw new SalixBackendException(SR.UniformBlockBindingMissing);
 
             List<(int Location, int TextureSlot, int SamplerSlot)> samplers = [];
@@ -57,12 +57,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         uint shader = _gl.CreateShader(type);
         try
         {
-            int length = source.Length;
-            fixed (byte* bytes = source)
-            {
-                byte* pointer = bytes;
-                _gl.ShaderSource(shader, 1, &pointer, &length);
-            }
+            _gl.ShaderSource(shader, source);
             _gl.CompileShader(shader);
             if (_gl.GetShader(shader, ShaderParameterName.CompileStatus) == 0)
             {
@@ -89,7 +84,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             uint vertex = CompileAndAttach(handle, ShaderType.VertexShader, vertexSource);
             uint fragment = CompileAndAttach(handle, ShaderType.FragmentShader, fragmentSource);
             _gl.LinkProgram(handle);
-            if (_gl.GetProgram(handle, ProgramPropertyARB.LinkStatus) == 0)
+            if (_gl.GetProgram(handle, ProgramParameter.LinkStatus) == 0)
             {
                 throw new SalixBackendException(SR.ProgramLinkFailed(_gl.GetProgramInfoLog(handle)));
             }
@@ -116,8 +111,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 
     private uint CreateSamplerObject(in SamplerState state, bool useMipmaps)
     {
-        var handle = 0u;
-        _gl.GenSamplers(1, &handle);
+        uint handle = _gl.GenSampler();
 
         int minFilter = (int)(useMipmaps
             ? OpenGLConversions.ToMinFilter(state)
@@ -125,15 +119,15 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 
         int magFilter = (int)OpenGLConversions.ToFilter(state.MagnificationFilter);
 
-        _gl.SamplerParameter(handle, SamplerParameterI.MinFilter, minFilter);
-        _gl.SamplerParameter(handle, SamplerParameterI.MagFilter, magFilter);
-        _gl.SamplerParameter(handle, SamplerParameterI.WrapS, (int)OpenGLConversions.ToWrapMode(state.RepeatU));
-        _gl.SamplerParameter(handle, SamplerParameterI.WrapT, (int)OpenGLConversions.ToWrapMode(state.RepeatV));
-        _gl.SamplerParameter(handle, SamplerParameterI.WrapR, (int)OpenGLConversions.ToWrapMode(state.RepeatW));
+        _gl.SamplerParameter(handle, SamplerParameterName.MinFilter, minFilter);
+        _gl.SamplerParameter(handle, SamplerParameterName.MagFilter, magFilter);
+        _gl.SamplerParameter(handle, SamplerParameterName.WrapS, (int)OpenGLConversions.ToWrapMode(state.RepeatU));
+        _gl.SamplerParameter(handle, SamplerParameterName.WrapT, (int)OpenGLConversions.ToWrapMode(state.RepeatV));
+        _gl.SamplerParameter(handle, SamplerParameterName.WrapR, (int)OpenGLConversions.ToWrapMode(state.RepeatW));
 
         if (state.AnisotropyMaximum > 1.0f)
         {
-            _gl.SamplerParameter(handle, SamplerParameterF.MaxAnisotropy, state.AnisotropyMaximum);
+            _gl.SamplerParameter(handle, SamplerParameterName.MaxAnisotropy, state.AnisotropyMaximum);
         }
 
         return handle;

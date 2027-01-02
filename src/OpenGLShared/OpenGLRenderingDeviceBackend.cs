@@ -101,8 +101,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend : IRenderingDe
 
         foreach (uint cachedSampler in _nonMipmapSamplers.Values)
         {
-            var handle = cachedSampler;
-            _gl.DeleteSamplers(1, &handle);
+            _gl.DeleteSampler(cachedSampler);
         }
 
         _nonMipmapSamplers.Clear();

@@ -9,6 +9,8 @@ internal sealed partial class EglTestWindow : IPlatformWindow, IOpenGLESPlatform
     private nint _context;
     private nint _surface;
 
+    public string? MissingEntryPoint { get; init; }
+    public bool HasContext => _context != 0;
     public int ClientWidth => 16;
     public int ClientHeight => 16;
     public float DpiScale => 1;
@@ -43,7 +45,7 @@ internal sealed partial class EglTestWindow : IPlatformWindow, IOpenGLESPlatform
         Require(_surface != 0 && eglMakeCurrent(_display, _surface, _surface, _context) != 0);
     }
 
-    public nint GetProcedureAddress(string procedureName) => eglGetProcAddress(procedureName);
+    public nint GetProcedureAddress(string procedureName) => procedureName == MissingEntryPoint ? 0 : eglGetProcAddress(procedureName);
     public void SetSwapInterval(int interval) => Require(eglSwapInterval(_display, interval < 0 ? 1 : interval) != 0);
     public void SwapBuffers() => Require(eglSwapBuffers(_display, _surface) != 0);
 
@@ -54,6 +56,8 @@ internal sealed partial class EglTestWindow : IPlatformWindow, IOpenGLESPlatform
         if (_surface != 0) eglDestroySurface(_display, _surface);
         if (_context != 0) eglDestroyContext(_display, _context);
         eglTerminate(_display);
+        _surface = 0;
+        _context = 0;
         _display = 0;
     }
 

@@ -1,6 +1,6 @@
 ---
 name: salix-graphics-backends
-description: Use for implementation changes in src/OpenGLShared, src/Salix.Graphics.OpenGL33, src/Salix.Graphics.OpenGLES30, src/Salix.Graphics.DirectX11, or src/Salix.Graphics.Dummy, including their implementations of the core graphics contract.
+description: Use for implementation changes in src/OpenGLShared, src/OpenGLNative, src/Salix.Graphics.OpenGL33, src/Salix.Graphics.OpenGLES30, src/Salix.Graphics.DirectX11, or src/Salix.Graphics.Dummy, including their implementations of the core graphics contract.
 ---
 
 # Salix concrete graphics backends
@@ -21,7 +21,7 @@ DrawList calls execute in order. Begin binds the target and resets per-list stat
 
 ## OpenGL-specific details
 
-`src/OpenGLShared/` contains source files compiled directly into both backends, not a project. Use each backend's project-level Silk.NET import and `GL` instance; do not create a second function table. Keep context and presentation, capability queries, profile-specific state and native multisample operations in `src/Salix.Graphics.OpenGL33/` or `src/Salix.Graphics.OpenGLES30/`.
+Both backends compile `src/OpenGLShared/` (device logic and GL enums) and `src/OpenGLNative/` (common native bindings) directly. Each context owns a single `GL` instance with `delegate* unmanaged` entry points resolved through the platform context. Keep context and presentation, profile-specific bindings, capability queries, state and native multisample operations in `src/Salix.Graphics.OpenGL33/` or `src/Salix.Graphics.OpenGLES30/`.
 
 ES requires a single-sampled surface with the requested native encoding. Check the default draw framebuffer on initialization and resize, including same-size surface replacement. Preserve the context and restore offscreen bindings. ES 3.0 multisample attachments use renderbuffers, with exact per-format sample counts and slot-preserving draw buffers during blits. Set `SALIX_TEST_GLES=1` with a compatible `libEGL` to run the optional pbuffer tests.
 

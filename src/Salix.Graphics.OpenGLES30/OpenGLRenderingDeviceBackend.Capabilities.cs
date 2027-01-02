@@ -3,9 +3,6 @@ namespace Salix.Graphics.OpenGL;
 internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
     private int _maximumRenderbufferSize;
-    private bool _floatLinear;
-    private bool _floatColor;
-    private bool _floatBlend;
 
     public TextureSupport GetTextureSupport(in TextureFormat format)
     {
@@ -17,13 +14,13 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         bool sampling = (format.Usage & TextureUsageBits.Sampling) != 0;
         bool multisampled = format.Samples > TextureSamples.Samples1;
         bool floating = IsFloatColor(format.Format);
-        if (color && floating && (!_floatColor || format.Format == DataFormat.R32G32B32Float)) return default;
+        if (color && floating && (!_gl.SupportsFloatColor || format.Format == DataFormat.R32G32B32Float)) return default;
         if (multisampled && !SupportsSampleCount(format)) return default;
 
         bool rgba8 = color && OpenGLConversions.IsColorReadbackFormat(format.Format);
         return new TextureSupport(
-            canFilterLinearly: sampling && !depth && (!floating || _floatLinear),
-            canBlend: color && (!floating || _floatBlend),
+            canFilterLinearly: sampling && !depth && (!floating || _gl.SupportsFloatLinear),
+            canBlend: color && (!floating || _gl.SupportsFloatBlend),
             canReadColor: rgba8 && !multisampled,
             canResolveColor: rgba8 && multisampled);
     }
@@ -32,11 +29,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
     {
         if (format.Width > _maximumRenderbufferSize || format.Height > _maximumRenderbufferSize) return false;
         InternalFormat native = OpenGLConversions.GetFormat(format.Format).InternalFormat;
-        _gl.GetInternalformat(GLEnum.Renderbuffer, native, GLEnum.NumSampleCounts, 1, out int count);
-        if (count == 0) return false;
-        Span<int> counts = stackalloc int[count];
-        _gl.GetInternalformat(GLEnum.Renderbuffer, native, GLEnum.Samples, counts);
-        return counts.Contains((int)format.Samples);
+        return _gl.SupportsSampleCount(GLEnum.Renderbuffer, native, (int)format.Samples);
     }
 
     private static bool IsFloatColor(DataFormat format) => format is DataFormat.R32Float or DataFormat.R32G32Float
@@ -49,7 +42,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 
     partial void ValidateBlending(ReadOnlySpan<AttachmentFormat> attachments, ReadOnlySpan<PipelineColorBlendAttachment> blends)
     {
-        if (_floatBlend) return;
+        if (_gl.SupportsFloatBlend) return;
         int colorIndex = 0;
         foreach (AttachmentFormat attachment in attachments)
         {
@@ -69,7 +62,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 
     partial void ValidateFiltering(in TextureFormat format, OpenGLSamplerResource? sampler)
     {
-        if (!OpenGLConversions.IsDepthStencil(format.Format) && (_floatLinear || !IsFloatColor(format.Format))) return;
+        if (!OpenGLConversions.IsDepthStencil(format.Format) && (_gl.SupportsFloatLinear || !IsFloatColor(format.Format))) return;
         if (sampler is null || sampler.State.MagnificationFilter == SamplerFilter.Linear
             || sampler.State.MinificationFilter == SamplerFilter.Linear
             || (format.Mipmaps > 1 && sampler.State.MipmapFilter == SamplerFilter.Linear))

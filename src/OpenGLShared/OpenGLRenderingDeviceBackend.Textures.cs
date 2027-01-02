@@ -31,8 +31,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         PrepareUpload(ref description, ref initialData, format.Width, format.Height,
             format.Type == TextureType.TextureCube ? 6 : Math.Max(format.ArrayLayers, format.Depth), allowEmpty: true);
 
-        var handle = 0u;
-        _gl.GenTextures(1, &handle);
+        uint handle = _gl.GenTexture();
 
         _gl.BindTexture(target, handle);
         _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 1);
@@ -49,14 +48,14 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
                 {
                 case TextureType.Texture2D:
                     _gl.TexImage2D(
-                        (GLEnum)target,
+                        target,
                         level,
-                        (int)description.InternalFormat,
-                        (uint)width,
-                        (uint)height,
+                        description.InternalFormat,
+                        width,
+                        height,
                         0,
-                        (GLEnum)description.PixelFormat,
-                        (GLEnum)description.PixelType,
+                        description.PixelFormat,
+                        description.PixelType,
                         data);
                     break;
 
@@ -65,14 +64,14 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
                     for (int face = 0; face < 6; face++)
                     {
                         _gl.TexImage2D(
-                            (GLEnum)TextureTarget.TextureCubeMapPositiveX + face,
+                            TextureTarget.TextureCubeMapPositiveX + (uint)face,
                             level,
-                            (int)description.InternalFormat,
-                            (uint)width,
-                            (uint)height,
+                            description.InternalFormat,
+                            width,
+                            height,
                             0,
-                            (GLEnum)description.PixelFormat,
-                            (GLEnum)description.PixelType,
+                            description.PixelFormat,
+                            description.PixelType,
                             data == null ? null : (byte*)data + face * faceByteCount);
                     }
 
@@ -82,30 +81,30 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
                 {
                     int depth = Math.Max(1, format.Depth >> level);
                     _gl.TexImage3D(
-                        (GLEnum)target,
+                        target,
                         level,
-                        (int)description.InternalFormat,
-                        (uint)width,
-                        (uint)height,
-                        (uint)depth,
+                        description.InternalFormat,
+                        width,
+                        height,
+                        depth,
                         0,
-                        (GLEnum)description.PixelFormat,
-                        (GLEnum)description.PixelType,
+                        description.PixelFormat,
+                        description.PixelType,
                         data);
                     break;
                 }
 
                 case TextureType.Texture2DArray:
                     _gl.TexImage3D(
-                        (GLEnum)target,
+                        target,
                         level,
-                        (int)description.InternalFormat,
-                        (uint)width,
-                        (uint)height,
-                        (uint)format.ArrayLayers,
+                        description.InternalFormat,
+                        width,
+                        height,
+                        format.ArrayLayers,
                         0,
-                        (GLEnum)description.PixelFormat,
-                        (GLEnum)description.PixelType,
+                        description.PixelFormat,
+                        description.PixelType,
                         data);
                     break;
                 }
@@ -150,58 +149,58 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             {
             case TextureType.Texture2D:
                 _gl.TexSubImage2D(
-                    (GLEnum)resource.Target,
+                    resource.Target,
                     level,
                     0,
                     0,
-                    (uint)width,
-                    (uint)height,
-                    (GLEnum)description.PixelFormat,
-                    (GLEnum)description.PixelType,
+                    width,
+                    height,
+                    description.PixelFormat,
+                    description.PixelType,
                     pointer);
                 break;
 
             case TextureType.TextureCube:
                 _gl.TexSubImage2D(
-                    (GLEnum)TextureTarget.TextureCubeMapPositiveX + (int)layer,
+                    TextureTarget.TextureCubeMapPositiveX + layer,
                     level,
                     0,
                     0,
-                    (uint)width,
-                    (uint)height,
-                    (GLEnum)description.PixelFormat,
-                    (GLEnum)description.PixelType,
+                    width,
+                    height,
+                    description.PixelFormat,
+                    description.PixelType,
                     pointer);
                 break;
 
             case TextureType.Texture2DArray:
                 _gl.TexSubImage3D(
-                    (GLEnum)resource.Target,
+                    resource.Target,
                     level,
                     0,
                     0,
                     (int)layer,
-                    (uint)width,
-                    (uint)height,
+                    width,
+                    height,
                     1,
-                    (GLEnum)description.PixelFormat,
-                    (GLEnum)description.PixelType,
+                    description.PixelFormat,
+                    description.PixelType,
                     pointer);
                 break;
 
             case TextureType.Texture3D:
             {
                 _gl.TexSubImage3D(
-                    (GLEnum)resource.Target,
+                    resource.Target,
                     level,
                     0,
                     0,
                     0,
-                    (uint)width,
-                    (uint)height,
-                    (uint)depth,
-                    (GLEnum)description.PixelFormat,
-                    (GLEnum)description.PixelType,
+                    width,
+                    height,
+                    depth,
+                    description.PixelFormat,
+                    description.PixelType,
                     pointer);
                 break;
             }

@@ -1,11 +1,13 @@
 # 图形后端：OpenGL 3.3
 
-`Salix.Graphics.OpenGL33` 通过 `Silk.NET.OpenGL` `2.23.0` 绑定 GL 函数（经 `context.GetProcedureAddress` 惰性解析），由驱动编译和链接 GLSL 330。
+[桌面后端](../../src/Salix.Graphics.OpenGL33/) 和 [OpenGL ES 后端](graphics-opengles30.md) 分别编译 [OpenGLShared](../../src/OpenGLShared/) 中的设备逻辑与 GL 枚举，以及 [OpenGLNative](../../src/OpenGLNative/) 中的原生函数绑定。两个共享目录都不生成程序集。桌面着色器由驱动编译和链接 GLSL 330。
 
-[桌面后端](../../src/Salix.Graphics.OpenGL33/) 直接编译 [OpenGLShared](../../src/OpenGLShared/) 的源码，并通过项目级 `Using` 选择 Silk.NET 绑定。共享目录不生成程序集。`OpenGLRenderingDeviceBackend` 的分部类在同一程序集内直接调用 `GL`。
+每个上下文激活后独立创建 `GL`，通过平台的 `GetProcedureAddress` 取得 `delegate* unmanaged` 函数指针。初始化时按版本和扩展加载可选入口，必需入口缺失时抛出带函数名的 `SalixBackendException`。指针只在对应上下文的生命周期内使用，不跨设备缓存。
 
 | 位置 | 文件 | 职责 |
 | --- | --- | --- |
+| 原生共享 | `GL.cs`、`GL.Commands.cs`、`GL.Shaders.cs` | 入口解析、公共命令、着色器源码与日志的 UTF-8 互操作 |
+| 桌面 | `GL.Desktop.cs` | 桌面专用入口、扩展与版本判断 |
 | 桌面 | `OpenGL33GraphicsBackend.cs` | 上下文、设备创建、呈现与销毁 |
 | 桌面 | `OpenGLRenderingDeviceBackend.Desktop.cs` | 桌面状态初始化、sRGB 写入、多采样开关、线框与深度夹紧 |
 | 桌面 | `OpenGLRenderingDeviceBackend.Capabilities.cs`、`.Multisample.cs` | 设备与格式能力查询、多采样存储和颜色解析 |

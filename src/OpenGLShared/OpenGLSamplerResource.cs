@@ -5,15 +5,14 @@ internal sealed class OpenGLSamplerResource : OpenGLResource
     public uint Handle;
     public SamplerState State;
 
-    public override unsafe void Destroy(GL gl)
+    public override void Destroy(GL gl)
     {
         if (Handle == 0)
         {
             return;
         }
 
-        uint handle = Handle;
-        gl.DeleteSamplers(1, &handle);
+        gl.DeleteSampler(Handle);
         Handle = 0;
     }
 }

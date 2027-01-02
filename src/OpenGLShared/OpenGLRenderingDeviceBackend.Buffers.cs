@@ -3,14 +3,14 @@ namespace Salix.Graphics.OpenGL;
 internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
     public ResourceId VertexBufferCreate(uint sizeInBytes, ReadOnlySpan<byte> data, bool isDynamic)
-        => CreateBuffer(BufferTargetARB.ArrayBuffer, sizeInBytes, data, isDynamic, IndexBufferFormat.UInt32);
+        => CreateBuffer(BufferTarget.ArrayBuffer, sizeInBytes, data, isDynamic, IndexBufferFormat.UInt32);
 
     // Allocate and update index storage without touching the element-buffer binding of any VAO.
     public ResourceId IndexBufferCreate(uint sizeInBytes, IndexBufferFormat format, ReadOnlySpan<byte> data, bool isDynamic)
-        => CreateBuffer(BufferTargetARB.CopyWriteBuffer, sizeInBytes, data, isDynamic, format);
+        => CreateBuffer(BufferTarget.CopyWriteBuffer, sizeInBytes, data, isDynamic, format);
 
     public ResourceId UniformBufferCreate(uint sizeInBytes, ReadOnlySpan<byte> data)
-        => CreateBuffer(BufferTargetARB.UniformBuffer, sizeInBytes, data, false, IndexBufferFormat.UInt32);
+        => CreateBuffer(BufferTarget.UniformBuffer, sizeInBytes, data, false, IndexBufferFormat.UInt32);
 
     public void BufferUpdate(ResourceId buffer, uint offsetInBytes, ReadOnlySpan<byte> data)
     {
@@ -19,14 +19,13 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 
         fixed (byte* pointer = data)
         {
-            _gl.BufferSubData((GLEnum)resource.Target, (nint)offsetInBytes, (nuint)data.Length, pointer);
+            _gl.BufferSubData(resource.Target, (nint)offsetInBytes, data.Length, pointer);
         }
     }
 
     public ResourceId VertexArrayCreate(uint vertexCount, VertexFormat vertexFormat, ReadOnlySpan<ResourceId> vertexBuffers, ReadOnlySpan<ulong> offsets)
     {
-        var handle = 0u;
-        _gl.GenVertexArrays(1, &handle);
+        uint handle = _gl.GenVertexArray();
         _gl.BindVertexArray(handle);
         _boundVertexArray = handle;
 
@@ -43,14 +42,14 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             OpenGLFormatDescription description = OpenGLConversions.GetFormat(attribute.Format);
             ulong baseOffset = bufferIndex < offsets.Length ? offsets[bufferIndex] : 0;
 
-            _gl.BindBuffer(BufferTargetARB.ArrayBuffer, buffer.Handle);
+            _gl.BindBuffer(BufferTarget.ArrayBuffer, buffer.Handle);
             _gl.EnableVertexAttribArray(attribute.Location);
             _gl.VertexAttribPointer(
                 attribute.Location,
                 description.ComponentCount,
-                (GLEnum)description.PixelType,
+                description.PixelType,
                 description.Normalized,
-                attribute.StrideInBytes,
+                (int)attribute.StrideInBytes,
                 (void*)(baseOffset + attribute.OffsetInBytes));
 
             if (attribute.Frequency == VertexFrequency.Instance)
@@ -79,23 +78,22 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
     }
 
     private ResourceId CreateBuffer(
-        BufferTargetARB target,
+        BufferTarget target,
         uint sizeInBytes,
         ReadOnlySpan<byte> data,
         bool isDynamic,
         IndexBufferFormat indexFormat)
     {
-        var handle = 0u;
-        _gl.GenBuffers(1, &handle);
+        uint handle = _gl.GenBuffer();
         _gl.BindBuffer(target, handle);
 
         fixed (byte* pointer = data)
         {
             _gl.BufferData(
-                (GLEnum)target,
-                (nuint)sizeInBytes,
+                target,
+                (nint)sizeInBytes,
                 pointer,
-                (GLEnum)(isDynamic ? BufferUsageARB.DynamicDraw : BufferUsageARB.StaticDraw));
+                isDynamic ? BufferUsage.DynamicDraw : BufferUsage.StaticDraw);
         }
 
         return _resources.Add(new OpenGLBufferResource

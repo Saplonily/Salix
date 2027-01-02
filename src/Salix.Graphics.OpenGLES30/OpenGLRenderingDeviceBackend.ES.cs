@@ -4,33 +4,13 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
     public string BackendName => "OpenGLES30";
 
-    internal string? IndexedBlendSuffix { get; private set; }
-
     private GraphicsCapabilities InitializeDevice()
     {
-        int version = _gl.GetInteger(GLEnum.MajorVersion) * 10 + _gl.GetInteger(GLEnum.MinorVersion);
-        if (version < 30) throw new SalixBackendException(SR.ContextVersionUnsupported(_gl.GetStringS(StringName.Version)));
         ValidateSurface();
-
-        if (version < 32)
-        {
-            if (_gl.IsExtensionPresent("GL_EXT_draw_buffers_indexed")) IndexedBlendSuffix = "EXT";
-            else if (_gl.IsExtensionPresent("GL_OES_draw_buffers_indexed")) IndexedBlendSuffix = "OES";
-        }
-
         _maximumRenderbufferSize = _gl.GetInteger(GLEnum.MaxRenderbufferSize);
-        _floatLinear = _gl.IsExtensionPresent("GL_OES_texture_float_linear");
-        _floatColor = version >= 32 || _gl.IsExtensionPresent("GL_EXT_color_buffer_float");
-        _floatBlend = _gl.IsExtensionPresent("GL_EXT_float_blend");
-        const GLEnum maxTextureMaxAnisotropyExt = (GLEnum)0x84FF;
-        bool anisotropy = _gl.IsExtensionPresent("GL_EXT_texture_filter_anisotropic");
-        return GetLimits(ShaderFormat.GlslEs300,
-            maximumAnisotropy: anisotropy ? _gl.GetFloat(maxTextureMaxAnisotropyExt) : 1,
-            supportsWireframe: false,
-            supportsDepthClamp: _gl.IsExtensionPresent("GL_EXT_depth_clamp"),
-            supportsIndependentBlend: version >= 32 || IndexedBlendSuffix is not null,
-            supportsClampToBorder: version >= 32 || _gl.IsExtensionPresent("GL_EXT_texture_border_clamp")
-                || _gl.IsExtensionPresent("GL_OES_texture_border_clamp"));
+        return GetLimits(ShaderFormat.GlslEs300, _gl.MaximumAnisotropy, supportsWireframe: false,
+            supportsDepthClamp: _gl.SupportsDepthClamp, supportsIndependentBlend: _gl.SupportsIndependentBlend,
+            supportsClampToBorder: _gl.SupportsClampToBorder);
     }
 
     internal void ValidateSurface()

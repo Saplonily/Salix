@@ -7,8 +7,7 @@
     <ProjectReference Include="..\Salix\Salix.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Silk.NET.OpenGLES" Version="2.23.0" />
-    <Using Include="Silk.NET.OpenGLES" />
+    <Compile Include="..\OpenGLNative\*.cs" LinkBase="OpenGLNative" />
     <Compile Include="..\OpenGLShared\*.cs" LinkBase="OpenGLShared" />
     <EmbeddedResource Include="..\OpenGLShared\Properties\Resources.resx" Link="Properties\Resources.resx" />
   </ItemGroup>

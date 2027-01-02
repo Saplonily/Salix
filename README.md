@@ -21,7 +21,7 @@ Android 示例单独使用 .NET 11 SDK 和 Android 工作负载，不参与桌�
 
 ## 依赖
 
-图形绑定使用 `Silk.NET`。着色器统一用 HLSL 编写，资源管线在构建时生成[多目标程序包](docs/modules/resources.md#着色器输出目标)，运行时按设备选择对应的源码和绑定。默认构建需要 `PATH` 中的 `dxc` 和 `glslangValidator`，应用运行时不依赖这两个工具或 SPIRV-Cross。
+OpenGL 和 OpenGL ES 使用框架自带的原生绑定，DirectX 11 使用 `Silk.NET`。着色器统一用 HLSL 编写，资源管线在构建时生成[多目标程序包](docs/modules/resources.md#着色器输出目标)，运行时按设备选择对应的源码和绑定。默认构建需要 `PATH` 中的 `dxc` 和 `glslangValidator`，应用运行时不依赖这两个工具或 SPIRV-Cross。
 
 音频库则依赖 `miniaudio` 本机库。
 
