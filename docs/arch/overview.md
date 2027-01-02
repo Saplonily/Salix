@@ -6,6 +6,7 @@
 应用 / 示例
   ├──> Salix.Desktop ──> Salix + Salix.IO + 桌面与 Dummy 后端
   ├──> Salix.Android ──> Salix + Salix.IO + Salix.Platform.Android + Salix.Graphics.OpenGLES30
+  ├──> Salix.Browser ──> Salix + Salix.Platform.Browser
   ├──> Salix.Actions ──> Salix
   ├──> Salix.Gameplay（纯 .NET，无 Salix 依赖）
   ├──> Salix.EC.2D ──> Salix.EC ──> Salix
@@ -23,7 +24,8 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | 核心 | `Salix` | 宿主、输入、平台/图形 SPI、`RenderingDevice` 门面；零文件 IO、零解码、零反射序列化 |
 | 桌面入口 | `Salix.Desktop` | 阻塞帧驱动、计时与限帧；静态引用核心与内置后端，按 OS 分支选择默认实现以支持裁剪与 AOT |
 | [Android 入口](platform-android.md) | `Salix.Android` | `SalixActivity`、可组合的 `AndroidGameHost`、游戏线程和帧调度 |
-| 平台 | `Salix.Platform.Win32`、`Linux`、`Android`、`Dummy` | 单向引用 `Salix` |
+| [浏览器入口](platform-browser.md) | `Salix.Browser` | `SalixBrowser.RunAsync`、页面生命周期和帧调度 |
+| 平台 | `Salix.Platform.Win32`、`Linux`、`Android`、`Browser`、`Dummy` | 单向引用 `Salix` |
 | 图形 | `Salix.Graphics.OpenGL33`、`OpenGLES30`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
 | 数据访问 | `Salix.IO` | 仅依赖 .NET，提供 Blob 源、可写存储和组合操作；宿主提供默认资源源、用户存储与缓存 |
 | 资源 | `Salix.Resource` | 仅引用 `Salix.IO`，负责加载器注册、缓存与所有权管理 |

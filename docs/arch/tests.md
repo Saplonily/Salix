@@ -14,6 +14,7 @@
 
 - **宿主测试**：`tests/Salix.Tests/TestDoubles` 提供 fake 平台、图形、设备与 `RecordingGame`，配合 `HostHarness` 按确定帧数与事件序列驱动公开 API，不在生产代码中加入测试钩子。
 - **Android 宿主测试**：`Salix.Tests` 直接编译不依赖 Android API 的 `AndroidGameSession.cs` 和 `AndroidSafeArea.cs`，验证暂停、Surface 替换、上下文释放后的重启、软件限帧、返回请求的会话隔离和安全区域坐标换算。原生窗口、系统返回与 EGL 绑定需要另用 [Android 示例](../guide/android.md) 验证。
+- **浏览器宿主测试**：`Salix.Tests` 直接编译 `BrowserGameSession.cs`，用模拟显示节拍验证挂起恢复、固定步余量、限帧和退出。Canvas 和 DOM 事件需要在浏览器中验证。
 - **渲染 CPU 测试**：`Salix.Tests` 复用同一 fake 设备验证 `Canvas2D` 合批、裁剪、材质快照、`BitmapFont` 排版及 `VertexPositionTextureColor` 的 32 字节 ABI。
 - **音频测试**：`AudioServerTests` 通过 `DummyAudioBackend` 手动推进时钟测试状态机、Cue 洗牌与并发上限；`StreamingTests` 通过离线 MiniAudio 与运行时生成的 WAV 校验混音采样、快照、淡变、循环与播放中卸载。
 - **视觉测试**：`BackendCases` 枚举当前平台后端，`GraphicsEnvironment` 在 Linux 未设置 `DISPLAY` 时跳过原生测试（设置 `DISPLAY` 后连接失败或渲染不符直接判负）。`TestShaders` 按 HLSL 阶段组合调用资源管线并缓存程序包，各后端从同一包加载。每个场景绘制两帧要求零差异，并运行 `AssertLayout` 语义探针防止错误参考图通过。
