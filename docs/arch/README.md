@@ -14,6 +14,7 @@
 | [浏览器平台与宿主](platform-browser.md) | Canvas、DOM 事件、页面生命周期和显示节拍 |
 | [图形后端：OpenGL 3.3](graphics-opengl33.md) | 共享原生绑定、VAO、Uniform 映射、深度与 Y 翻转、帧缓冲 |
 | [图形后端：OpenGL ES 3.0](graphics-opengles30.md) | 平台上下文、表面编码、可选能力与多采样 renderbuffer |
+| [图形后端：WebGL 2](graphics-webgl2.md) | Canvas 特性、同步互操作、后备缓冲编码与呈现 |
 | [图形后端：DirectX 11](graphics-directx11.md) | 设备与交换链、COM 所有权、输入布局、Uniform 槽位、回读 |
 | [资源层与素材管线](resources.md) | `ContentManager`、blob 源、图集/字体格式、Audio 包头、MSBuild 集成 |
 | [2D 绘制 `Salix.Rendering`](rendering.md) | `Renderer2D`、`Canvas2D`、流式合批、材质快照、字体排版 |

@@ -7,6 +7,7 @@
   ├──> Salix.Desktop ──> Salix + Salix.IO + 桌面与 Dummy 后端
   ├──> Salix.Android ──> Salix + Salix.IO + Salix.Platform.Android + Salix.Graphics.OpenGLES30
   ├──> Salix.Browser ──> Salix + Salix.Platform.Browser
+  ├──> Salix.Graphics.WebGL2 ──> Salix
   ├──> Salix.Actions ──> Salix
   ├──> Salix.Gameplay（纯 .NET，无 Salix 依赖）
   ├──> Salix.EC.2D ──> Salix.EC ──> Salix
@@ -26,7 +27,7 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | [Android 入口](platform-android.md) | `Salix.Android` | `SalixActivity`、可组合的 `AndroidGameHost`、游戏线程和帧调度 |
 | [浏览器入口](platform-browser.md) | `Salix.Browser` | `SalixBrowser.RunAsync`、页面生命周期和帧调度 |
 | 平台 | `Salix.Platform.Win32`、`Linux`、`Android`、`Browser`、`Dummy` | 单向引用 `Salix` |
-| 图形 | `Salix.Graphics.OpenGL33`、`OpenGLES30`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
+| 图形 | `Salix.Graphics.OpenGL33`、`OpenGLES30`、`WebGL2`、`DirectX11`、`Dummy` | 单向引用 `Salix`；互不引用，不引用平台程序集 |
 | 数据访问 | `Salix.IO` | 仅依赖 .NET，提供 Blob 源、可写存储和组合操作；宿主提供默认资源源、用户存储与缓存 |
 | 资源 | `Salix.Resource` | 仅引用 `Salix.IO`，负责加载器注册、缓存与所有权管理 |
 | 图形资源 | `Salix.Resource.Graphics` | 引用 `Salix`、`Salix.Resource` 和 `StbImageSharp`，提供 PNG 解码与图形资源加载器 |
@@ -38,7 +39,7 @@ src/Salix.AssetPipeline  （构建期独立 CLI，由 targets 进程调用，不
 | 场景与 EC | `Salix.EC`、`Salix.EC.2D` | `Salix.EC` 仅引用 `Salix`；`2D` 桥接 Rendering 与 Collision2D |
 | 工具 | `Salix.AssetPipeline` | 构建期工具，不被应用程序集引用 |
 
-桌面 GL 和 GLES 通过 `IPlatformWindow.GetFeature<TFeature>()` 分别获取 `IOpenGLPlatformContext` 和 `IOpenGLESPlatformContext`。DirectX 11 仅读取 `NativeHandle`。图形后端不直接引用平台程序集。
+桌面 GL、GLES 和 WebGL 2 通过 `IPlatformWindow.GetFeature<TFeature>()` 分别获取 `IOpenGLPlatformContext`、`IOpenGLESPlatformContext` 和 `IBrowserCanvas`。DirectX 11 仅读取 `NativeHandle`。图形后端不直接引用平台程序集。
 
 ## 启动、运行与销毁
 

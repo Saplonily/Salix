@@ -74,7 +74,7 @@ VertexFormat format = new(
 - `Frequency = VertexFrequency.Instance` 的属性取自 `vertexBuffers[1]` 并按实例步进。
 - 无顶点输入的程序化绘制可传入 `new VertexFormat()`。
 
-通常用 `content.Load<ShaderProgram>("world")` 从[多目标程序包](resources.md#着色器输出目标)加载程序。`device.Capabilities.ShaderFormat` 指明设备需要的源码格式：DirectX 11 使用 `Hlsl50`，OpenGL 3.3 使用 `Glsl330`，OpenGL ES 3.0 使用 `GlslEs300`。Dummy 返回 `null`，接受任一已知格式。
+通常用 `content.Load<ShaderProgram>("world")` 从[多目标程序包](resources.md#着色器输出目标)加载程序。`device.Capabilities.ShaderFormat` 指明设备需要的源码格式：DirectX 11 使用 `Hlsl50`，OpenGL 3.3 使用 `Glsl330`，OpenGL ES 3.0 和 WebGL 2 使用 `GlslEs300`。Dummy 返回 `null`，接受任一已知格式。
 
 已有目标语言源码时，可直接创建程序。以下示例用于 OpenGL 3.3，块 `Camera` 对应 `b0`，组合采样器 `image` 使用 `t2` 和 `s1`：
 

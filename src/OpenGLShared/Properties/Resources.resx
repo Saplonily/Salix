@@ -18,6 +18,15 @@
   <data name="ContextCreationFailed" xml:space="preserve">
     <value>Failed to create an {0} context.</value>
   </data>
+  <data name="WebGLInitializationFailed" xml:space="preserve">
+    <value>Failed to initialize WebGL 2: {0}</value>
+  </data>
+  <data name="WebGLContextLost" xml:space="preserve">
+    <value>The WebGL 2 context was lost. Start a new session on a fresh canvas.</value>
+  </data>
+  <data name="WebGLDrawingBufferMismatch" xml:space="preserve">
+    <value>The WebGL 2 drawing buffer does not provide an opaque, single-sampled linear surface of size {0} x {1}.</value>
+  </data>
   <data name="EntryPointMissing" xml:space="preserve">
     <value>The {0} context did not provide the required entry point '{1}'.</value>
   </data>
@@ -31,7 +40,7 @@
     <value>The OpenGL ES window surface must be single-sampled.</value>
   </data>
   <data name="TextureUnsupported" xml:space="preserve">
-    <value>The OpenGL ES device does not support this texture description: {0}.</value>
+    <value>The {1} device does not support this texture description: {0}.</value>
   </data>
   <data name="TextureDataIncomplete" xml:space="preserve">
     <value>The texture upload requires {0} bytes, but only {1} were supplied.</value>
@@ -43,7 +52,7 @@
     <value>The device cannot filter {0} textures linearly.</value>
   </data>
   <data name="NativeOperationFailed" xml:space="preserve">
-    <value>{0} failed with OpenGL ES error {1}.</value>
+    <value>{0} failed with {2} error {1}.</value>
   </data>
   <data name="WireframeUnsupported" xml:space="preserve">
     <value>The device does not support wireframe rasterization.</value>

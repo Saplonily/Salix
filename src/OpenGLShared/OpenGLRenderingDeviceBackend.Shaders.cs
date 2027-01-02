@@ -69,20 +69,21 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
             _gl.AttachShader(program, shader);
             return shader;
         }
-        finally
+        catch
         {
-            // GL defers deletion of an attached shader until detach or program deletion.
             _gl.DeleteShader(shader);
+            throw;
         }
     }
 
     private OpenGLShaderProgramResource LinkProgram(ReadOnlySpan<byte> vertexSource, ReadOnlySpan<byte> fragmentSource)
     {
         uint handle = _gl.CreateProgram();
+        uint vertex = 0, fragment = 0;
         try
         {
-            uint vertex = CompileAndAttach(handle, ShaderType.VertexShader, vertexSource);
-            uint fragment = CompileAndAttach(handle, ShaderType.FragmentShader, fragmentSource);
+            vertex = CompileAndAttach(handle, ShaderType.VertexShader, vertexSource);
+            fragment = CompileAndAttach(handle, ShaderType.FragmentShader, fragmentSource);
             _gl.LinkProgram(handle);
             if (_gl.GetProgram(handle, ProgramParameter.LinkStatus) == 0)
             {
@@ -97,6 +98,11 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         {
             _gl.DeleteProgram(handle);
             throw;
+        }
+        finally
+        {
+            if (vertex != 0) _gl.DeleteShader(vertex);
+            if (fragment != 0) _gl.DeleteShader(fragment);
         }
     }
 

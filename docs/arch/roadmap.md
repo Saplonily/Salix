@@ -11,6 +11,7 @@
 - **单窗口、单线程**：多窗口或多线程渲染需先调整核心契约并同步各后端。
 - **平台能力缺口**：Win32 未处理 `WM_DPICHANGED`；Linux 缺乏原生 Wayland、EGL 与显示器级 DPI；双端均缺乏 IME、剪贴板、光标形状与手柄。macOS 后端尚未实现。
 - **非 Windows 计时器精度**：`WaitUntil` 的精度提升目前仅在 Windows 上调用 `timeBeginPeriod(1)`。
+- **Android sRGB 后备缓冲**：请求 sRGB 时仍要求 EGL 窗口表面原生支持相应编码。浏览器工作完成后再为不支持的表面接入内部 sRGB 目标与手动呈现，保持线性混合和截图语义。
 
 ## 2D 绘制与资源
 

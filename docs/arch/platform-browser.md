@@ -8,6 +8,8 @@
 
 DOM 回调按到达顺序写入数值队列。`PumpEvents` 通过同步内存视图分批取出事件，`BrowserInput` 将页面时间戳换算到 `Stopwatch` 时钟并交给 `IPlatformEventSink`。按键按 `KeyboardEvent.code` 映射，文本取自 `key`。鼠标按键与触点只通过 Pointer Events 交付，避免触摸生成第二份鼠标输入。失去指针捕获会取消仍按住的按钮或触点；失焦由核心清除按住状态。暂停时清空未投递的输入。
 
+`BrowserWindow.GetFeature<IBrowserCanvas>()` 提供画布元素 ID。[WebGL 2 后端](graphics-webgl2.md) 在同一画布上创建绘图上下文，不参与 DOM 事件处理。
+
 ## 帧与会话
 
 `SalixBrowser.RunAsync` 在主线程订阅平台状态变化，页面可见且画布尺寸有效时安排 `requestAnimationFrame`。`BrowserGameSession` 在首个可用节拍调用 `Start`，按相邻实际执行帧的毫秒时间差推进 `Tick`，软件限帧采用累积截止时间。失焦改变节拍限制，不停止事件泵。页面隐藏、进入往返缓存或画布失去尺寸时取消帧请求、挂起会话并重置时钟。恢复时先调用 `Resume`，再以零步长推进第一帧。

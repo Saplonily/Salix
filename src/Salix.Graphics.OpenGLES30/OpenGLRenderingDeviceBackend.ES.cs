@@ -7,10 +7,7 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
     private GraphicsCapabilities InitializeDevice()
     {
         ValidateSurface();
-        _maximumRenderbufferSize = _gl.GetInteger(GLEnum.MaxRenderbufferSize);
-        return GetLimits(ShaderFormat.GlslEs300, _gl.MaximumAnisotropy, supportsWireframe: false,
-            supportsDepthClamp: _gl.SupportsDepthClamp, supportsIndependentBlend: _gl.SupportsIndependentBlend,
-            supportsClampToBorder: _gl.SupportsClampToBorder);
+        return GetESLimits();
     }
 
     internal void ValidateSurface()
@@ -26,18 +23,5 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         GLEnum expected = _screen.Srgb ? GLEnum.Srgb : GLEnum.Linear;
         if (actual != expected) throw new SalixBackendException(SR.SurfaceEncodingMismatch(expected, actual));
         if (sampleBuffers != 0) throw new SalixBackendException(SR.SurfaceMultisampled);
-    }
-
-    private void ApplyRasterizationState(OpenGLRenderPipelineResource pipeline)
-    {
-        if (!Capabilities.SupportsDepthClamp) return;
-        if (pipeline.DepthClampEnabled) _gl.Enable(EnableCap.DepthClamp);
-        else _gl.Disable(EnableCap.DepthClamp);
-    }
-
-    private void CheckError(string operation)
-    {
-        GLEnum error = _gl.GetError();
-        if (error != GLEnum.NoError) throw new SalixBackendException(SR.NativeOperationFailed(operation, error));
     }
 }

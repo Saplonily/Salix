@@ -7,10 +7,11 @@
 | Win32 平台 | `Salix.Platform.Win32` | DPI 感知窗口、非阻塞消息泵、WGL 上下文 |
 | Linux 平台 | `Salix.Platform.Linux` | X11 窗口、事件泵、GLX 上下文 |
 | Android 平台 | `Salix.Platform.Android` | [Android 宿主](../guide/android.md) 的 Surface 窗口、物理键盘、多点触摸和 EGL 上下文 |
-| 浏览器平台 | `Salix.Platform.Browser` | [浏览器宿主](../guide/browser.md) 的 Canvas、键鼠、多点触摸与笔输入；无内置 WebGL 后端 |
+| 浏览器平台 | `Salix.Platform.Browser` | [浏览器宿主](../guide/browser.md) 的 Canvas、键鼠、多点触摸与笔输入 |
 | DirectX 11 图形 | `Salix.Graphics.DirectX11` | 仅 Windows；Flip Discard 双缓冲交换链 |
 | OpenGL 3.3 图形 | `Salix.Graphics.OpenGL33` | Core Profile；Windows 使用 WGL，Linux 使用 GLX |
 | OpenGL ES 3.0 图形 | `Salix.Graphics.OpenGLES30` | 需由宿主窗口提供 `IOpenGLESPlatformContext`，不参与桌面自动选择 |
+| WebGL 2 图形 | `Salix.Graphics.WebGL2` | 需由宿主窗口提供 `IBrowserCanvas`，使用 `WebGL2GraphicsBackend.CreateAsync()` [显式装配](../guide/browser.md#webgl-2) |
 | Dummy 平台/图形 | `Salix.Platform.Dummy`、`Salix.Graphics.Dummy` | 无窗口、空操作后端，`SALIX_HEADLESS=1` 时启用 |
 
 ## 自动选择与显式配置

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Salix · Skytrail</title>
+  <link rel="preload" id="webassembly">
+  <script type="importmap"></script>
+  <script type="module" src="main#[.{fingerprint}].js"></script>
+  <style>
+    body { margin: 0; background: #13132f; color: #f0f4ff; font: 1rem system-ui; }
+    canvas { display: block; width: 100%; height: 100dvh; touch-action: none; }
+    #status:not([hidden]) { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #13132f; }
+    a { color: #ffdb8d; }
+  </style>
+</head>
+<body>
+  <canvas id="game" tabindex="0" aria-label="Skytrail：左右方向键移动，空格跳跃，P 暂停，R 重开，Esc 退出"></canvas>
+  <div id="status" role="status">
+    <p>正在加载 Skytrail…</p>
+    <a href="" hidden>重新加载</a>
+  </div>
+</body>
+</html>

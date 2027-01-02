@@ -13,7 +13,7 @@
 | Windows | `Salix.Platform.Win32` | `DirectX11`（默认）、`OpenGL33` | Win32 + WGL / Direct3D 11 |
 | Linux | `Salix.Platform.Linux` | `OpenGL33` | X11 + GLX |
 | Android 7.0+ | `Salix.Platform.Android` | `OpenGLES30` | [Android 宿主](docs/guide/android.md) + SurfaceView / EGL，物理键盘和[多点触摸](docs/guide/input.md#多点触摸) |
-| 浏览器（实验性） | `Salix.Platform.Browser` | 暂无 WebGL 后端 | [浏览器宿主](docs/guide/browser.md) 支持 Canvas 尺寸、页面生命周期和输入，可用 Dummy 运行游戏逻辑 |
+| 浏览器（实验性） | `Salix.Platform.Browser` | `WebGL2` | [浏览器宿主](docs/guide/browser.md) 使用 .NET 11 WebAssembly、HTML Canvas 和页面显示节拍，见 [Skytrail 示例](docs/guide/browser.md#运行-skytrail) |
 | 无头模式 | `Salix.Platform.Dummy` | `Dummy` | 通过 `SALIX_HEADLESS=1` 启用，用于无窗口运行与测试 |
 
 Android 示例单独使用 .NET 11 SDK 和 Android 工作负载，不参与桌面解决方案构建。见 [HelloQuad 最小入口](samples/Salix.Sample.HelloQuad.Android/MainActivity.cs)、[Pointer Lab 多点触摸示例](docs/guide/android.md#运行-pointers) 和 [2048 跨平台资源示例](docs/guide/android.md#运行-2048)。

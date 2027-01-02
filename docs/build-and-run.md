@@ -40,6 +40,12 @@ dotnet run --project samples/Salix.Sample.2048.Desktop
 dotnet run --project samples/Salix.Sample.CraftGame
 ```
 
+浏览器版 [Skytrail](guide/browser.md#运行-skytrail) 使用 .NET 11 SDK 单独运行，不加入桌面解决方案：
+
+```powershell
+dotnet run --project samples\Salix.Sample.Skytrail.Browser -c Release --no-launch-profile
+```
+
 各示例的玩法、按键和代码结构见 [示例导览](samples.md)。
 
 ## 环境变量

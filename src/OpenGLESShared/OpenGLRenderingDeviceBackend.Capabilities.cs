@@ -4,6 +4,27 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
 {
     private int _maximumRenderbufferSize;
 
+    private GraphicsCapabilities GetESLimits()
+    {
+        _maximumRenderbufferSize = _gl.GetInteger(GLEnum.MaxRenderbufferSize);
+        return GetLimits(ShaderFormat.GlslEs300, _gl.MaximumAnisotropy, supportsWireframe: false,
+            supportsDepthClamp: _gl.SupportsDepthClamp, supportsIndependentBlend: _gl.SupportsIndependentBlend,
+            supportsClampToBorder: _gl.SupportsClampToBorder);
+    }
+
+    private void ApplyRasterizationState(OpenGLRenderPipelineResource pipeline)
+    {
+        if (!Capabilities.SupportsDepthClamp) return;
+        if (pipeline.DepthClampEnabled) _gl.Enable(EnableCap.DepthClamp);
+        else _gl.Disable(EnableCap.DepthClamp);
+    }
+
+    private void CheckError(string operation)
+    {
+        GLEnum error = _gl.GetError();
+        if (error != GLEnum.NoError) throw new SalixBackendException(SR.NativeOperationFailed(operation, error));
+    }
+
     public TextureSupport GetTextureSupport(in TextureFormat format)
     {
         if ((format.Usage & TextureUsageBits.Storage) != 0) return default;

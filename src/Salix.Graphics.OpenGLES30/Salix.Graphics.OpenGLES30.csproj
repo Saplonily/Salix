@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\OpenGLNative\*.cs" LinkBase="OpenGLNative" />
+    <Compile Include="..\OpenGLESShared\*.cs" LinkBase="OpenGLESShared" />
     <Compile Include="..\OpenGLShared\*.cs" LinkBase="OpenGLShared" />
     <EmbeddedResource Include="..\OpenGLShared\Properties\Resources.resx" Link="Properties\Resources.resx" />
   </ItemGroup>

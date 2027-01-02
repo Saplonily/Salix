@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.StaticWebAssets">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Salix\Salix.csproj" />
+    <Compile Include="..\OpenGLShared\*.cs" LinkBase="OpenGLShared" />
+    <Compile Include="..\OpenGLESShared\*.cs" LinkBase="OpenGLESShared" />
+    <EmbeddedResource Include="..\OpenGLShared\Properties\Resources.resx" Link="Properties\Resources.resx" />
+  </ItemGroup>
+</Project>

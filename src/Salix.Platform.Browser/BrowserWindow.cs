@@ -2,8 +2,11 @@ using System.Runtime.InteropServices.JavaScript;
 
 namespace Salix.Platform.Browser;
 
-internal sealed class BrowserWindow : IPlatformWindow
+internal sealed class BrowserWindow : IPlatformWindow, IBrowserCanvas
 {
+    internal BrowserWindow(string canvasId) => CanvasId = canvasId;
+
+    public string CanvasId { get; }
     public NativeWindowHandle NativeHandle => default;
     public int ClientWidth { get; internal set; }
     public int ClientHeight { get; internal set; }
@@ -33,6 +36,7 @@ internal sealed class BrowserWindow : IPlatformWindow
     public void SetCursorCaptured(bool captured) { }
     public void Resize(int width, int height) { }
     public void Show() { }
-    public TFeature? GetFeature<TFeature>() where TFeature : class => null;
+    public TFeature? GetFeature<TFeature>() where TFeature : class
+        => typeof(TFeature) == typeof(IBrowserCanvas) ? this as TFeature : null;
     public void Dispose() => IsClosing = true;
 }

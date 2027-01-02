@@ -7,7 +7,7 @@ namespace Salix.Platform.Browser;
 public sealed partial class BrowserPlatformBackend : IPlatformBackend
 {
     private const string Module = "Salix.Platform.Browser";
-    private readonly BrowserWindow _window = new();
+    private readonly BrowserWindow _window;
     private readonly JSObject _connection;
     private readonly double _timeOrigin;
     private bool _initialized;
@@ -18,6 +18,7 @@ public sealed partial class BrowserPlatformBackend : IPlatformBackend
 
     private BrowserPlatformBackend(string canvasId)
     {
+        _window = new BrowserWindow(canvasId);
         _timeOrigin = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency - Now() * 0.001;
         _connection = Attach(canvasId, Resize, SetState) ?? throw new SalixBackendException(SR.CanvasRequired(canvasId));
     }

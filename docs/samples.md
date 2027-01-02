@@ -1,6 +1,6 @@
 # 示例导览
 
-仓库提供十一个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad、Gameplay、Skytrail、Pointers 和 2048 另有独立 Android 入口。
+仓库提供十一个桌面示例，涵盖从最小 2D 渲染、宿主驱动到 3D 场景叠加 HUD 的完整流程。HelloQuad、Gameplay、Skytrail、Pointers 和 2048 另有独立 Android 入口，Skytrail 还提供[浏览器入口](guide/browser.md#运行-skytrail)。
 
 | 示例 | 主要演示 | 资源方式 |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ dotnet run --project samples\Salix.Sample.Skytrail.Desktop
 - `P` 暂停或继续，`R` 重开，`Esc` 退出。
 - 薄桥可自下穿过，金色平台携带角色移动，绿色箭头踏板弹射，菱形踏板开门，红色裂纹平台踩踏后抖动并暂时塌落。
 
-[Android 入口](guide/android.md#运行-gameplay-和-skytrail) 使用横屏布局，左下摇杆控制移动，右下 `JUMP` 键独立控制跳跃。
+[Android 入口](guide/android.md#运行-gameplay-和-skytrail) 使用横屏布局，左下摇杆控制移动，右下 `JUMP` 键独立控制跳跃。[浏览器入口](guide/browser.md#运行-skytrail) 支持键盘，在触屏设备上也显示这组控件。
 
 结构要点：
 

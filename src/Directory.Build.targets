@@ -2,4 +2,12 @@
   <PropertyGroup Condition="'$(OutputType)' == 'Library'">
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+
+  <!-- WasmAppHost selects the first manifest in the app output. Only the app's merged manifest belongs there. -->
+  <Target Name="SalixExcludeLibraryWebManifests" BeforeTargets="GetCopyToOutputDirectoryItems"
+          Condition="'$(OutputType)' == 'Library' and '$(StaticWebAssetDevelopmentManifestPath)' != ''">
+    <ItemGroup>
+      <ContentWithTargetPath Remove="$(StaticWebAssetDevelopmentManifestPath);$(StaticWebAssetEndpointsBuildManifestPath)" />
+    </ItemGroup>
+  </Target>
 </Project>

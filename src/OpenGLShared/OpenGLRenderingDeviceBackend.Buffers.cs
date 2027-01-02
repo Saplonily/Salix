@@ -77,6 +77,8 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         });
     }
 
+    partial void InitializeBuffer(BufferTarget target, uint handle);
+
     private ResourceId CreateBuffer(
         BufferTarget target,
         uint sizeInBytes,
@@ -85,15 +87,15 @@ internal sealed unsafe partial class OpenGLRenderingDeviceBackend
         IndexBufferFormat indexFormat)
     {
         uint handle = _gl.GenBuffer();
+        InitializeBuffer(target, handle);
         _gl.BindBuffer(target, handle);
 
         fixed (byte* pointer = data)
         {
-            _gl.BufferData(
-                target,
-                (nint)sizeInBytes,
-                pointer,
+            bool partialUpload = data.Length < sizeInBytes;
+            _gl.BufferData(target, (nint)sizeInBytes, partialUpload ? null : pointer,
                 isDynamic ? BufferUsage.DynamicDraw : BufferUsage.StaticDraw);
+            if (partialUpload && !data.IsEmpty) _gl.BufferSubData(target, 0, data.Length, pointer);
         }
 
         return _resources.Add(new OpenGLBufferResource
